@@ -597,6 +597,7 @@ public class TGSongManager {
 			header.setNumber(header.getNumber() + 1);
 			header.setLineBreak(false);
 		}
+		header.setWidthPercent(TGMeasureHeader.DEFAULT_WIDTH_PERCENT);
 		header.setMarker(null);
 		header.setRepeatOpen(false);
 		header.setRepeatAlternative(0);

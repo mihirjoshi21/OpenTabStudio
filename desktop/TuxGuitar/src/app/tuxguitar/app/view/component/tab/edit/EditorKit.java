@@ -34,6 +34,7 @@ public class EditorKit {
 
 	public static final int MOUSE_MODE_SELECTION = 1;
 	public static final int MOUSE_MODE_EDITION = 2;
+	private static final float BAR_LINE_MARGIN = 6f;
 
 	// TODO: move these clef-specific attributes in a dedicated class representing Clef object
 	// first line note: treble -> F4, bass -> A2, tenor -> E3, alto -> G3
@@ -41,6 +42,7 @@ public class EditorKit {
 	private static final int FIRST_LINE_NOTE_OCTAVE[] = new int[] {4,2,3,3};
 
 	private int mouseMode;
+	private boolean designMode;
 	private boolean natural;
 	private Tablature tablature;
 	private MouseKit mouseKit;
@@ -55,6 +57,31 @@ public class EditorKit {
 	private void setDefaults(){
 		this.setMouseMode(TuxGuitar.getInstance().getConfig().getIntegerValue(TGConfigKeys.EDITOR_MOUSE_MODE,MOUSE_MODE_EDITION));
 		this.setNatural(TuxGuitar.getInstance().getConfig().getBooleanValue(TGConfigKeys.EDITOR_NATURAL_KEY_MODE,true));
+	}
+
+	/** bar lines can be moved with the mouse */
+	public boolean isDesignMode() {
+		return this.designMode;
+	}
+
+	public void setDesignMode(boolean designMode) {
+		this.designMode = designMode;
+	}
+
+	/** @return measure which ends near this position, null if there is not any */
+	public TGMeasureImpl findMeasureByEnd(float x, float y) {
+		TGLayout layout = this.getTablature().getViewLayout();
+		TGTrackImpl track = this.findSelectedTrack(y);
+		if (track != null) {
+			for (int i = 0; i < track.countMeasures(); i++) {
+				TGMeasureImpl measure = (TGMeasureImpl) track.getMeasure(i);
+				float end = measure.getPosX() + measure.getWidth(layout) + measure.getSpacing();
+				if (!measure.isOutOfBounds() && measure.getTs() != null && y >= measure.getPosY() && y < measure.getPosY() + measure.getTs().getSize() && Math.abs(x - end) <= BAR_LINE_MARGIN * layout.getScale()) {
+					return measure;
+				}
+			}
+		}
+		return null;
 	}
 
 	public int getMouseMode() {

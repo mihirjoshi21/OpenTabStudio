@@ -158,4 +158,16 @@ public class TestNotationModel {
 		Collections.sort(pitches);
 		assertEquals(Arrays.asList(40, 55, 59, 64), pitches);
 	}
+
+	@Test
+	public void measureWidthIsSaved() {
+		SongBuilder builder = new SongBuilder(3).quarters(1, 5, 7, 8, 7);
+		builder.getSong().getMeasureHeader(1).setWidthPercent(150);
+		builder.getSong().getMeasureHeader(2).setWidthPercent(1);
+		TGSong song = SongBuilder.saveAndLoad(builder.getSong());
+		assertEquals(TGMeasureHeader.DEFAULT_WIDTH_PERCENT, song.getMeasureHeader(0).getWidthPercent());
+		assertEquals(150, song.getMeasureHeader(1).getWidthPercent());
+		assertEquals(TGMeasureHeader.MIN_WIDTH_PERCENT, song.getMeasureHeader(2).getWidthPercent());
+		assertEquals(150, song.getMeasureHeader(1).clone(new TGFactory()).getWidthPercent());
+	}
 }

@@ -43,6 +43,10 @@ import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
+import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
+import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
+import app.tuxguitar.editor.action.measure.TGSetMeasureWidthAction;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMenuShownAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMouseClickAction;
@@ -402,6 +406,12 @@ public class TGActionInstaller {
 
 		//measure actions
 		installAction(new TGToggleLineBreakAction(context));
+		installAction(new TGToggleDesignModeAction(context));
+		installAction(new TGSetMeasureWidthAction(context));
+		installAction(new TGResetMeasuresLayoutAction(context));
+		for (TGChangeMeasureWidthAction action : TGChangeMeasureWidthAction.createAll(context)) {
+			installAction(action);
+		}
 		installAction(new TGAddMeasureAction(context));
 		installAction(new TGAddMeasureListAction(context));
 		installAction(new TGCleanMeasureAction(context));

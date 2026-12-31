@@ -401,4 +401,13 @@ public class TestMusicXML {
 			assertEquals(i * TGDuration.QUARTER_TIME, beat(read, 1, i).getStart());
 		}
 	}
+
+	@Test
+	public void writeLineBreak() {
+		TGSong song = song();
+		song.getMeasureHeader(1).setLineBreak(true);
+		String xml = new String(write(song), StandardCharsets.UTF_8);
+		assertEquals(2, xml.split("new-system=\"yes\"").length);
+		assertTrue(xml.indexOf("new-system") > xml.indexOf("<measure number=\"2\""));
+	}
 }

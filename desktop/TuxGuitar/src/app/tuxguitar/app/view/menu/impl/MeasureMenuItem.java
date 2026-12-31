@@ -1,5 +1,8 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
+import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
 import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
 import app.tuxguitar.song.models.TGDirection;
 import app.tuxguitar.app.TuxGuitar;
@@ -27,6 +30,12 @@ public class MeasureMenuItem extends TGMenuItem {
 
 	private UIMenuSubMenuItem measureMenuItem;
 	private UIMenuCheckableItem lineBreak;
+	private UIMenuSubMenuItem width;
+	private UIMenuActionItem widerMeasure;
+	private UIMenuActionItem narrowerMeasure;
+	private UIMenuActionItem defaultWidth;
+	private UIMenuActionItem resetLayout;
+	private UIMenuCheckableItem designMode;
 	private TGToggleMenu directions;
 	private UIMenuActionItem first;
 	private UIMenuActionItem last;
@@ -47,6 +56,21 @@ public class MeasureMenuItem extends TGMenuItem {
 		//--LINEBREAK--
 		this.lineBreak = this.measureMenuItem.getMenu().createCheckItem();
 		this.lineBreak.addSelectionListener(this.createActionProcessor(TGToggleLineBreakAction.NAME));
+
+		//--WIDTH--
+		this.width = this.measureMenuItem.getMenu().createSubMenuItem();
+		this.widerMeasure = this.width.getMenu().createActionItem();
+		this.widerMeasure.addSelectionListener(this.createActionProcessor(TGChangeMeasureWidthAction.NAME_WIDER));
+		this.narrowerMeasure = this.width.getMenu().createActionItem();
+		this.narrowerMeasure.addSelectionListener(this.createActionProcessor(TGChangeMeasureWidthAction.NAME_NARROWER));
+		this.defaultWidth = this.width.getMenu().createActionItem();
+		this.defaultWidth.addSelectionListener(this.createActionProcessor(TGChangeMeasureWidthAction.NAME_DEFAULT));
+		this.width.getMenu().createSeparator();
+		this.designMode = this.width.getMenu().createCheckItem();
+		this.designMode.addSelectionListener(this.createActionProcessor(TGToggleDesignModeAction.NAME));
+		this.width.getMenu().createSeparator();
+		this.resetLayout = this.width.getMenu().createActionItem();
+		this.resetLayout.addSelectionListener(this.createActionProcessor(TGResetMeasuresLayoutAction.NAME));
 
 		//--DIRECTIONS--
 		this.directions = new TGToggleMenu(this.measureMenuItem.getMenu(), "notation.directions");
@@ -121,6 +145,12 @@ public class MeasureMenuItem extends TGMenuItem {
 		boolean isLast = (measure.getNumber() == measure.getTrack().countMeasures());
 		this.lineBreak.setEnabled(!running);
 		this.lineBreak.setChecked(measure.isLineBreak());
+		this.widerMeasure.setEnabled(!running);
+		this.narrowerMeasure.setEnabled(!running);
+		this.defaultWidth.setEnabled(!running);
+		this.resetLayout.setEnabled(!running);
+		this.designMode.setEnabled(!running);
+		this.designMode.setChecked(TuxGuitar.getInstance().getTablatureEditor().getTablature().getEditorKit().isDesignMode());
 		this.directions.update();
 		this.directions.setEnabled(!running);
 		this.first.setEnabled(!isFirst);
@@ -138,6 +168,12 @@ public class MeasureMenuItem extends TGMenuItem {
 	public void loadProperties(){
 		setMenuItemTextAndAccelerator(this.measureMenuItem, "measure", null);
 		setMenuItemTextAndAccelerator(this.lineBreak, "measure.linebreak", TGToggleLineBreakAction.NAME);
+		setMenuItemTextAndAccelerator(this.width, "measure.width", null);
+		setMenuItemTextAndAccelerator(this.widerMeasure, "action.measure.width.wider", TGChangeMeasureWidthAction.NAME_WIDER);
+		setMenuItemTextAndAccelerator(this.narrowerMeasure, "action.measure.width.narrower", TGChangeMeasureWidthAction.NAME_NARROWER);
+		setMenuItemTextAndAccelerator(this.defaultWidth, "action.measure.width.default", TGChangeMeasureWidthAction.NAME_DEFAULT);
+		setMenuItemTextAndAccelerator(this.designMode, "action.edit.toggle-design-mode", TGToggleDesignModeAction.NAME);
+		setMenuItemTextAndAccelerator(this.resetLayout, "action.measure.reset-layout", TGResetMeasuresLayoutAction.NAME);
 		this.directions.loadProperties();
 		setMenuItemTextAndAccelerator(this.first, "measure.first", TGGoFirstMeasureAction.NAME);
 		setMenuItemTextAndAccelerator(this.last, "measure.last", TGGoLastMeasureAction.NAME);

@@ -201,6 +201,10 @@ public class MusicXMLWriter{
 
 			Node measureNode = this.addAttribute(this.addNode(part, "measure"), "number",Integer.toString(currentMeasure.getNumber()));
 
+			if (currentMeasure.getHeader().isLineBreak() && previousMeasure != null) {
+				this.addAttribute(this.addNode(measureNode, "print"), "new-system", "yes");
+			}
+
 			this.writeMeasureAttributes(measureNode, currentMeasure, previousMeasure, track.isPercussion());
 
 			this.writeDirection(measureNode, currentMeasure, previousMeasure);

@@ -42,6 +42,10 @@ import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
+import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
+import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
+import app.tuxguitar.editor.action.measure.TGSetMeasureWidthAction;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMenuShownAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMouseClickAction;
@@ -473,6 +477,12 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 
 		//measure actions
 		this.map(TGToggleLineBreakAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_ITEMS_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGToggleDesignModeAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_ITEMS_CTL);
+		this.map(TGSetMeasureWidthAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGResetMeasuresLayoutAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGChangeMeasureWidthAction.NAME_WIDER, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGChangeMeasureWidthAction.NAME_NARROWER, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGChangeMeasureWidthAction.NAME_DEFAULT, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGAddMeasureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, new TGUpdateAddedMeasureController(), new TGUndoableAddMeasureController());
 		this.map(TGAddMeasureListAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL);
 		this.map(TGCleanMeasureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, UNDOABLE_MEASURE_GENERIC);

@@ -11,6 +11,10 @@ import org.eclipse.swt.widgets.Text;
 
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.tools.input.TGMidiInput;
+import app.tuxguitar.app.view.component.tab.edit.MouseKit;
+import app.tuxguitar.graphics.control.TGMeasureImpl;
+import app.tuxguitar.ui.event.UIMouseEvent;
+import app.tuxguitar.ui.resource.UIPosition;
 
 /** tools which help to edit a song */
 public class EditingScenario {
@@ -114,8 +118,65 @@ public class EditingScenario {
 		app.check("midi input: nothing after it is closed", !input.isOpen() && notes(app, 11, 4, 0).equals(before));
 	}
 
+	private static float width(AppDriver app, int measure) {
+		return app.ui(() -> ((TGMeasureImpl) app.measure(1, measure)).getWidth(app.tablature().getViewLayout()));
+	}
+
+	private static void drag(AppDriver app, UIPosition from, float move) {
+		MouseKit mouse = app.tablature().getEditorKit().getMouseKit();
+		app.ui(() -> {
+			mouse.onMouseDown(new UIMouseEvent(null, from.clone(), 1, false));
+			mouse.onMouseDrag(new UIMouseEvent(null, new UIPosition(move / 2, 0), 1, false));
+			mouse.onMouseDrag(new UIMouseEvent(null, new UIPosition(move, 0), 1, false));
+			mouse.onMouseUp(new UIMouseEvent(null, from.clone(), 1, false));
+			return null;
+		});
+		app.pause(500);
+	}
+
+	private static void designMode(AppDriver app) throws Exception {
+		String[] wider = {text("measure"), text("measure.width"), text("action.measure.width.wider")};
+		app.select(app.beat(1, 2, 1), app.beat(1, 2, 1));
+		float before = width(app, 2);
+		float next = width(app, 3);
+		app.click(wider);
+		app.check("width: wider", app.eventually(() -> app.measure(1, 2).getHeader().getWidthPercent() == 110 && width(app, 2) > before));
+		app.check("width: other measures do not change", width(app, 3) == next);
+		app.click(text("edit"), text("edit.undo"));
+		app.check("width: undo", app.eventually(() -> width(app, 2) == before));
+		app.select(app.beat(1, 2, 1), app.beat(1, 3, 2));
+		app.click(text("measure"), text("measure.width"), text("action.measure.width.narrower"));
+		app.check("width: all selected measures", app.eventually(() -> width(app, 2) < before && width(app, 3) < next));
+		app.click(text("measure"), text("measure.width"), text("action.measure.width.default"));
+		app.check("width: default", app.eventually(() -> width(app, 2) == before && width(app, 3) == next));
+
+		app.select(app.beat(1, 2, 1), app.beat(1, 2, 1));
+		app.pause(500);
+		UIPosition end = app.ui(() -> {
+			TGMeasureImpl measure = (TGMeasureImpl) app.measure(1, 2);
+			return new UIPosition(measure.getPosX() + measure.getWidth(app.tablature().getViewLayout()) + measure.getSpacing(), measure.getPosY() + measure.getTs().getSize() / 2);
+		});
+		drag(app, end, 60);
+		app.check("design mode: nothing is moved when it is off", app.measure(1, 2).getHeader().getWidthPercent() == 100);
+		String[] mode = {text("measure"), text("measure.width"), text("action.edit.toggle-design-mode")};
+		app.click(mode);
+		app.check("design mode: on", app.eventually(() -> app.isChecked(mode)));
+		drag(app, end, 60);
+		app.check("design mode: bar line is moved", app.eventually(() -> Math.abs(width(app, 2) - before - 60) < 3));
+		app.check("design mode: only one measure", app.measure(1, 1).getHeader().getWidthPercent() == 100 && app.measure(1, 3).getHeader().getWidthPercent() == 100);
+		app.capture("04-design-mode");
+		app.click(text("edit"), text("edit.undo"));
+		app.check("design mode: undo", app.eventually(() -> width(app, 2) == before));
+		app.click(text("edit"), text("edit.redo"));
+		app.click(text("measure"), text("measure.width"), text("action.measure.reset-layout"));
+		app.check("design mode: reset", app.eventually(() -> width(app, 2) == before));
+		app.click(mode);
+		app.check("design mode: off", app.eventually(() -> !app.isChecked(mode)));
+	}
+
 	public static void run(AppDriver app) throws Exception {
 		commandPalette(app);
 		midiInput(app);
+		designMode(app);
 	}
 }

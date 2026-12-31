@@ -224,6 +224,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			if (getChildNode(nodeMeasureHeader, TAG_LINE_BREAK) != null) {
 				header.setLineBreak(true);
 			}
+			node = getChildNode(nodeMeasureHeader, TAG_WIDTH_PERCENT);
+			if (node != null) {
+				header.setWidthPercent(Integer.valueOf(node.getTextContent().trim()));
+			}
 			for (Node item = getChildNode(nodeMeasureHeader, TAG_NAVIGATION); item != null; item = getSiblingNode(item.getNextSibling(), TAG_NAVIGATION)) {
 				TGDirection value = TGDirection.fromCode(item.getTextContent());
 				if (value != null) {	// unknown values are ignored: file may come from a newer version

@@ -23,6 +23,11 @@ public abstract class TGMeasureHeader {
 	public static final int TRIPLET_FEEL_EIGHTH = 2;
 	public static final int TRIPLET_FEEL_SIXTEENTH = 3;
 
+	/** width of the measure on the score, compared to the one which is computed from its content */
+	public static final int DEFAULT_WIDTH_PERCENT = 100;
+	public static final int MIN_WIDTH_PERCENT = 50;
+	public static final int MAX_WIDTH_PERCENT = 400;
+
 	private int number;
 	/*
 	 * measureHeader start can be defined under 2 different formats:
@@ -43,6 +48,7 @@ public abstract class TGMeasureHeader {
 	private int tripletFeel;
 	private TGSong song;
 	private boolean lineBreak;
+	private int widthPercent = DEFAULT_WIDTH_PERCENT;
 	private final TGAutomationList automations = new TGAutomationList();	// tempo
 	private final EnumSet<TGDirection> directions = EnumSet.noneOf(TGDirection.class);
 
@@ -199,6 +205,14 @@ public abstract class TGMeasureHeader {
 		this.lineBreak = lineBreak;
 	}
 
+	public int getWidthPercent() {
+		return this.widthPercent;
+	}
+
+	public void setWidthPercent(int widthPercent) {
+		this.widthPercent = Math.min(Math.max(widthPercent, MIN_WIDTH_PERCENT), MAX_WIDTH_PERCENT);
+	}
+
 
 	public boolean hasDirection(TGDirection direction) {
 		return this.directions.contains(direction);
@@ -248,6 +262,7 @@ public abstract class TGMeasureHeader {
 		this.setMarker(header.hasMarker() ? header.getMarker().clone(factory) : null);
 		this.checkMarker();
 		this.setLineBreak(header.isLineBreak());
+		this.setWidthPercent(header.getWidthPercent());
 
 	}
 

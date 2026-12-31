@@ -1,5 +1,8 @@
 package app.tuxguitar.app.view.component.tab.edit;
 
+import app.tuxguitar.document.TGDocumentContextAttributes;
+import app.tuxguitar.editor.action.measure.TGSetMeasureWidthAction;
+import app.tuxguitar.graphics.control.TGMeasureImpl;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMouseClickAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMouseExitAction;
@@ -22,6 +25,7 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	private UIPosition position;
 	private UIPosition startPosition;
 	private boolean menuOpen;
+	private TGMeasureImpl resizedMeasure;
 
 	public MouseKit(EditorKit kit){
 		this.kit = kit;
@@ -50,6 +54,10 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 		if (event.getButton() == 1) {
 			this.position.set(event.getPosition());
 			this.startPosition = this.position.clone();
+			this.resizedMeasure = (this.kit.isDesignMode() && !this.isBusy() ? this.kit.findMeasureByEnd(this.position.getX(), this.position.getY()) : null);
+			if (this.resizedMeasure != null) {
+				return;
+			}
 			if (event.isShiftDown()) {
 				this.executeAction(TGUpdateDragSelectionAction.NAME, this.position.clone(), event, false);
 			} else {
@@ -59,9 +67,23 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	}
 
 	public void onMouseUp(UIMouseEvent event) {
-		if (event.getButton() == 1) {
+		if (event.getButton() == 1 && this.resizedMeasure != null) {
+			this.resizeMeasure();
+			this.startPosition = null;
+			this.resizedMeasure = null;
+		} else if (event.getButton() == 1) {
 			this.startPosition = null;
 			this.executeAction(TGMouseClickAction.NAME, this.position.clone(), event, false);
+		}
+	}
+
+	private void resizeMeasure() {
+		float move = this.position.getX() - this.startPosition.getX();
+		if (move != 0) {
+			TGActionProcessor tgActionProcessor = new TGActionProcessor(this.kit.getTablature().getContext(), TGSetMeasureWidthAction.NAME);
+			tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_HEADER, this.resizedMeasure.getHeader());
+			tgActionProcessor.setAttribute(TGSetMeasureWidthAction.ATTRIBUTE_PERCENT, this.resizedMeasure.getWidthPercentAfterMove(this.kit.getTablature().getViewLayout(), move));
+			tgActionProcessor.process();
 		}
 	}
 
@@ -69,6 +91,9 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 		if (this.startPosition != null) {
 			this.position.set(this.startPosition);
 			this.position.add(event.getPosition());
+			if (this.resizedMeasure != null) {
+				return;
+			}
 			this.executeAction(TGUpdateDragSelectionAction.NAME, this.position.clone(), event, false);
 		}
 	}

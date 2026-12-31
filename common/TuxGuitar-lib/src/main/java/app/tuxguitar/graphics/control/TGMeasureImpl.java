@@ -231,8 +231,9 @@ public class TGMeasureImpl extends TGMeasure{
 			this.width += this.getMaxEffectWidth(layout);
 		}
 
-		this.width += getFirstNoteSpacing(layout);
 		this.width += (this.getRepeatClose() > 0) ? (20f * layout.getScale()) : 0;
+		this.width *= this.getWidthScale();
+		this.width += getFirstNoteSpacing(layout);
 		this.width += getHeaderImpl().getLeftSpacing(layout);
 		this.width += getHeaderImpl().getRightSpacing(layout);
 
@@ -1632,6 +1633,17 @@ public class TGMeasureImpl extends TGMeasure{
 		return layout.getComponent().isRunning(this);
 	}
 
+	private float getWidthScale() {
+		return this.getHeader().getWidthPercent() / (float) TGMeasureHeader.DEFAULT_WIDTH_PERCENT;
+	}
+
+	/** @return percentage to use, so that the end of the measure is moved */
+	public int getWidthPercentAfterMove(TGLayout layout, float move) {
+		float padding = getFirstNoteSpacing(layout) + getHeaderImpl().getLeftSpacing(layout) + getHeaderImpl().getRightSpacing(layout);
+		float width = Math.max(1f, this.getWidth(layout) - padding);
+		return Math.round(this.getHeader().getWidthPercent() * (width + move) / width);
+	}
+
 	public float getBeatSpacing(TGLayout layout, TGBeatImpl beat){
 		float bMargin = getFirstNoteSpacing(layout);
 		float mPadding = (bMargin + getHeaderImpl().getLeftSpacing(layout) + getHeaderImpl().getRightSpacing(layout));
@@ -1643,7 +1655,8 @@ public class TGMeasureImpl extends TGMeasure{
 		}
 
 		float beatX = (beat.getPosX() - bMargin);
-		float moveX = (mWidthWithSpacing * beatX / mWidth);
+		// positions are the ones of the default width
+		float moveX = (mWidthWithSpacing * beatX * this.getWidthScale() / mWidth);
 
 		return (moveX - beatX);
 	}

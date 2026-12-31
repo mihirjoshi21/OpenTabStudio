@@ -199,6 +199,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (header.isLineBreak()) {
 			this.addNode(nodeMeasureHeader, TAG_LINE_BREAK);
 		}
+		if (header.getWidthPercent() != TGMeasureHeader.DEFAULT_WIDTH_PERCENT) {
+			this.addNode(nodeMeasureHeader, TAG_WIDTH_PERCENT, String.valueOf(header.getWidthPercent()));
+		}
 		for (TGDirection direction : header.getDirections()) {
 			this.addNode(nodeMeasureHeader, TAG_NAVIGATION, direction.getCode());
 		}
