@@ -13,6 +13,7 @@ import java.util.List;
 
 import app.tuxguitar.app.action.impl.file.TGReadURLAction;
 import app.tuxguitar.app.util.ArgumentParser;
+import app.tuxguitar.app.util.TGCommandLine;
 import app.tuxguitar.app.view.main.TGWindow;
 import app.tuxguitar.editor.action.TGActionProcessor;
 import app.tuxguitar.util.TGContext;
@@ -29,6 +30,9 @@ public class TGMainSingleton {
 			ArgumentParser argumentParser = new ArgumentParser(args);
 			if (argumentParser.processAndExit()) {
 				return;
+			}
+			if (TGCommandLine.isRequested(args)) {
+				System.exit(new TGCommandLine(TuxGuitar.getInstance().getContext(), System.out, System.err).run(args));
 			}
 
 			TGMainSingleton tgMainSingleton = new TGMainSingleton();

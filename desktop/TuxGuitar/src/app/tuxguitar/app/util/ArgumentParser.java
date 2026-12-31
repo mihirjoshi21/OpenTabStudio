@@ -48,6 +48,10 @@ public class ArgumentParser {
 					print("	-v, --version              Show version information and exit");
 					print("	-i, --system-info          Show the JVM system information");
 					print("	-D<name>=<value>           Set a JVM system property");
+					print("");
+					for(String line : TGCommandLine.HELP) {
+						print(line);
+					}
 
 					this.processAndExit = true;
 				}
