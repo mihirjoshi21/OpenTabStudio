@@ -443,6 +443,9 @@ public class GPXDocumentWriter {
 		if (duration.getDivision().getEnters() != duration.getDivision().getTimes()) {
 			xml.append("<PrimaryTuplet num=\"" + duration.getDivision().getEnters() + "\" den=\"" + duration.getDivision().getTimes() + "\"/>");
 		}
+		if (duration.isNested()) {
+			xml.append("<SecondaryTuplet num=\"" + duration.getNestedDivision().getEnters() + "\" den=\"" + duration.getNestedDivision().getTimes() + "\"/>");
+		}
 		Integer id = this.rhythms.get(xml.toString());
 		if (id == null) {
 			id = this.rhythms.size();

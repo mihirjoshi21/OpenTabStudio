@@ -600,7 +600,7 @@ public class ASCIITabParser {
 	}
 
 	private List<TGDuration> split(long time) {
-		List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.factory);
+		List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.factory, null, null);
 		return (durations != null ? durations : TGDuration.splitPreciseDurationApproximately(time, time, this.factory, null, null));
 	}
 

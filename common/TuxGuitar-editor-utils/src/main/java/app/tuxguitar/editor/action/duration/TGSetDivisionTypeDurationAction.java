@@ -24,6 +24,9 @@ public class TGSetDivisionTypeDurationAction extends TGActionBase {
 
 		duration.getDivision().setEnters(divisionType.getEnters());
 		duration.getDivision().setTimes(divisionType.getTimes());
+		if (divisionType.isEqual(TGDivisionType.NORMAL)) {
+			duration.getNestedDivision().copyFrom(TGDivisionType.NORMAL);
+		}
 
 		TGActionManager tgActionManager = TGActionManager.getInstance(getContext());
 		tgActionManager.execute(TGSetDurationAction.NAME, context);

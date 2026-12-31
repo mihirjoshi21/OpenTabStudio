@@ -354,7 +354,11 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		Node nodeBeat = getChildNode(nodeMeasure, TAG_TGBEAT);
 		while (nodeBeat != null) {
 			TGBeat beat = this.factory.newBeat();
-			long preciseStart = readLong(getChildNode(nodeBeat, TAG_PRECISE_START));
+			Node nodePreciseStart = getChildNode(nodeBeat, TAG_PRECISE_START);
+			long preciseStart = readLong(nodePreciseStart) * TGDuration.NESTED_FACTOR;
+			if (nodePreciseStart.getAttributes().getNamedItem(TAG_PRECISE_START_REMAINDER) != null) {
+				preciseStart += readAttributeInt(nodePreciseStart, TAG_PRECISE_START_REMAINDER);
+			}
 			// force explicit incompatibility with intermediate development snapshots
 			if (isFirstBeat && (preciseStart != TGDuration.getPreciseStartingPoint())) {
 				throw new TGFileFormatException();
@@ -438,6 +442,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			if (nodeDivisionType != null) {
 				voice.getDuration().getDivision().setEnters(readAttributeInt(nodeDivisionType, TAG_ENTERS));
 				voice.getDuration().getDivision().setTimes(readAttributeInt(nodeDivisionType, TAG_TIMES));
+			}
+			Node nodeNested = getChildNode(nodeDuration, TAG_NESTEDDIVISIONTYPE);
+			if (nodeNested != null) {
+				voice.getDuration().setNestedDivision(readAttributeInt(nodeNested, TAG_ENTERS), readAttributeInt(nodeNested, TAG_TIMES));
 			}
 			this.readNotes(voice, nodeVoice);
 			voice.setEmpty(voice.getNotes().size() == 0);

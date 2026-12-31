@@ -191,6 +191,29 @@ public class EditingScenario {
 		app.check("numbered notation: hidden again", app.eventually(() -> height(app) == height));
 	}
 
+	private static void nestedTuplets(AppDriver app) throws Exception {
+		String nested = text("duration.nested-division-type");
+		String triplet = text("duration.division-type.3");
+		int count = app.measure(1, 4).countBeats();
+		app.select(app.beat(1, 4, 1), app.beat(1, 4, 1));
+		app.check("nested tuplet: needs a tuplet", !app.isEnabled(text("beat"), text("duration"), nested, triplet));
+		app.click(text("beat"), text("duration"), text("duration.eighth"));
+		app.click(text("beat"), text("duration"), text("duration.division-type"), triplet);
+		app.check("triplet", app.eventually(() -> app.measure(1, 4).countBeats() == count + 2));
+		app.select(app.beat(1, 4, 2), app.beat(1, 4, 2));
+		app.click(text("beat"), text("duration"), text("duration.sixteenth"));
+		app.check("nested tuplet: available in a tuplet", app.eventually(() -> app.isEnabled(text("beat"), text("duration"), nested, triplet)));
+		app.click(text("beat"), text("duration"), nested, triplet);
+		app.check("nested tuplet: set", app.eventually(() -> app.beat(1, 4, 2).getVoice(0).getDuration().isNested()));
+		app.check("nested tuplet: measure is still complete", app.ui(() -> app.tablature().getSongManager().getMeasureManager().isMeasureDurationValid(app.measure(1, 4))));
+		app.pause(500);
+		app.capture("06-nested-tuplet");
+		app.click(text("edit"), text("edit.undo"));
+		app.check("nested tuplet: undo", app.eventually(() -> !app.beat(1, 4, 2).getVoice(0).getDuration().isNested()));
+		app.click(text("edit"), text("edit.redo"));
+		app.check("nested tuplet: redo", app.eventually(() -> app.beat(1, 4, 2).getVoice(0).getDuration().isNested()));
+	}
+
 	private static float height(AppDriver app) {
 		return app.ui(() -> ((TGMeasureImpl) app.measure(1, 1)).getTs().getSize());
 	}
@@ -200,5 +223,6 @@ public class EditingScenario {
 		midiInput(app);
 		designMode(app);
 		otherNotations(app);
+		nestedTuplets(app);
 	}
 }

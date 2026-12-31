@@ -213,6 +213,7 @@ import app.tuxguitar.editor.action.duration.TGChangeDoubleDottedDurationAction;
 import app.tuxguitar.editor.action.duration.TGDecrementDurationAction;
 import app.tuxguitar.editor.action.duration.TGIncrementDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetDivisionTypeDurationAction;
+import app.tuxguitar.editor.action.duration.TGSetNestedDivisionTypeDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetEighthDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetHalfDurationAction;
@@ -582,6 +583,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGSetThirtySecondDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGSetSixtyFourthDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGSetDivisionTypeDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY);
+		this.map(TGSetNestedDivisionTypeDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY);
 		this.map(TGChangeDivisionTypeDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGChangeDottedDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGChangeDoubleDottedDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);

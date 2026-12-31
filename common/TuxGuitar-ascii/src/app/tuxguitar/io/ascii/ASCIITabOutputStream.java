@@ -172,7 +172,7 @@ public class ASCIITabOutputStream {
 			}
 		}
 		if (rhythm == null || rhythm.getPreciseTime() - time > TGDuration.WHOLE_PRECISE_DURATION / 256) {
-			List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.manager.getFactory());
+			List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.manager.getFactory(), null, null);
 			rhythm = (durations != null && !durations.isEmpty() ? durations.get(0) : rhythm);
 		}
 		if (rhythm == null) {

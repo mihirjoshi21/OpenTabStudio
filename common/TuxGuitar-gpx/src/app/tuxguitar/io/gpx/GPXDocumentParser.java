@@ -33,6 +33,7 @@ import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMarker;
 import app.tuxguitar.song.models.TGMeasure;
@@ -873,6 +874,8 @@ public class GPXDocumentParser {
 		tgDuration.setDoubleDotted(gpRhythm.getAugmentationDotCount() == 2);
 		tgDuration.getDivision().setTimes(gpRhythm.getPrimaryTupletDen());
 		tgDuration.getDivision().setEnters(gpRhythm.getPrimaryTupletNum());
+		tgDuration.getNestedDivision().copyFrom(TGDivisionType.NORMAL);
+		tgDuration.setNestedDivision(gpRhythm.getSecondaryTupletNum(), gpRhythm.getSecondaryTupletDen());
 		if (gpRhythm.getNoteValue().equals("Whole")) {
 			tgDuration.setValue(TGDuration.WHOLE);
 		} else if (gpRhythm.getNoteValue().equals("Half")) {

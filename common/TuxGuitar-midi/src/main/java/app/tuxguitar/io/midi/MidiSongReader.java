@@ -461,7 +461,7 @@ public class MidiSongReader extends MidiFileFormat implements TGSongReader {
 			}
 			else {
 				// no quantization, try perfect split
-				durationList = TGDuration.splitPreciseDuration(preciseTimeToFill, measure.getPreciseLength(), factory);
+				durationList = TGDuration.splitPreciseDuration(preciseTimeToFill, measure.getPreciseLength(), factory, null, null);
 				// if perfect split failed, split approximately with finest possible resolution
 				if (durationList == null) {
 					durationList = TGDuration.splitPreciseDurationApproximately(preciseTimeToFill,  measure.getPreciseLength(), factory,

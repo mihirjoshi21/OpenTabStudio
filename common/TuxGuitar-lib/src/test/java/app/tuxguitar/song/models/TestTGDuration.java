@@ -19,7 +19,7 @@ public class TestTGDuration {
 	public void testPreciseDuration() {
 
 		// manually computed, to update if new time divisions are added
-		assertEquals(4*64*3*5*7*3*11*13, TGDuration.WHOLE_PRECISE_DURATION);
+		assertEquals(4L*64*3*5*7*3*11*13 * 3*5*7, TGDuration.WHOLE_PRECISE_DURATION);
 
 		TGDuration d = factory.newDuration();
 

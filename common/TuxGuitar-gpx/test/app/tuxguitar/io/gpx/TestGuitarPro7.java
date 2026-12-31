@@ -31,6 +31,7 @@ import app.tuxguitar.song.models.TGAutomation;
 import app.tuxguitar.song.models.TGAutomationType;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGDirection;
 import app.tuxguitar.song.models.TGDuration;
@@ -196,6 +197,16 @@ public class TestGuitarPro7 {
 			assertTrue(beat(read, 2, 3).hasMark(mark), mark.toString());
 			assertFalse(beat(read, 2, 2).hasMark(mark), mark.toString());
 		}
+	}
+
+	@Test
+	public void nestedTuplet() {
+		TGDuration duration = beat(this.song, 1, 2).getVoice(0).getDuration();
+		duration.getDivision().copyFrom(TGDivisionType.DIVISION_TYPES[1]);
+		duration.setNestedDivision(5, 4);
+		TGSong read = writeAndRead();
+		assertTrue(beat(read, 1, 2).getVoice(0).getDuration().isEqual(duration));
+		assertFalse(beat(read, 1, 1).getVoice(0).getDuration().isNested());
 	}
 
 	@Test

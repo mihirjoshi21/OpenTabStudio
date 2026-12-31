@@ -150,7 +150,7 @@ public class TGNumberedNotationPainter {
 		}
 		if (!voice.getDuration().getDivision().isEqual(TGDivisionType.NORMAL)) {
 			painter.setFont(this.layout.getResources().getGraceFont());
-			this.paintText(painter, String.valueOf(voice.getDuration().getDivision().getEnters()), x, bottom + 11f * this.scale);
+			this.paintText(painter, voice.getDuration().getDivision().getEnters() + (voice.getDuration().isNested() ? ":" + voice.getDuration().getNestedDivision().getEnters() : ""), x, bottom + 11f * this.scale);
 			this.setStyle(painter);
 		}
 	}

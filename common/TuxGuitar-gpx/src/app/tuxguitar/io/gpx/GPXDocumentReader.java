@@ -674,6 +674,10 @@ public class GPXDocumentReader {
 					rhythm.setNoteValue(getChildNodeContent(rhythmNode, "NoteValue") );
 					rhythm.setPrimaryTupletDen(primaryTupletNode != null ? getAttributeIntegerValue(primaryTupletNode, "den") : 1);
 					rhythm.setPrimaryTupletNum(primaryTupletNode != null ? getAttributeIntegerValue(primaryTupletNode, "num") : 1);
+					Node secondaryTupletNode = getChildNode(rhythmNode, "SecondaryTuplet");
+					if (secondaryTupletNode != null) {
+						rhythm.setSecondaryTuplet(getAttributeIntegerValue(secondaryTupletNode, "num"), getAttributeIntegerValue(secondaryTupletNode, "den"));
+					}
 					rhythm.setAugmentationDotCount(augmentationDotNode != null ? getAttributeIntegerValue(augmentationDotNode, "count") : 0);
 
 					this.gpxDocument.getRhythms().add( rhythm );

@@ -6,6 +6,8 @@ public class GPXRhythm {
 	private int augmentationDotCount;
 	private int primaryTupletNum;
 	private int primaryTupletDen;
+	private int secondaryTupletNum = 1;
+	private int secondaryTupletDen = 1;
 	private String noteValue;
 
 	public GPXRhythm(){
@@ -34,6 +36,19 @@ public class GPXRhythm {
 
 	public void setAugmentationDotCount(int augmentationDotCount) {
 		this.augmentationDotCount = augmentationDotCount;
+	}
+
+	public int getSecondaryTupletNum() {
+		return secondaryTupletNum;
+	}
+
+	public int getSecondaryTupletDen() {
+		return secondaryTupletDen;
+	}
+
+	public void setSecondaryTuplet(int num, int den) {
+		this.secondaryTupletNum = num;
+		this.secondaryTupletDen = den;
 	}
 
 	public int getPrimaryTupletNum() {

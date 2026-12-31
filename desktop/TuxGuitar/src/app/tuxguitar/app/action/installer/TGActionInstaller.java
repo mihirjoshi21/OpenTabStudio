@@ -189,6 +189,7 @@ import app.tuxguitar.editor.action.duration.TGChangeDoubleDottedDurationAction;
 import app.tuxguitar.editor.action.duration.TGDecrementDurationAction;
 import app.tuxguitar.editor.action.duration.TGIncrementDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetDivisionTypeDurationAction;
+import app.tuxguitar.editor.action.duration.TGSetNestedDivisionTypeDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetEighthDurationAction;
 import app.tuxguitar.editor.action.duration.TGSetHalfDurationAction;
@@ -510,6 +511,7 @@ public class TGActionInstaller {
 		installAction(new TGSetThirtySecondDurationAction(context));
 		installAction(new TGSetSixtyFourthDurationAction(context));
 		installAction(new TGSetDivisionTypeDurationAction(context));
+		installAction(new TGSetNestedDivisionTypeDurationAction(context));
 		installAction(new TGChangeDivisionTypeDurationAction(context));
 		installAction(new TGChangeDottedDurationAction(context));
 		installAction(new TGChangeDoubleDottedDurationAction(context));

@@ -1136,6 +1136,9 @@ public class MusicXMLWriter{
 
 	private static int getDivisions(TGDuration duration){
 		int value = (DURATION_VALUES[ duration.getIndex() ] * duration.getDivision().getTimes() / duration.getDivision().getEnters());
+		if (duration.isNested()) {
+			value = value * duration.getNestedDivision().getTimes() / duration.getNestedDivision().getEnters();
+		}
 		return value + (duration.isDotted() ? value / 2 : duration.isDoubleDotted() ? (value / 4) * 3 : 0);
 	}
 
@@ -1163,8 +1166,8 @@ public class MusicXMLWriter{
 
 			if(!duration.getDivision().isEqual(TGDivisionType.NORMAL)){
 				Node divisionType = this.addNode(parent, "time-modification");
-				this.addNode(divisionType, "actual-notes",Integer.toString(duration.getDivision().getEnters()));
-				this.addNode(divisionType, "normal-notes",Integer.toString(duration.getDivision().getTimes()));
+				this.addNode(divisionType, "actual-notes",Integer.toString(duration.getDivision().getEnters() * (duration.isNested() ? duration.getNestedDivision().getEnters() : 1)));
+				this.addNode(divisionType, "normal-notes",Integer.toString(duration.getDivision().getTimes() * (duration.isNested() ? duration.getNestedDivision().getTimes() : 1)));
 			}
 		}
 	}

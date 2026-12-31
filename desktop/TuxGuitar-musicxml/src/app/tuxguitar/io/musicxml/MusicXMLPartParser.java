@@ -533,7 +533,7 @@ class MusicXMLPartParser {
 			return list;
 		}
 		long time = Math.min(chord.duration, max);
-		List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.factory);
+		List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.factory, null, null);
 		if (durations == null || durations.size() > MAX_TIED_NOTES) {
 			// unusual tuplets: end of note is moved to the nearest 64th
 			time = Math.min(Math.max(Math.round((double) (position + time) / SHORTEST) * SHORTEST - position, SHORTEST), max);
@@ -559,6 +559,16 @@ class MusicXMLPartParser {
 				if (type.getEnters() == enters && type.getTimes() == times) {
 					duration.getDivision().copyFrom(type);
 					return duration;
+				}
+			}
+			// one tuplet inside another one
+			for (TGDivisionType type : TGDivisionType.DIVISION_TYPES) {
+				for (TGDivisionType nested : TGDivisionType.NESTED_DIVISION_TYPES) {
+					if (type.getEnters() * nested.getEnters() == enters && type.getTimes() * nested.getTimes() == times) {
+						duration.getDivision().copyFrom(type);
+						duration.getNestedDivision().copyFrom(nested);
+						return duration;
+					}
 				}
 			}
 			return null;

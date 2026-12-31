@@ -270,7 +270,11 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 	}
 
 	private void writeBeat(TGBeat beat, Node nodeBeat) {
-		this.addNodeLong(nodeBeat, TAG_PRECISE_START, beat.getPreciseStart());
+		Node nodePreciseStart = this.addNodeLong(nodeBeat, TAG_PRECISE_START, beat.getPreciseStart() / TGDuration.NESTED_FACTOR);
+		int remainder = (int) (beat.getPreciseStart() % TGDuration.NESTED_FACTOR);
+		if (remainder != 0) {
+			this.addAttributeInt(nodePreciseStart, TAG_PRECISE_START_REMAINDER, remainder);
+		}
 		TGStroke stroke = beat.getStroke();
 		if (stroke.getDirection() != TGStroke.STROKE_NONE) {
 			Node nodeStroke = this.addNode(nodeBeat, TAG_STROKE);
@@ -323,6 +327,11 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 			Node nodeDivisionType = this.addNode(nodeDuration, TAG_DIVISIONTYPE);
 			this.addAttributeInt(nodeDivisionType, TAG_ENTERS, divisionType.getEnters());
 			this.addAttributeInt(nodeDivisionType, TAG_TIMES, divisionType.getTimes());
+		}
+		if (voice.getDuration().isNested()) {
+			Node nodeNested = this.addNode(nodeDuration, TAG_NESTEDDIVISIONTYPE);
+			this.addAttributeInt(nodeNested, TAG_ENTERS, voice.getDuration().getNestedDivision().getEnters());
+			this.addAttributeInt(nodeNested, TAG_TIMES, voice.getDuration().getNestedDivision().getTimes());
 		}
 		this.addAttributeInt(nodeDuration, TAG_VALUE, voice.getDuration().getValue());
 		if (voice.getDuration().isDotted()) {

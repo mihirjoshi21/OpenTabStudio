@@ -470,11 +470,17 @@ public class LilypondOutputStream {
 	private void addComponents(TGMeasure measure,int vIndex){
 		int key = measure.getKeySignature();
 		TGBeat previous = null;
+		TGDivisionType nested = null;
 
 		for(int i = 0 ; i < measure.countBeats() ; i ++){
 			TGBeat beat = measure.getBeat( i );
 			TGVoice voice = beat.getVoice( vIndex );
 			if( !voice.isEmpty() ){
+				TGDuration duration = voice.getDuration();
+				if (nested != null && (!duration.isNested() || !duration.getNestedDivision().isEqual(nested) || !duration.getDivision().isEqual(previous.getVoice(vIndex).getDuration().getDivision()))) {
+					this.writer.print("} ");
+					nested = null;
+				}
 				TGDivisionType divisionType = voice.getDuration().getDivision();
 
 				if(previous != null && this.temp.isDivisionTypeOpen() && !divisionType.isEqual( previous.getVoice( vIndex ).getDuration().getDivision() )){
@@ -485,6 +491,10 @@ public class LilypondOutputStream {
 				if(!this.temp.isDivisionTypeOpen() && !divisionType.isEqual(TGDivisionType.NORMAL)){
 					this.writer.print("\\times " + divisionType.getTimes() + "/" + divisionType.getEnters() + " {");
 					this.temp.setDivisionTypeOpen(true);
+				}
+				if (nested == null && duration.isNested()) {
+					nested = duration.getNestedDivision();
+					this.writer.print("\\times " + nested.getTimes() + "/" + nested.getEnters() + " {");
 				}
 
 				this.addBeat(key, beat, voice);
@@ -499,6 +509,9 @@ public class LilypondOutputStream {
 			this.writer.print("*" + measure.getTimeSignature().getNumerator() + " ");
 		}
 
+		if (nested != null) {
+			this.writer.print("} ");
+		}
 		if(this.temp.isDivisionTypeOpen()){
 			this.writer.print("} ");
 			this.temp.setDivisionTypeOpen(false);

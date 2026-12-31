@@ -106,7 +106,9 @@ public class TGStream {
 	protected static final String TAG_CLEF = "clef";
 	protected static final String TAG_KEYSIGNATURE = "keySignature";
 	protected static final String TAG_TGBEAT = "TGBeat";
+	/** in the unit of TuxGuitar, which has no nested tuplets: the attribute is what remains, in TGDuration.NESTED_FACTOR parts of this unit */
 	protected static final String TAG_PRECISE_START = "preciseStart";
+	protected static final String TAG_PRECISE_START_REMAINDER = "remainder";
 	protected static final String TAG_STROKE = "stroke";
 	protected static final String TAG_DIRECTION = "direction";
 	protected static final String TAG_CHORD = "chord";
@@ -119,6 +121,7 @@ public class TGStream {
 	protected static final String VAL_DOTTED = "dotted";
 	protected static final String VAL_DOUBLEDOTTED = "doubleDotted";
 	protected static final String TAG_DIVISIONTYPE = "divisionType";
+	protected static final String TAG_NESTEDDIVISIONTYPE = "nestedDivisionType";
 	protected static final String TAG_ENTERS = "enters";
 	protected static final String TAG_TIMES = "times";
 	protected static final String TAG_EMPTY = "empty";

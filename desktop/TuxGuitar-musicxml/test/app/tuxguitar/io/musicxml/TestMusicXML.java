@@ -218,6 +218,23 @@ public class TestMusicXML {
 	}
 
 	@Test
+	public void nestedTuplet() {
+		// 3 sixteenths in the time of 2, in a triplet of eighths
+		String nested = "<time-modification><actual-notes>9</actual-notes><normal-notes>4</normal-notes></time-modification>";
+		String triplet = "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>";
+		String attributes = ATTRIBUTES.replaceAll("<divisions>[0-9]+</divisions>", "<divisions>9</divisions>");
+		TGSong song = readMeasures(attributes + note("C", 4, 3, "eighth", triplet) + note("D", 4, 1, "16th", nested) + note("E", 4, 1, "16th", nested) + note("F", 4, 1, "16th", nested)
+				+ note("G", 4, 3, "eighth", triplet) + note("C", 5, 27, "half", "<dot/>"));
+		TGSong copy = read(write(song));
+		for (TGSong s : new TGSong[] {song, copy}) {
+			assertEquals(6, s.getTrack(0).getMeasure(0).countBeats());
+			for (int i = 1; i <= 6; i++) {
+				assertEquals(i >= 2 && i <= 4, beat(s, 1, i).getVoice(0).getDuration().isNested());
+			}
+		}
+	}
+
+	@Test
 	public void voices() {
 		String xml = ATTRIBUTES + quarters(4);
 		for (int voice = 2; voice <= 5; voice++) {

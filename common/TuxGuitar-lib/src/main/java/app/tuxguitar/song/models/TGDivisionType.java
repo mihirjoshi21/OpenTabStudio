@@ -32,6 +32,15 @@ public abstract class TGDivisionType {
 	// Alias for better code readability
 	public static final TGDivisionType NORMAL = DIVISION_TYPES[0];
 
+	/** tuplets which can be written inside another tuplet */
+	public static final TGDivisionType[] NESTED_DIVISION_TYPES = new TGDivisionType[]{
+		NORMAL,
+		newDivisionType(3,2),
+		newDivisionType(5,4),
+		newDivisionType(6,4),
+		newDivisionType(7,4),
+	};
+
 	public static final int FINEST_DIVISION_ENTERS = DIVISION_TYPES[DIVISION_TYPES.length - 1].getEnters();
 
 	/**

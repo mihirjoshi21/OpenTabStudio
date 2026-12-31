@@ -29,6 +29,8 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 	 * to make sure computation of durations is performed on integers for all supported tuplets
 	 */
 	public static long WHOLE_PRECISE_DURATION;
+	/** what nested tuplets add to the least common multiple */
+	public static final long NESTED_FACTOR = 3 * 5 * 7;
 	/**
 	 * Possible duration values, as fractions of a whole
 	 */
@@ -62,6 +64,8 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 	 * DivisionType.
 	 */
 	private TGDivisionType divisionType;
+	/** tuplet inside the tuplet: only used if there is a division type */
+	private TGDivisionType nestedDivisionType;
 
 	private static List<TGDivisionType> divisionTypes;
 
@@ -84,6 +88,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 		}
 		// for dotted and double-dotted, enable finer grain division
 		WHOLE_PRECISE_DURATION *= 4;
+		WHOLE_PRECISE_DURATION *= NESTED_FACTOR;
 		// sort division types, shortest division first (=highest .enters value)
 		Collections.sort(divisionTypes,
 				(TGDivisionType dt1, TGDivisionType dt2) -> (Integer.valueOf(dt2.getEnters()).compareTo(Integer.valueOf(dt1.getEnters()))));
@@ -161,8 +166,41 @@ public abstract class TGDuration implements Comparable<TGDuration> {
  */
 	
 	public static List<TGDuration> splitPreciseDuration(long timeToSplit, long max, TGFactory factory) {
-		return splitPreciseDuration(timeToSplit, max, factory, null, null);
+		List<TGDuration> list = splitPreciseDuration(timeToSplit, max, factory, null, null);
+		return (list != null ? list : splitNestedDuration(timeToSplit, max, factory));
 	}
+
+	/** at least one nested tuplet is needed. Longest notes first */
+	private static List<TGDuration> splitNestedDuration(long timeToSplit, long max, TGFactory factory) {
+		for (int value = WHOLE; value <= SHORTEST; value *= 2) {
+			for (TGDivisionType division : TGDivisionType.DIVISION_TYPES) {
+				for (TGDivisionType nested : TGDivisionType.NESTED_DIVISION_TYPES) {
+					if (gcd(division.getEnters(), division.getTimes()) == 1 && gcd(nested.getEnters(), nested.getTimes()) == 1
+							&& !division.isEqual(TGDivisionType.NORMAL) && !nested.isEqual(TGDivisionType.NORMAL)) {
+						TGDuration duration = factory.newDuration();
+						duration.setValue(value);
+						duration.getDivision().copyFrom(division);
+						duration.getNestedDivision().copyFrom(nested);
+						long time = duration.getPreciseTime();
+						for (int count = 1; count < nested.getEnters() && time <= max && count * time <= timeToSplit; count++) {
+							List<TGDuration> others = splitPreciseDuration(timeToSplit - count * time, max, factory, null, null);
+							if (others != null) {
+								List<TGDuration> list = new ArrayList<TGDuration>();
+								for (int i = 0; i < count; i++) {
+									list.add(duration.clone(factory));
+								}
+								list.addAll(others);
+								return list;
+							}
+						}
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	/** nested tuplets are not considered */
 	public static List<TGDuration> splitPreciseDuration(long timeToSplit, long max, TGFactory factory,
 			Integer maxDurationValue, Integer maxDivision) {
 
@@ -175,9 +213,17 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 			return null;
 		}
 
+		// the algorithm needs a unit without the additional factors of nested tuplets
+		if (D % NESTED_FACTOR != 0) {
+			return null;
+		}
+		D /= NESTED_FACTOR;
+		max = Math.max(1, max / NESTED_FACTOR);
+		long whole = WHOLE_PRECISE_DURATION / NESTED_FACTOR;
+
 		// max: power of 2, no longer than a whole
-		max = Math.min(max, TGDuration.WHOLE_PRECISE_DURATION);
-		long maxBase = TGDuration.WHOLE_PRECISE_DURATION;
+		max = Math.min(max, whole);
+		long maxBase = whole;
 		while (max < maxBase) {
 			maxBase /= 2;
 		}
@@ -196,7 +242,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 				// try successively to match with no dotted/no double-dotted, then with dotted, then with double-dotted
 				for (int subDivision = 1; subDivision <= 4 && !foundDurationWithTimeDivision; subDivision*=2) {
 					int shortest = (maxDurationValue == null ? SHORTEST : maxDurationValue);
-					long base = TGDuration.WHOLE_PRECISE_DURATION * dt.getTimes() / (dt.getEnters() * shortest);  // shortest possible duration for this time division
+					long base = whole * dt.getTimes() / (dt.getEnters() * shortest);  // shortest possible duration for this time division
 					base /= subDivision;
 
 					if (base > maxBase)  {
@@ -263,11 +309,11 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 							long handled = 0;
 							for (int i=0; i<nBase; i++) {
 								TGDuration duration = factory.newDuration();
-								duration.setPreciseValue(n* base);
+								duration.setPreciseValue(n * base * NESTED_FACTOR);
 								duration.setDotted(dotted);
 								duration.setDoubleDotted(doubleDotted);
 								list.add(duration);
-								handled += duration.getPreciseTime();
+								handled += duration.getPreciseTime() / NESTED_FACTOR;
 							}
 							D -= handled;
 							foundDurationWithTimeDivision = true;
@@ -346,7 +392,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 						// number of occurrences of base duration (rounded)
 						// apply -1 offset, because Math.round(1.5)==2, and 1 is preferred
 						// (better a bit too short than too long)
-						long nBase = Math.round((float)(timeToSplit-1) / (float)base);
+						long nBase = Math.round((double)(timeToSplit-1) / (double)base);
 						// merge powers of 2
 						long listPreciseDuration = 0;
 						while (nBase > 0) {
@@ -430,6 +476,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 		this.dotted = false;
 		this.doubleDotted = false;
 		this.divisionType = factory.newDivisionType();
+		this.nestedDivisionType = factory.newDivisionType();
 	}
 
 	public int getValue() {
@@ -469,6 +516,23 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 		return this.divisionType;
 	}
 
+	public TGDivisionType getNestedDivision() {
+		return this.nestedDivisionType;
+	}
+
+	public boolean isNested() {
+		return !this.divisionType.isEqual(TGDivisionType.NORMAL) && !this.nestedDivisionType.isEqual(TGDivisionType.NORMAL);
+	}
+
+	/** nothing is changed if these tuplets are not supported, one inside the other */
+	public void setNestedDivision(int enters, int times) {
+		for (TGDivisionType type : TGDivisionType.NESTED_DIVISION_TYPES) {
+			if (type.getEnters() == enters && type.getTimes() == times) {
+				this.nestedDivisionType.copyFrom(type);
+			}
+		}
+	}
+
 	public long getTime(){
 		long time = (long)( QUARTER_TIME * ( 4.0f / this.value ) ) ;
 		if(this.dotted){
@@ -476,7 +540,8 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 		}else if(this.doubleDotted){
 			time += ((time / 4) * 3);
 		}
-		return this.divisionType.convertTime(time);
+		time = this.divisionType.convertTime(time);
+		return (this.isNested() ? this.nestedDivisionType.convertTime(time) : time);
 	}
 
 	public static TGDuration getShortestDuration(TGFactory factory){
@@ -573,11 +638,15 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 			preciseDuration = preciseDuration * 7 / 4;
 		}
 		preciseDuration = preciseDuration * this.divisionType.getTimes() / this.divisionType.getEnters();
+		if (this.isNested()) {
+			preciseDuration = preciseDuration * this.nestedDivisionType.getTimes() / this.nestedDivisionType.getEnters();
+		}
 		return preciseDuration;
 	}
 
 	public boolean isEqual(TGDuration d){
-		return (getValue() == d.getValue() && isDotted() == d.isDotted() && isDoubleDotted() == d.isDoubleDotted() && getDivision().isEqual(d.getDivision()));
+		return (getValue() == d.getValue() && isDotted() == d.isDotted() && isDoubleDotted() == d.isDoubleDotted() && getDivision().isEqual(d.getDivision())
+				&& isNested() == d.isNested() && (!isNested() || getNestedDivision().isEqual(d.getNestedDivision())));
 	}
 
 	public TGDuration clone(TGFactory factory){
@@ -591,6 +660,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 		this.setDotted(duration.isDotted());
 		this.setDoubleDotted(duration.isDoubleDotted());
 		this.getDivision().copyFrom(duration.getDivision());
+		this.getNestedDivision().copyFrom(duration.getNestedDivision());
 	}
 
 	@Override

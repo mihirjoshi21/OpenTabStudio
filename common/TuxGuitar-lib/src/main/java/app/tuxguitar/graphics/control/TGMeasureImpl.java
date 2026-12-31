@@ -226,7 +226,7 @@ public class TGMeasureImpl extends TGMeasure{
 			TGBeat lastBeat = getBeats().get(countBeats()-1);
 			long lastBeatPreciseEnd = lastBeat.getPreciseStart() + layout.getSongManager().getMeasureManager().getMaximumDuration(lastBeat).getPreciseTime();
 			long measurePreciseDuration = lastBeatPreciseEnd - this.getPreciseStart();
-			int nbQuarters = (int) Math.ceil(((float)measurePreciseDuration) / (float)TGDuration.toPreciseTime(TGDuration.QUARTER_TIME));
+			int nbQuarters = (int) Math.ceil(((double)measurePreciseDuration) / (double)TGDuration.toPreciseTime(TGDuration.QUARTER_TIME));
 			this.width = this.getMaxQuarterSpacing(layout) * nbQuarters;
 			this.width += this.getMaxEffectWidth(layout);
 		}
@@ -743,10 +743,10 @@ public class TGMeasureImpl extends TGMeasure{
 			ts.setSize(TGTrackSpacing.POSITION_REPEAT_ENDING,layout.getRepeatEndingSpacing());
 		}
 		if(this.division1){
-			ts.setSize(TGTrackSpacing.POSITION_DIVISION_TYPE_1,layout.getDivisionTypeSpacing());
+			ts.setSize(TGTrackSpacing.POSITION_DIVISION_TYPE_1,this.getDivisionTypeHeight(layout, 0));
 		}
 		if(this.division2){
-			ts.setSize(TGTrackSpacing.POSITION_DIVISION_TYPE_2,layout.getDivisionTypeSpacing());
+			ts.setSize(TGTrackSpacing.POSITION_DIVISION_TYPE_2,this.getDivisionTypeHeight(layout, 1));
 		}
 		if(this.pickStroke){
 			ts.setSize(TGTrackSpacing.POSITION_PICK_STROKES,layout.getPickStrokeSpacing());
@@ -906,58 +906,84 @@ public class TGMeasureImpl extends TGMeasure{
 	}
 
 	public void paintDivisionTypes(TGLayout layout, UIPainter painter, float fromX, float fromY, int voiceIndex){
-		float x1 = 0;
-		float x2 = 0;
-
-		long tupletPreciseDuration = 0;	// sum of all notes precise duration inside the tuplet
-		long tupletShortestPreciseDuration = 0;	// the shortest note duration inside the tuplet
-
-		TGDivisionType divisionType = null;
-		Iterator<TGBeat> it = getBeats().iterator();
-		while(it.hasNext()) {
-			TGBeatImpl beat = (TGBeatImpl)it.next();
-			TGVoiceImpl voice = beat.getVoiceImpl(voiceIndex);
-			if( !voice.isEmpty() ) {
-				// end of tuplet?
-				if( divisionType != null &&
-						// change of time division OR tuplet effective duration is a multiple of shortest note * Enters
-						// e.g. for a triolet of eighth, shortest in triolet is (2/3)*(1/8), so duration shall reach a multiple of (2/3) * (1/8) * 3 = 2*1/8 = 2 eighth
-						((!voice.getDuration().getDivision().isEqual(divisionType)) || (tupletPreciseDuration % (divisionType.getEnters() * tupletShortestPreciseDuration) == 0) )) {
-					this.paintDivisionType(layout, painter, divisionType, x1, x2, fromY, voiceIndex);
-					divisionType = null;
-					tupletPreciseDuration = 0;
-					tupletShortestPreciseDuration = 0;
-				}
-				// beginning of tuplet?
-				if(!voice.getDuration().getDivision().isEqual(TGDivisionType.NORMAL)) {
-					x2 = (fromX + beat.getPosX() + beat.getSpacing(layout));
-					if( divisionType == null ) {
-						divisionType = voice.getDuration().getDivision();
-						x1 = x2;
-					}
-				}
-			}
-			// update current tuplet if any
-			if (divisionType!=null) {
-				tupletPreciseDuration += voice.getDuration().getPreciseTime();
-				if ((tupletShortestPreciseDuration == 0) || (voice.getDuration().getPreciseTime() < tupletShortestPreciseDuration)) {
-					tupletShortestPreciseDuration = voice.getDuration().getPreciseTime();
-				}
-			}
-		}
-		// end of measure, with a tuplet already started?
-		if( divisionType != null ) {
-			this.paintDivisionType(layout, painter, divisionType, x1, x2, fromY, voiceIndex);
+		this.paintDivisionTypes(layout, painter, fromX, fromY, voiceIndex, false);
+		if (this.hasNestedDivision(voiceIndex % 2)) {
+			this.paintDivisionTypes(layout, painter, fromX, fromY, voiceIndex, true);
 		}
 	}
 
-	public void paintDivisionType(TGLayout layout, UIPainter painter, TGDivisionType divisionType, float beatX1, float beatX2, float fromY, int voice) {
+	/** @param parity 0 for voices which have tuplets above the notes, 1 for the other ones */
+	private boolean hasNestedDivision(int parity) {
+		for (TGBeat beat : getBeats()) {
+			for (int v = parity; v < beat.countVoices(); v += 2) {
+				if (!beat.getVoice(v).isEmpty() && beat.getVoice(v).getDuration().isNested()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private float getDivisionTypeHeight(TGLayout layout, int parity) {
+		return layout.getDivisionTypeSpacing() * (this.hasNestedDivision(parity) ? 2f : 1f);
+	}
+
+	private void paintDivisionTypes(TGLayout layout, UIPainter painter, float fromX, float fromY, int voiceIndex, boolean nested) {
+		float x1 = 0;
+		float x2 = 0;
+		long time = 0;		// sum of all notes precise duration inside the tuplet
+		long shortest = 0;	// the shortest note duration inside the tuplet. Tuplets nested in this one are ignored
+		TGDivisionType current = null;
+		TGDivisionType currentParent = null;
+		for (TGBeat tgBeat : getBeats()) {
+			TGBeatImpl beat = (TGBeatImpl) tgBeat;
+			TGVoiceImpl voice = beat.getVoiceImpl(voiceIndex);
+			if (voice.isEmpty()) {
+				continue;
+			}
+			TGDuration duration = voice.getDuration();
+			TGDivisionType division = (!nested ? duration.getDivision() : duration.isNested() ? duration.getNestedDivision() : TGDivisionType.NORMAL);
+			// end of tuplet?
+			// change of time division OR tuplet effective duration is a multiple of shortest note * Enters
+			// e.g. for a triolet of eighth, shortest in triolet is (2/3)*(1/8), so duration shall reach a multiple of (2/3) * (1/8) * 3 = 2*1/8 = 2 eighth
+			if (current != null && (!division.isEqual(current) || (nested && !duration.getDivision().isEqual(currentParent)) || time % (current.getEnters() * shortest) == 0)) {
+				this.paintDivisionType(layout, painter, current, x1, x2, fromY, voiceIndex, nested);
+				current = null;
+			}
+			if (!division.isEqual(TGDivisionType.NORMAL)) {
+				x2 = (fromX + beat.getPosX() + beat.getSpacing(layout));
+				long preciseTime = duration.getPreciseTime();
+				long written = (duration.isNested() && !nested ? preciseTime * duration.getNestedDivision().getEnters() / duration.getNestedDivision().getTimes() : preciseTime);
+				if (current == null) {
+					current = division;
+					currentParent = duration.getDivision();
+					x1 = x2;
+					time = 0;
+					shortest = written;
+				}
+				time += preciseTime;
+				shortest = Math.min(shortest, written);
+			}
+		}
+		// end of measure, with a tuplet already started?
+		if (current != null) {
+			this.paintDivisionType(layout, painter, current, x1, x2, fromY, voiceIndex, nested);
+		}
+	}
+
+	public void paintDivisionType(TGLayout layout, UIPainter painter, TGDivisionType divisionType, float beatX1, float beatX2, float fromY, int voice, boolean nested) {
 		layout.setDivisionTypeStyle(painter);
 
 		String label = Integer.toString(divisionType.getEnters());
 		float scale = layout.getScale();
 		float labelWidth = painter.getFMWidth(label);
 		float y = (fromY + getTs().getPosition(voice % 2 == 0 ? TGTrackSpacing.POSITION_DIVISION_TYPE_1 : TGTrackSpacing.POSITION_DIVISION_TYPE_2));
+		// a nested tuplet is nearer to the notes
+		if (voice % 2 == 0) {
+			y += getTs().getSize(TGTrackSpacing.POSITION_DIVISION_TYPE_1) - (nested ? layout.getDivisionTypeSpacing() : this.getDivisionTypeHeight(layout, 0));
+		} else if (!nested) {
+			y += this.getDivisionTypeHeight(layout, 1) - layout.getDivisionTypeSpacing();
+		}
 		float yMove = ((layout.getDivisionTypeSpacing() / 2f) - scale);
 		float xMove = ((((layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0 ? layout.getScoreNoteWidth() : layout.getStringSpacing()) / 2f) + scale);
 		float y1 = (y + yMove + (yMove * (voice % 2 == 0 ? 1 : -1)));

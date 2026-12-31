@@ -36,6 +36,7 @@ public class DurationMenuItem  extends TGMenuItem {
 	private UIMenuCheckableItem tiedNote;
 
 	private DivisionMenuItem divisionMenuItem;
+	private NestedDivisionMenuItem nestedDivisionMenuItem;
 
 	public DurationMenuItem(UIMenuSubMenuItem durationMenuItem) {
 		this.durationMenuItem = durationMenuItem;
@@ -98,6 +99,8 @@ public class DurationMenuItem  extends TGMenuItem {
 		//--DIVISION--
 		this.divisionMenuItem = new DivisionMenuItem(this.durationMenuItem.getMenu().createSubMenuItem());
 		this.divisionMenuItem.showItems();
+		this.nestedDivisionMenuItem = new NestedDivisionMenuItem(this.durationMenuItem.getMenu().createSubMenuItem());
+		this.nestedDivisionMenuItem.showItems();
 
 		this.loadIcons();
 		this.loadProperties();
@@ -131,6 +134,7 @@ public class DurationMenuItem  extends TGMenuItem {
 		this.tiedNote.setEnabled(!running);
 
 		this.divisionMenuItem.update();
+		this.nestedDivisionMenuItem.update();
 	}
 
 	public void loadProperties(){
@@ -147,6 +151,7 @@ public class DurationMenuItem  extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.tiedNote, "duration.tiednote", TGChangeTiedNoteAction.NAME);
 
 		this.divisionMenuItem.loadProperties();
+		this.nestedDivisionMenuItem.loadProperties();
 	}
 
 	public void loadIcons() {
