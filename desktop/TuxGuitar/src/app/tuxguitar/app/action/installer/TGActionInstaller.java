@@ -128,6 +128,7 @@ import app.tuxguitar.app.action.impl.settings.TGReloadStylesAction;
 import app.tuxguitar.app.action.impl.settings.TGReloadTableSettingsAction;
 import app.tuxguitar.app.action.impl.settings.TGReloadTitleAction;
 import app.tuxguitar.app.action.impl.system.TGDisposeAction;
+import app.tuxguitar.app.action.impl.tools.TGOpenCommandPaletteAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenScaleDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenTransposeDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGSelectScaleAction;
@@ -574,6 +575,7 @@ public class TGActionInstaller {
 
 		installAction(new TGOpenSettingsEditorAction(context));
 		installAction(new TGOpenKeyBindingEditorAction(context));
+		installAction(new TGOpenCommandPaletteAction(context));
 		installAction(new TGOpenPluginListDialogAction(context));
 
 		//gui actions

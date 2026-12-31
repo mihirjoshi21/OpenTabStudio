@@ -39,6 +39,7 @@
 	<shortcut keys="Command w" action="action.file.close-current"/>
 	<shortcut keys="Command p" action="action.file.print"/>
 	<shortcut keys="Command Shift p" action="action.file.print-preview"/>
+	<shortcut keys="Command Shift k" action="action.gui.open-command-palette"/>
 	<shortcut keys="Command s" action="action.file.save"/>
 	<shortcut keys="F12" action="action.file.save-as"/>
 	<shortcut keys="F1" action="action.gui.open-documentation-dialog"/>

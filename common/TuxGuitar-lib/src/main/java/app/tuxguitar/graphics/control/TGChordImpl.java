@@ -236,7 +236,7 @@ public class TGChordImpl extends TGChord {
 	public void paint(UIPainter painter, float fromX, float fromY){
 		float x = (fromX + getPosX());
 		float y = (fromY + getPosY());
-		if( (this.style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 ){
+		if( this.isDiagramDisplayed() ){
 			if(this.diagram != null){
 				painter.drawImage(this.diagram,x - ( (this.diagramWidth - getFirstFretSpacing()) / 2) - getFirstFretSpacing() ,y);
 			}else{
@@ -244,7 +244,7 @@ public class TGChordImpl extends TGChord {
 			}
 			y += this.diagramHeight;
 		}
-		if( (this.style & TGLayout.DISPLAY_CHORD_NAME) != 0 && getName() != null && getName().length() > 0){
+		if( this.isNameDisplayed() && getName() != null && getName().length() > 0){
 			painter.setFont(getFont());
 			painter.setForeground(getForegroundColor());
 			painter.setBackground(getBackgroundColor());
@@ -258,16 +258,25 @@ public class TGChordImpl extends TGChord {
 		if( getFirstFret() <= 0 ){
 			this.calculateFirstFret();
 		}
-		if( (this.style & TGLayout.DISPLAY_CHORD_NAME) != 0 ){
+		if( this.isNameDisplayed() ){
 			this.updateName(painter);
 			this.width = Math.max(this.width,this.nameWidth);
 			this.height += this.nameHeight;
 		}
-		if( (this.style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 ){
+		if( this.isDiagramDisplayed() ){
 			this.updateDiagram((buffer != null ? factory : null ), buffer);
 			this.width = Math.max(this.width,this.diagramWidth);
 			this.height += this.diagramHeight;
 		}
+	}
+
+	private boolean isNameDisplayed() {
+		return ((this.style & TGLayout.DISPLAY_CHORD_NAME) != 0 || ((this.style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 && !this.isDiagramDisplayed()));
+	}
+
+	/** a chord which only has a name does not need an empty diagram */
+	private boolean isDiagramDisplayed() {
+		return ((this.style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 && (this.countNotes() > 0 || getName() == null || getName().isEmpty()));
 	}
 
 	protected void updateName(UIPainter painter){

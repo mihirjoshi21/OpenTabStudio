@@ -41,6 +41,7 @@
 	<shortcut keys="Ctrl w" action="action.file.close-current"/>
 	<shortcut keys="Ctrl p" action="action.file.print"/>
 	<shortcut keys="Ctrl Shift p" action="action.file.print-preview"/>
+	<shortcut keys="Ctrl Shift k" action="action.gui.open-command-palette"/>
 	<shortcut keys="Ctrl s" action="action.file.save"/>
 	<shortcut keys="F12" action="action.file.save-as"/>
 	<shortcut keys="F1" action="action.gui.open-documentation-dialog"/>

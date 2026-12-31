@@ -8,6 +8,7 @@ import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.settings.TGOpenKeyBindingEditorAction;
 import app.tuxguitar.app.action.impl.settings.TGOpenPluginListDialogAction;
 import app.tuxguitar.app.action.impl.settings.TGOpenSettingsEditorAction;
+import app.tuxguitar.app.action.impl.tools.TGOpenCommandPaletteAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenScaleDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenTransposeDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGToggleBrowserAction;
@@ -22,6 +23,7 @@ import app.tuxguitar.ui.menu.UIMenuSubMenuItem;
 public class ToolMenuItem extends TGMenuItem {
 
 	private UIMenuSubMenuItem settingsMenuItem;
+	private UIMenuActionItem commandPalette;
 	private UIMenuActionItem scale;
 	private UIMenuActionItem browser;
 	private UIMenuActionItem transpose;
@@ -35,6 +37,10 @@ public class ToolMenuItem extends TGMenuItem {
 	}
 
 	public void showItems(){
+		//--COMMAND PALETTE--
+		this.commandPalette = this.settingsMenuItem.getMenu().createActionItem();
+		this.commandPalette.addSelectionListener(this.createActionProcessor(TGOpenCommandPaletteAction.NAME));
+
 		//--TRANSPOSE--
 		this.transpose = this.settingsMenuItem.getMenu().createActionItem();
 		this.transpose.addSelectionListener(this.createActionProcessor(TGOpenTransposeDialogAction.NAME));
@@ -77,6 +83,7 @@ public class ToolMenuItem extends TGMenuItem {
 
 	public void loadProperties(){
 		setMenuItemTextAndAccelerator(this.settingsMenuItem, "tools", null);
+		setMenuItemTextAndAccelerator(this.commandPalette, "command-palette", TGOpenCommandPaletteAction.NAME);
 		setMenuItemTextAndAccelerator(this.transpose, "tools.transpose", TGOpenTransposeDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.scale, "tools.scale", TGOpenScaleDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.browser, "tools.browser", TGToggleBrowserAction.NAME);
