@@ -26,11 +26,9 @@ import app.tuxguitar.ui.widget.UIReadOnlyTextBox;
 import app.tuxguitar.ui.widget.UITabFolder;
 import app.tuxguitar.ui.widget.UITabItem;
 import app.tuxguitar.ui.widget.UIWindow;
-import app.tuxguitar.util.TGVersion;
 
 public class TGAboutDialog {
 
-	private static final String RELEASE_NAME = (TGApplication.NAME + " " + TGVersion.CURRENT.getVersion());
 	private static final String PROPERTY_PREFIX = ("help.about.");
 
 	private static final float IMAGE_WIDTH = 100;
@@ -81,7 +79,7 @@ public class TGAboutDialog {
 		UILabel title = uiFactory.createLabel(header);
 		title.setFont(titleFont);
 		title.setFgColor(titleColor);
-		title.setText(RELEASE_NAME);
+		title.setText(TGApplication.RELEASE_NAME);
 		title.addDisposeListener(new UIDisposeListener() {
 			public void onDispose(UIDisposeEvent event) {
 				titleFont.dispose();

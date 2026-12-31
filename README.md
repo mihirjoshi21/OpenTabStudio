@@ -14,6 +14,16 @@ OpenTabStudio does everything TuxGuitar does, and adds what many users were aski
 - **It exports songs as videos** (`.mp4`), with score, tablature, fretboard, chords and sound.
 - **It is free and open source**.
 
+## Download
+
+**macOS (Apple silicon: M1 or later, macOS 11 or later)**: [download the latest version](https://github.com/mihirjoshi21/OpenTabStudio/releases/latest)
+
+1. Open the `.dmg` file, and drag OpenTabStudio to Applications.
+2. Open OpenTabStudio. macOS says that it cannot check the application, because it is not signed by a registered Apple developer. Close this message.
+3. Open System Settings > Privacy & Security, scroll down, and click Open Anyway. This is only needed once.
+
+Java is included. There is no download for Intel Macs, Windows, Linux and Android yet: [build it](#build-and-test) from source code.
+
 ## What is added to TuxGuitar
 
 **Notation**
@@ -161,7 +171,7 @@ These issues were open in TuxGuitar on 31 December 2026.
 
 ## Build and test
 
-There is no installation package yet. To build the application from source code, refer to the [INSTALL.md](INSTALL.md) file: names of files and directories are the ones of TuxGuitar.
+To build the application from source code, refer to the [INSTALL.md](INSTALL.md) file: names of files and directories are the ones of TuxGuitar.
 
 The macOS version (Apple silicon, SWT) is the one tested in full with these changes. The JavaFX version had a shorter test, and the Android app was tried by hand in an emulator. Windows and Linux versions were not tested.
 
@@ -172,6 +182,9 @@ mvn -e clean verify -P native-modules
 
 # end-to-end tests: they operate the packaged application
 desktop/e2e/run.sh <application directory>/Contents/MacOS <output directory>
+
+# macOS download, with Java included
+misc/macos/package.sh <application directory> <output directory>
 ```
 
 ## License
@@ -192,4 +205,6 @@ OpenTabStudio includes the following third party products:
 * Gervill (Java Software Synthesizer)
 * MP3SPI, JLayer, VorbisSPI, JOrbis, Tritonus (MP3 and Ogg decoding, LGPL): https://github.com/pdudits/soundlibs
 * iText (Free Java-PDF library): https://itextpdf.com/
-* Magic Sound Font v2.0 - Contributed by Dennis Deutschmann
+* Magic Sound Font v2.0 - Contributed by Dennis Deutschmann (source code only)
+* FluidR3 GM sound font, by Frank Wen (macOS download, MIT license)
+* Eclipse Temurin Java runtime (macOS download, GPL version 2 with Classpath Exception): https://adoptium.net/

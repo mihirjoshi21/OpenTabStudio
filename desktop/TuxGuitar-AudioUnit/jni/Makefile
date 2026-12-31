@@ -1,5 +1,8 @@
 CXX ?= g++
 
+# without this, the library only loads on the version of macOS which built it
+export MACOSX_DEPLOYMENT_TARGET ?= 11.0
+
 INCLUDES = -I ../../build-scripts/native-modules/common-include/
 
 LIBRARIES = -framework CoreAudio -framework JavaRuntimeSupport -framework AudioUnit -framework AudioToolbox -framework CoreServices
