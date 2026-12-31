@@ -1,5 +1,5 @@
 ### Plugin Information ###
-plugin.name=MusicXML file export plugin
-plugin.description=This plugin lets you export your tabs as MusicXML file.
+plugin.name=MusicXML and other notation formats
+plugin.description=Import and export of MusicXML, MuseScore, ABC, MEI, Humdrum, Plaine & Easie and Jianpu files. Import of LilyPond files.
 plugin.author=Julián Casadesús
 plugin.version=1.0

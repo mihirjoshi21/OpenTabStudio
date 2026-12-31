@@ -344,14 +344,14 @@ public class LilypondOutputStream {
 			}
 		}
 		// Open a repeat alternative only if this measure isn't who opened the repeat.
-		if(!measure.isRepeatOpen() && measure.getHeader().getRepeatAlternative() > 0){
+		if(!measure.isRepeatOpen() && this.isEndingStart(song, measure.getHeader())){
 			this.addRepeatAlternativeOpen(indent);
 		}
 
 		this.addMeasureComponents(measure,voice,(this.temp.isRepeatOpen() || this.temp.isRepeatAlternativeOpen() ? (indent + 1): indent));
 
 		// If is last alternative, we can close it now
-		if(this.temp.isRepeatAlternativeOpen() && this.temp.getRepeatAlternativeNumber() >= this.temp.getRepeatCount()){
+		if(this.temp.isRepeatAlternativeOpen() && this.temp.getRepeatAlternativeNumber() >= this.temp.getRepeatCount() && !this.isEndingContinued(song, measure.getHeader())){
 			this.addRepeatClose(indent);
 			this.addRepeatAlternativeClose(indent);
 		}
@@ -764,7 +764,7 @@ public class LilypondOutputStream {
 			if( next.isRepeatOpen() && next.getNumber() != header.getNumber()){
 				break;
 			}
-			if(next.getNumber() > header.getNumber() && next.getRepeatAlternative() > 0){
+			if(next.getNumber() > header.getNumber() && this.isEndingStart(song, next)){
 				alternativePresent = true;
 				this.temp.setRepeatCount( (this.temp.getRepeatCount() + 1 ) );
 			}else if(!alternativePresent && next.getRepeatClose() > 0){
@@ -773,6 +773,17 @@ public class LilypondOutputStream {
 			}
 			next = this.manager.getNextMeasureHeader(song, next);
 		}
+	}
+
+	/** all measures of an ending can have the same number: only the first one starts it */
+	private boolean isEndingStart(TGSong song, TGMeasureHeader header){
+		TGMeasureHeader previous = this.manager.getPrevMeasureHeader(song, header);
+		return (header.getRepeatAlternative() > 0 && (previous == null || previous.getRepeatAlternative() != header.getRepeatAlternative() || previous.getRepeatClose() > 0));
+	}
+
+	private boolean isEndingContinued(TGSong song, TGMeasureHeader header){
+		TGMeasureHeader next = this.manager.getNextMeasureHeader(song, header);
+		return (next != null && header.getRepeatAlternative() > 0 && next.getRepeatAlternative() == header.getRepeatAlternative() && header.getRepeatClose() == 0);
 	}
 
 	private boolean hasMultipleVoices( TGMeasure measure ){

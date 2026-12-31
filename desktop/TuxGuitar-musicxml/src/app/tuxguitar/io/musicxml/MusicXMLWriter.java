@@ -3,6 +3,7 @@ package app.tuxguitar.io.musicxml;
 import java.io.OutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -60,6 +61,7 @@ import org.w3c.dom.Attr;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentType;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 
 // Note: The order of elements is important
@@ -709,6 +711,7 @@ public class MusicXMLWriter{
 	}
 
 	private void writeBeats(Node parent, TGMeasure measure, int nVoice, boolean measureIsEmpty, boolean isTablature, MusicXMLMeasureLyric[] lyrics){
+		Node previousNode = parent.getLastChild();
 		TGTrackManager trackMgr = new TGSongManager().getTrackManager();
 		int ks = measure.getKeySignature();
 		int beatCount = measure.countBeats();
@@ -893,6 +896,64 @@ public class MusicXMLWriter{
 				insertRest(parent, restBeat.getVoice(nVoice).getDuration(), nVoice, isTablature);
 			}
 		}
+		writeTuplets(previousNode == null ? parent.getFirstChild() : previousNode.getNextSibling());
+	}
+
+	/** marks first and last notes of tuplets, some applications need them */
+	private void writeTuplets(Node firstNode){
+		Element first = null;
+		Element last = null;
+		String ratio = null;
+		int actual = 1;
+		int total = 0;	// written durations, without tuplet
+		for (Node node = firstNode; node != null; node = node.getNextSibling()){
+			if (!node.getNodeName().equals("note") || MusicXMLDocument.child(node, "chord") != null || MusicXMLDocument.child(node, "grace") != null){
+				continue;
+			}
+			Element modification = MusicXMLDocument.child(node, "time-modification");
+			String nextRatio = (modification == null ? null : modification.getTextContent());
+			if (first != null && !first.equals(last) && !ratio.equals(nextRatio)){
+				// incomplete
+				addTuplet(first, "start");
+				addTuplet(last, "stop");
+			}
+			if (first == null || !ratio.equals(nextRatio)){
+				first = null;
+				total = 0;
+			}
+			if (modification == null){
+				continue;
+			}
+			ratio = nextRatio;
+			actual = MusicXMLDocument.integer(modification, 1, "actual-notes");
+			first = (first == null ? (Element)node : first);
+			last = (Element)node;
+			int duration = DURATION_VALUES[Arrays.asList(DURATION_NAMES).indexOf(MusicXMLDocument.text(node, "type"))];
+			int dots = MusicXMLDocument.children(node, "dot").size();
+			total += 2 * duration - (duration >> dots);
+			int unit = total / actual;
+			if (total % actual == 0 && DURATION_VALUES[0] % unit == 0 && Integer.bitCount(DURATION_VALUES[0] / unit) == 1){
+				if (!first.equals(last)){
+					addTuplet(first, "start");
+					addTuplet(last, "stop");
+				}
+				first = null;
+			}
+		}
+		if (first != null && !first.equals(last)){
+			addTuplet(first, "start");
+			addTuplet(last, "stop");
+		}
+	}
+
+	private void addTuplet(Element note, String type){
+		Node notations = MusicXMLDocument.child(note, "notations");
+		if (notations == null){
+			notations = this.document.createElement("notations");
+			Node next = MusicXMLDocument.child(note, "lyric");
+			note.insertBefore(notations, next != null ? next : MusicXMLDocument.child(note, "play"));
+		}
+		this.addAttribute(this.addNode(notations, "tuplet"), "type", type);
 	}
 
 	private void writeTiedNotations(Node parent, boolean tieStart, boolean tieStop){

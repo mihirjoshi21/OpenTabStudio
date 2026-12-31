@@ -20,7 +20,7 @@ check "help" run --help
 check "help describes the options" grep -q -- --transpose "$OUT/log.txt"
 check "list of formats" run --list-formats
 check "formats" grep -q "^gp5 .*read write" "$OUT/log.txt"
-for FORMAT in pdf svg mid musicxml gp gp5 ly wav tab $EXTRA_FORMATS; do
+for FORMAT in pdf svg mid musicxml gp gp5 ly wav tab abc krn mei mscz mscx pae jianpu $EXTRA_FORMATS; do
 	check "export $FORMAT" run "$SONG" -o "$OUT/song.$FORMAT"
 	check "$FORMAT is not empty" test -s "$OUT/song.$FORMAT"
 done
@@ -40,5 +40,9 @@ check "transpose down" run "$OUT/up.tg" -o "$OUT/down.musicxml" --transpose -2 -
 check "same notes after both" test "$(pitches "$OUT/song.musicxml")" = "$(pitches "$OUT/down.musicxml")"
 check "transposed notes" run "$OUT/up.tg" -o "$OUT/up.musicxml"
 check "notes are transposed" sh -c "! cmp -s '$OUT/up.musicxml' '$OUT/song.musicxml'"
+for FORMAT in ly abc krn mei mscz mscx pae jianpu; do
+	check "import $FORMAT" run "$OUT/song.$FORMAT" -o "$OUT/$FORMAT.musicxml"
+	check "same notes in $FORMAT" test "$(pitches "$OUT/song.musicxml")" = "$(pitches "$OUT/$FORMAT.musicxml")"
+done
 echo "$CHECKS checks, $FAILURES failures"
 [ $FAILURES -eq 0 ]
