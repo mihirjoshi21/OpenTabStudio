@@ -185,6 +185,36 @@
 									<destFileName>commons-io.jar</destFileName>
 									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
 								</artifactItem>
+								<artifactItem>
+									<groupId>com.googlecode.soundlibs</groupId>
+									<artifactId>mp3spi</artifactId>
+									<destFileName>mp3spi.jar</destFileName>
+									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.googlecode.soundlibs</groupId>
+									<artifactId>jlayer</artifactId>
+									<destFileName>jlayer.jar</destFileName>
+									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.googlecode.soundlibs</groupId>
+									<artifactId>vorbisspi</artifactId>
+									<destFileName>vorbisspi.jar</destFileName>
+									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.googlecode.soundlibs</groupId>
+									<artifactId>jorbis</artifactId>
+									<destFileName>jorbis.jar</destFileName>
+									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
+								</artifactItem>
+								<artifactItem>
+									<groupId>com.googlecode.soundlibs</groupId>
+									<artifactId>tritonus-share</artifactId>
+									<destFileName>tritonus-share.jar</destFileName>
+									<outputDirectory>${project.build.directory}/${project.finalName}/lib</outputDirectory>
+								</artifactItem>
 								<!-- /3RD PARTY LIBRARIES -->
 
 								<!-- PLUGINS -->

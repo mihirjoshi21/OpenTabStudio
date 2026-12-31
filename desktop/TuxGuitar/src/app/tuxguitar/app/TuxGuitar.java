@@ -46,6 +46,7 @@ import app.tuxguitar.editor.action.file.TGLoadTemplateAction;
 import app.tuxguitar.editor.undo.TGUndoableManager;
 import app.tuxguitar.event.TGEventManager;
 import app.tuxguitar.io.base.TGFileFormatManager;
+import app.tuxguitar.app.tools.audio.TGAudioPlayer;
 import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.player.base.MidiPlayerException;
 import app.tuxguitar.player.impl.sequencer.MidiSequencerProviderImpl;
@@ -141,6 +142,7 @@ public class TuxGuitar {
 
 		// Priority 3 ----------------------------------------------//
 		this.initMidiPlayer();
+		TGAudioPlayer.getInstance(this.context);
 		this.getEditorManager().setLockControl(TuxGuitar.this.lock);
 		this.getActionAdapterManager().initialize();
 		this.getPluginManager().connectEnabled();

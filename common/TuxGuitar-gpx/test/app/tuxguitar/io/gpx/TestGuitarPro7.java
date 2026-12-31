@@ -1,5 +1,6 @@
 package app.tuxguitar.io.gpx;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -30,6 +31,8 @@ import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGAutomation;
 import app.tuxguitar.song.models.TGAutomationType;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGAudioTrack;
+import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGChannel;
@@ -197,6 +200,22 @@ public class TestGuitarPro7 {
 			assertTrue(beat(read, 2, 3).hasMark(mark), mark.toString());
 			assertFalse(beat(read, 2, 2).hasMark(mark), mark.toString());
 		}
+	}
+
+	@Test
+	public void audioTrack() throws IOException {
+		byte[] data = {1, 2, 3, -4};
+		this.song.setAudioTrack(new TGAudioTrack("My song.mp3", data, true, 100));
+		this.song.getMeasureHeader(0).getSyncPoints().add(new TGSyncPoint(0, 0, 500));
+		this.song.getMeasureHeader(1).getSyncPoints().add(new TGSyncPoint(0, 0.5, 3500));
+		assertArrayEquals(data, unzip(write()).get("Content/Assets/audio-track.mp3"));
+		TGSong read = writeAndRead();
+		assertEquals("My song.mp3", read.getAudioTrack().getName());
+		assertArrayEquals(data, read.getAudioTrack().getData());
+		assertTrue(read.getAudioTrack().isEnabled());
+		assertEquals(500, read.getMeasureHeader(0).getSyncPoints().get(0).getTime(), 0.05);
+		assertEquals(3500, read.getMeasureHeader(1).getSyncPoints().get(0).getTime(), 0.05);
+		assertEquals(0.5, read.getMeasureHeader(1).getSyncPoints().get(0).getPosition(), 0.0001);
 	}
 
 	@Test

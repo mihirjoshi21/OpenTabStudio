@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import app.tuxguitar.io.gpx.score.GPXAutomation;
+import app.tuxguitar.io.gpx.score.GPXBackingTrack;
 import app.tuxguitar.io.gpx.score.GPXBar;
 import app.tuxguitar.io.gpx.score.GPXBeat;
 import app.tuxguitar.io.gpx.score.GPXChord;
@@ -56,6 +57,7 @@ public class GPXDocumentReader {
 		if( this.xmlDocument != null ) {
 			this.readScore();
 			this.readAutomations();
+			this.readBackingTrack();
 			this.readTracks();
 			this.readMasterBars();
 			this.readBars();
@@ -113,7 +115,28 @@ public class GPXDocumentReader {
 		automation.setDecimalPosition(parseDouble(getChildNodeContent(automationNode, "Position")));
 		String value = getChildNodeContent(automationNode, "Value");
 		automation.setDecimalValue(value == null ? 0 : parseDouble(value.trim().split("\\s+")[0]));
+		Node valueNode = getChildNode(automationNode, "Value");
+		if ("SyncPoint".equals(automation.getType()) && valueNode != null && getChildNode(valueNode, "FrameOffset") != null) {
+			automation.setSyncPoint((int) parseDouble(getChildNodeContent(valueNode, "BarOccurrence")), parseDouble(getChildNodeContent(valueNode, "FrameOffset")));
+		}
 		return automation;
+	}
+
+	/** only files which are in the archive: videos are ignored */
+	private void readBackingTrack() {
+		Node root = this.xmlDocument.getFirstChild();
+		Node trackNode = getChildNode(root, "BackingTrack");
+		if (trackNode != null && "Local".equals(getChildNodeContent(trackNode, "Source"))) {
+			String id = getChildNodeContent(trackNode, "AssetId");
+			for (Node assetNode : getChildNodes(getChildNode(root, "Assets"), "Asset")) {
+				String path = getChildNodeContent(assetNode, "EmbeddedFilePath");
+				if (id != null && path != null && assetNode.getAttributes().getNamedItem("id") != null && id.trim().equals(assetNode.getAttributes().getNamedItem("id").getNodeValue())) {
+					String original = getChildNodeContent(assetNode, "OriginalFilePath");
+					String name = (original == null || original.trim().isEmpty() ? path : original).trim();
+					this.gpxDocument.setBackingTrack(new GPXBackingTrack(name.replaceAll(".*[/\\\\]", ""), path.trim(), "true".equals(getChildNodeContent(trackNode, "Enabled")), parseDouble(getChildNodeContent(trackNode, "FramePadding"))));
+				}
+			}
+		}
 	}
 
 	private static double parseDouble(String value) {

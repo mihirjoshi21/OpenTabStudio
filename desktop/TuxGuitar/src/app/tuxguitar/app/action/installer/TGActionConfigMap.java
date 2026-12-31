@@ -134,6 +134,8 @@ import app.tuxguitar.app.action.impl.settings.TGReloadTitleAction;
 import app.tuxguitar.app.action.impl.system.TGDisposeAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenCommandPaletteAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenMidiInputDialogAction;
+import app.tuxguitar.app.action.impl.tools.TGOpenAudioTrackDialogAction;
+import app.tuxguitar.editor.action.song.TGSetAudioTrackAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenScaleDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenTransposeDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGSelectScaleAction;
@@ -666,6 +668,8 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGOpenKeyBindingEditorAction.NAME, LOCKABLE | SYNC_THREAD | SHORTCUT);
 		this.map(TGOpenCommandPaletteAction.NAME, LOCKABLE | SYNC_THREAD | SHORTCUT);
 		this.map(TGOpenMidiInputDialogAction.NAME, LOCKABLE | SYNC_THREAD | SHORTCUT);
+		this.map(TGOpenAudioTrackDialogAction.NAME, LOCKABLE | SYNC_THREAD | SHORTCUT);
+		this.map(TGSetAudioTrackAction.NAME, LOCKABLE | STOP_TRANSPORT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGOpenPluginListDialogAction.NAME, LOCKABLE | SYNC_THREAD | SHORTCUT);
 
 		//gui actions

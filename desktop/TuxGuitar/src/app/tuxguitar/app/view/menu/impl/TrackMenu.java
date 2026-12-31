@@ -1,5 +1,6 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.app.action.impl.tools.TGOpenAudioTrackDialogAction;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.view.menu.TGMenuItem;
 import app.tuxguitar.app.action.impl.track.TGGoFirstTrackAction;
@@ -35,6 +36,7 @@ public class TrackMenu extends TGMenuItem {
 	private UIMenuActionItem moveDown;
 	private UIMenuCheckableItem changeSolo;
 	private UIMenuCheckableItem changeMute;
+	private UIMenuActionItem audioTrack;
 	private UIMenuActionItem lyrics;
 	private UIMenuActionItem properties;
 
@@ -104,6 +106,10 @@ public class TrackMenu extends TGMenuItem {
 			//--SEPARATOR--
 			this.menu.createSeparator();
 
+			//--AUDIO TRACK--
+			this.audioTrack = this.menu.createActionItem();
+			this.audioTrack.addSelectionListener(this.createActionProcessor(TGOpenAudioTrackDialogAction.NAME));
+
 			//--LYRICS--
 			this.lyrics = this.menu.createActionItem();
 			this.lyrics.addSelectionListener(this.createActionProcessor(TGToggleLyricEditorAction.NAME));
@@ -130,6 +136,7 @@ public class TrackMenu extends TGMenuItem {
 			setMenuItemTextAndAccelerator(this.moveDown, "track.move-down", TGMoveTrackDownAction.NAME);
 			setMenuItemTextAndAccelerator(this.changeSolo, "track.solo", TGChangeTrackSoloAction.NAME);
 			setMenuItemTextAndAccelerator(this.changeMute, "track.mute", TGChangeTrackMuteAction.NAME);
+			setMenuItemTextAndAccelerator(this.audioTrack, "audio-track", TGOpenAudioTrackDialogAction.NAME);
 			setMenuItemTextAndAccelerator(this.lyrics, "track.lyrics", TGToggleLyricEditorAction.NAME);
 			setMenuItemTextAndAccelerator(this.properties, "track.properties", TGOpenTrackPropertiesDialogAction.NAME);
 		}

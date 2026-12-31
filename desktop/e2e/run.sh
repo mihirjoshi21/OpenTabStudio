@@ -18,7 +18,7 @@ for SCENARIO in "$@"; do
 	echo "== $SCENARIO"
 	SONG="$OUT/$SCENARIO.tg"; cp "$HERE/notation.tg" "$SONG"
 	java $SWT_ARGS -cp "$CLASSES:$CP" -Duser.home="$OUT/home" -Djava.io.tmpdir="$OUT/tmp" \
-		-Dtuxguitar.home.path="$APP" -Dtuxguitar.share.path=share -Djava.library.path="$APP/lib" -Dtuxguitar.theme=light \
+		-Dtuxguitar.home.path="$APP" -Dtuxguitar.share.path=share -Djava.library.path="$APP/lib" -Dtuxguitar.theme=light -De2e.files="$HERE/files" \
 		"$SCENARIO" "$SONG" "$OUT/$SCENARIO" || STATUS=1
 done
 exit $STATUS

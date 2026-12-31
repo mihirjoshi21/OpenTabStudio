@@ -5,15 +5,15 @@
 		<key>CFBundleExecutable</key>
 		<string>tuxguitar.sh</string>
 		<key>CFBundleGetInfoString</key>
-		<string>TuxGuitar 9.99-SNAPSHOT</string>
+		<string>OpenTabStudio 9.99-SNAPSHOT</string>
 		<key>CFBundleIconFile</key>
 		<string>icon.icns</string>
 		<key>CFBundleIdentifier</key>
-		<string>app.tuxguitar</string>
+		<string>io.github.mihirjoshi21.opentabstudio</string>
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>TuxGuitar</string>
+		<string>OpenTabStudio</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Iterator;
 import java.util.List;
 
@@ -36,6 +37,8 @@ import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGAudioTrack;
+import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
@@ -132,6 +135,14 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		while (tracks.hasNext()) {
 			this.writeTrack(tracks.next(), this.addNode(nodeSong, TAG_TGTRACK));
 		}
+		// in this document rather than in another file: TuxGuitar only opens archives with 2 files
+		TGAudioTrack audio = song.getAudioTrack();
+		if (audio != null) {
+			Node nodeAudio = this.addNode(nodeSong, TAG_AUDIO_TRACK, Base64.getEncoder().encodeToString(audio.getData()));
+			this.addAttribute(nodeAudio, TAG_NAME, audio.getName());
+			this.addAttributeBool(nodeAudio, TAG_ENABLED, audio.isEnabled());
+			this.addAttributeInt(nodeAudio, TAG_VOLUME, audio.getVolume());
+		}
 	}
 
 	private void writeChannel(TGChannel channel, Node nodeChannel) {
@@ -201,6 +212,12 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 		if (header.getWidthPercent() != TGMeasureHeader.DEFAULT_WIDTH_PERCENT) {
 			this.addNode(nodeMeasureHeader, TAG_WIDTH_PERCENT, String.valueOf(header.getWidthPercent()));
+		}
+		for (TGSyncPoint point : header.getSyncPoints()) {
+			Node nodePoint = this.addNode(nodeMeasureHeader, TAG_SYNC_POINT);
+			this.addAttributeInt(nodePoint, TAG_SYNC_OCCURRENCE, point.getOccurrence());
+			this.addAttribute(nodePoint, TAG_SYNC_POSITION, String.valueOf(point.getPosition()));
+			this.addAttribute(nodePoint, TAG_SYNC_TIME, String.valueOf(point.getTime()));
 		}
 		for (TGDirection direction : header.getDirections()) {
 			this.addNode(nodeMeasureHeader, TAG_NAVIGATION, direction.getCode());

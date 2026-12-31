@@ -90,6 +90,12 @@ public class TGStream {
 	protected static final String TAG_COLOR_B = "B";
 	protected static final String TAG_TRIPLET_FEEL = "tripletFeel";
 	protected static final String TAG_LINE_BREAK = "lineBreak";
+	protected static final String TAG_AUDIO_TRACK = "audioTrack";	// content of the file, in base 64
+	protected static final String TAG_ENABLED = "enabled";
+	protected static final String TAG_SYNC_POINT = "syncPoint";
+	protected static final String TAG_SYNC_OCCURRENCE = "occurrence";
+	protected static final String TAG_SYNC_POSITION = "position";
+	protected static final String TAG_SYNC_TIME = "time";	// milliseconds
 	protected static final String TAG_WIDTH_PERCENT = "widthPercent";
 	protected static final String TAG_TGTRACK = "TGTrack";
 	protected static final String TAG_MAXFRET = "maxFret";

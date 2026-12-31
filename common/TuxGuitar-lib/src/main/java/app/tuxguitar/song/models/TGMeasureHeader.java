@@ -7,6 +7,8 @@
 package app.tuxguitar.song.models;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -49,6 +51,7 @@ public abstract class TGMeasureHeader {
 	private TGSong song;
 	private boolean lineBreak;
 	private int widthPercent = DEFAULT_WIDTH_PERCENT;
+	private final List<TGSyncPoint> syncPoints = new ArrayList<TGSyncPoint>();	// audio track
 	private final TGAutomationList automations = new TGAutomationList();	// tempo
 	private final EnumSet<TGDirection> directions = EnumSet.noneOf(TGDirection.class);
 
@@ -205,6 +208,11 @@ public abstract class TGMeasureHeader {
 		this.lineBreak = lineBreak;
 	}
 
+	/** this list can be modified */
+	public List<TGSyncPoint> getSyncPoints() {
+		return this.syncPoints;
+	}
+
 	public int getWidthPercent() {
 		return this.widthPercent;
 	}
@@ -263,7 +271,8 @@ public abstract class TGMeasureHeader {
 		this.checkMarker();
 		this.setLineBreak(header.isLineBreak());
 		this.setWidthPercent(header.getWidthPercent());
-
+		this.syncPoints.clear();
+		this.syncPoints.addAll(header.syncPoints);
 	}
 
 	public TGMeasureHeader clone(TGFactory factory){

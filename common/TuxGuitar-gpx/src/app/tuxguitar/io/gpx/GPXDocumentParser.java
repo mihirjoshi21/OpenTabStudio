@@ -17,6 +17,7 @@ import java.util.List;
 
 import app.tuxguitar.gm.GMChannelRoute;
 import app.tuxguitar.io.gpx.score.GPXAutomation;
+import app.tuxguitar.io.gpx.score.GPXBackingTrack;
 import app.tuxguitar.io.gpx.score.GPXBar;
 import app.tuxguitar.io.gpx.score.GPXBeat;
 import app.tuxguitar.io.gpx.score.GPXChord;
@@ -33,6 +34,8 @@ import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGAudioTrack;
+import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMarker;
@@ -83,7 +86,22 @@ public class GPXDocumentParser {
 			}
 		}
 
+		this.parseBackingTrack(tgSong);
 		return tgSong;
+	}
+
+	private void parseBackingTrack(TGSong tgSong) {
+		GPXBackingTrack backingTrack = this.document.getBackingTrack();
+		if (backingTrack == null || backingTrack.getData() == null) {
+			return;
+		}
+		tgSong.setAudioTrack(new TGAudioTrack(backingTrack.getName(), backingTrack.getData(), backingTrack.isEnabled(), TGAudioTrack.MAX_VOLUME));
+		for (GPXAutomation automation : this.document.getAutomations()) {
+			if (automation.getBarOccurrence() != null && automation.getBarId() >= 0 && automation.getBarId() < tgSong.countMeasureHeaders()) {
+				double time = (automation.getFrameOffset() - backingTrack.getFramePadding()) / GPXBackingTrack.FRAMES_PER_MILLISECOND;
+				tgSong.getMeasureHeader(automation.getBarId()).getSyncPoints().add(new TGSyncPoint(automation.getBarOccurrence(), automation.getDecimalPosition(), time));
+			}
+		}
 	}
 
 	private void parseScore(TGSong tgSong) {

@@ -3,6 +3,8 @@ package app.tuxguitar.io.gpx.score;
 public class GPXAutomation {
 	private double decimalValue;
 	private double decimalPosition;
+	private Integer barOccurrence;	// synchronization points only
+	private double frameOffset;
 
 
 	private String type;
@@ -14,6 +16,19 @@ public class GPXAutomation {
 
 	public GPXAutomation(){
 		super();
+	}
+
+	public Integer getBarOccurrence() {
+		return this.barOccurrence;
+	}
+
+	public double getFrameOffset() {
+		return this.frameOffset;
+	}
+
+	public void setSyncPoint(int barOccurrence, double frameOffset) {
+		this.barOccurrence = barOccurrence;
+		this.frameOffset = frameOffset;
 	}
 
 	public String getType() {

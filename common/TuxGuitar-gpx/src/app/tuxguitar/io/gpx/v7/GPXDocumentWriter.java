@@ -15,6 +15,11 @@ import app.tuxguitar.gm.GMChannelRoute;
 import app.tuxguitar.io.gpx.GPXSymbols;
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGAudioTrack;
+import app.tuxguitar.song.models.TGSyncPoint;
+import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.player.base.MidiAudioSync;
+import app.tuxguitar.io.gpx.score.GPXBackingTrack;
 import app.tuxguitar.song.models.TGAutomation;
 import app.tuxguitar.song.models.TGAutomationType;
 import app.tuxguitar.song.models.TGBeat;
@@ -85,6 +90,7 @@ public class GPXDocumentWriter {
 		out.append("<Encoding><EncodingDescription>GP7</EncodingDescription></Encoding>\n");
 		this.writeScore(out);
 		this.writeMasterTrack(out);
+		this.writeBackingTrack(out);
 		out.append("<Tracks>\n");
 		for (int t = 0; t < this.song.countTracks(); t++) {
 			this.writeTrack(out, this.song.getTrack(t), t);
@@ -99,7 +105,11 @@ public class GPXDocumentWriter {
 		for (Map.Entry<String, Integer> rhythm : this.rhythms.entrySet()) {
 			out.append("<Rhythm id=\"" + rhythm.getValue() + "\">" + rhythm.getKey() + "</Rhythm>\n");
 		}
-		out.append("</Rhythms>\n</GPIF>\n");
+		out.append("</Rhythms>\n");
+		if (this.song.getAudioTrack() != null) {
+			out.append("<Assets>\n<Asset id=\"0\"><OriginalFilePath>" + cdata(this.song.getAudioTrack().getName()) + "</OriginalFilePath><EmbeddedFilePath>" + cdata(getAudioPath(this.song.getAudioTrack())) + "</EmbeddedFilePath></Asset>\n</Assets>\n");
+		}
+		out.append("</GPIF>\n");
 		return out.toString();
 	}
 
@@ -146,7 +156,53 @@ public class GPXDocumentWriter {
 				}
 			}
 		}
+		this.writeSyncPoints(out);
 		out.append("</Automations>\n</MasterTrack>\n");
+	}
+
+	/** path in the archive */
+	static String getAudioPath(TGAudioTrack audio) {
+		java.util.regex.Matcher extension = java.util.regex.Pattern.compile("\\.[A-Za-z0-9]{1,5}$").matcher(audio.getName());
+		return "Content/Assets/audio-track" + (extension.find() ? extension.group().toLowerCase(Locale.ROOT) : "");
+	}
+
+	/** Guitar Pro requires the first point to be at the beginning: it is added if there is none */
+	private void writeSyncPoints(StringBuilder out) {
+		if (this.song.getAudioTrack() == null) {
+			return;
+		}
+		MidiAudioSync sync = new MidiAudioSync(this.song, new TGSongManager(this.factory));
+		double written = this.song.getMeasureHeader(0).getTempo().getPreciseQuarterValue();
+		double padding = this.getAudioPadding(sync);
+		for (int m = 0; m < this.song.countMeasureHeaders(); m++) {
+			TGMeasureHeader header = this.song.getMeasureHeader(m);
+			List<TGSyncPoint> points = new ArrayList<TGSyncPoint>(header.getSyncPoints());
+			boolean first = false;
+			for (TGSyncPoint point : points) {
+				first |= (point.getOccurrence() == 0 && point.getPosition() == 0);
+			}
+			if (m == 0 && !first) {
+				points.add(0, new TGSyncPoint(0, 0, sync.getTime(0, 0, 0)));
+			}
+			for (TGSyncPoint point : points) {
+				double tempo = sync.getTempo(m, point.getOccurrence(), Math.round(point.getPosition() * header.getLength()), header.getTempo().getPreciseQuarterValue());
+				automation(out, "SyncPoint", false, m, point.getPosition(), true, "<BarIndex>" + m + "</BarIndex><BarOccurrence>" + point.getOccurrence() + "</BarOccurrence><ModifiedTempo>" + number(tempo)
+						+ "</ModifiedTempo><OriginalTempo>" + number(written) + "</OriginalTempo><FrameOffset>" + Math.round(point.getTime() * GPXBackingTrack.FRAMES_PER_MILLISECOND + padding) + "</FrameOffset>");
+			}
+		}
+	}
+
+	private long getAudioPadding(MidiAudioSync sync) {
+		return -Math.round(sync.getTime(0, 0, 0) * GPXBackingTrack.FRAMES_PER_MILLISECOND);
+	}
+
+	private void writeBackingTrack(StringBuilder out) {
+		TGAudioTrack audio = this.song.getAudioTrack();
+		if (audio != null) {
+			out.append("<BackingTrack><IconId>21</IconId><Color>0 0 0</Color><Name>" + cdata("Audio Track") + "</Name><ShortName>" + cdata("a.track") + "</ShortName><PlaybackState>Default</PlaybackState>");
+			out.append("<ChannelStrip><Parameters>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5 0 0.5 0.5 0.8 0.5 0.5 0.5</Parameters></ChannelStrip><Enabled>" + audio.isEnabled() + "</Enabled><Source>Local</Source><AssetId>0</AssetId>");
+			out.append("<YouTubeVideoUrl></YouTubeVideoUrl><Filter>6</Filter><FramesPerPixel>400</FramesPerPixel><FramePadding>" + this.getAudioPadding(new MidiAudioSync(this.song, new TGSongManager(this.factory))) + "</FramePadding><Semitones>0</Semitones><Cents>0</Cents></BackingTrack>\n");
+		}
 	}
 
 	/** eighth: 1, quarter: 2, dotted quarter: 3, half: 4, dotted half: 5. Other ones do not exist in this format */

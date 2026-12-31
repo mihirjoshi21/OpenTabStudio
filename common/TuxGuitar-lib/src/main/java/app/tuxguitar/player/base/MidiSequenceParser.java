@@ -69,6 +69,8 @@ public class MidiSequenceParser {
 	private int sHeader;
 	private int eHeader;
 	private TGAutomationCurve tempoCurve;
+	private MidiAudioSync audioSync;
+	private final List<long[]> playedMeasures = new ArrayList<long[]>();
 	private TreeMap<Long, TGTempo> tempoMap;	// ordered map of ticks where tempo changes
 	private TreeMap<Long, Long> timestampMap;	// ordered map of timestamps (in ms) where tempo changes
 
@@ -83,6 +85,16 @@ public class MidiSequenceParser {
 		this.firstTickMove = (int) ((flags & ADD_FIRST_TICK_MOVE) != 0 ? -TGDuration.QUARTER_TIME : 0);
 		this.tempoMap = new TreeMap<Long, TGTempo>();
 		this.timestampMap = new TreeMap<Long, Long>();
+	}
+
+	/** tempo of the audio track is used instead of the one of the song */
+	public void setAudioSync(MidiAudioSync audioSync) {
+		this.audioSync = audioSync;
+	}
+
+	/** index and first tick of each measure, in the order they are played. Available after parse */
+	public List<long[]> getPlayedMeasures() {
+		return this.playedMeasures;
 	}
 
 	public int getInfoTrack(){
@@ -138,6 +150,7 @@ public class MidiSequenceParser {
 			controller.process();
 			if( controller.shouldPlay()){
 				helper.addMeasureHelper(new MidiMeasureHelper(index, move));
+				this.playedMeasures.add(new long[] {index, this.song.getMeasureHeader(index).getStart() + move});
 			}
 		}
 
@@ -175,6 +188,7 @@ public class MidiSequenceParser {
 			this.addBend(sh,track.getNumber(),TGDuration.QUARTER_TIME,DEFAULT_BEND, tgChannel.getChannelId(), -1, false);
 			this.makeTrackChannel(sh, tgChannel, track);
 
+			int[] occurrences = new int[this.song.countMeasureHeaders()];
 			int mCount = sh.getMeasureHelpers().size();
 			for( int mIndex = 0 ; mIndex < mCount ; mIndex++ ){
 				MidiMeasureHelper mh = sh.getMeasureHelper( mIndex );
@@ -182,7 +196,7 @@ public class MidiSequenceParser {
 				TGMeasure measure = track.getMeasure(mh.getIndex());
 				if(track.getNumber() == 1){
 					addTimeSignature(sh,measure, previous, mh.getMove());
-					addTempo(sh, measure, mh.getMove());
+					addTempo(sh, measure, mh.getMove(), occurrences[mh.getIndex()]++);
 					addMetronome(sh,measure.getHeader(), mh.getMove() );
 				}
 				if (shallPlay) {
@@ -588,7 +602,7 @@ public class MidiSequenceParser {
 		}
 	}
 
-	private void addTempo(MidiSequenceHelper sh, TGMeasure measure, long startMove) {
+	private void addTempo(MidiSequenceHelper sh, TGMeasure measure, long startMove, int occurrence) {
 		long start = measure.getStart();
 		long end = start + measure.getLength();
 		List<long[]> fermatas = getFermatas(measure.getHeader());
@@ -599,6 +613,11 @@ public class MidiSequenceParser {
 				times.add(fermata[1]);
 			}
 		}
+		if (this.audioSync != null) {
+			for (long offset : this.audioSync.getChanges(measure.getNumber() - 1, occurrence)) {
+				times.add(start + offset);
+			}
+		}
 		for (long time : times) {
 			double value = this.tempoCurve.getValue(time);
 			TGTempo tempo = measure.getTempo();
@@ -606,6 +625,9 @@ public class MidiSequenceParser {
 				if (time >= fermata[0] && time < fermata[1]) {
 					value = Math.min(value, this.tempoCurve.getValue(time) * 100 / fermata[2]);
 				}
+			}
+			if (this.audioSync != null) {
+				value = this.audioSync.getTempo(measure.getNumber() - 1, occurrence, time - start, value);
 			}
 			// keep unit defined by user when possible
 			if (Math.abs(value - tempo.getPreciseQuarterValue()) > 0.001) {

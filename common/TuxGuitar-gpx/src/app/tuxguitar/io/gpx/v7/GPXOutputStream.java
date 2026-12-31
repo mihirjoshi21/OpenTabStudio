@@ -33,6 +33,9 @@ public class GPXOutputStream implements TGSongWriter {
 			write(zip, "Content/PartConfiguration", getPartConfiguration(song));
 			write(zip, "Content/LayoutConfiguration", getLayoutConfiguration(song));
 			write(zip, GPXFileSystem.RESOURCE_SCORE, new GPXDocumentWriter(handle.getFactory(), song).write().getBytes(StandardCharsets.UTF_8));
+			if (song.getAudioTrack() != null) {
+				write(zip, GPXDocumentWriter.getAudioPath(song.getAudioTrack()), song.getAudioTrack().getData());
+			}
 			zip.finish();
 			zip.flush();
 		} catch (Throwable throwable) {

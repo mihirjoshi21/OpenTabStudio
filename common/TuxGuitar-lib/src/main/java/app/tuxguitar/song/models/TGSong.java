@@ -32,6 +32,7 @@ public abstract class TGSong {
 	private List<TGTrack> tracks;
 	private List<TGMeasureHeader> measureHeaders;
 	private List<TGChannel> channels;
+	private TGAudioTrack audioTrack;
 
 	public TGSong() {
 		this.name = new String();
@@ -46,6 +47,15 @@ public abstract class TGSong {
 		this.tracks = new ArrayList<TGTrack>();
 		this.channels = new ArrayList<TGChannel>();
 		this.measureHeaders = new ArrayList<TGMeasureHeader>();
+	}
+
+	/** can be null */
+	public TGAudioTrack getAudioTrack() {
+		return this.audioTrack;
+	}
+
+	public void setAudioTrack(TGAudioTrack audioTrack) {
+		this.audioTrack = audioTrack;
 	}
 
 	public String getName() {
@@ -241,6 +251,7 @@ public abstract class TGSong {
 		this.setWriter(song.getWriter());
 		this.setTranscriber(song.getTranscriber());
 		this.setComments(song.getComments());
+		this.setAudioTrack(song.getAudioTrack());
 		Iterator<TGMeasureHeader> headers = song.getMeasureHeaders();
 		while(headers.hasNext()){
 			TGMeasureHeader header = headers.next();

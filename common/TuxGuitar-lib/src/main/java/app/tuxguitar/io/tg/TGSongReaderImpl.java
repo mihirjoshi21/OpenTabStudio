@@ -1,8 +1,11 @@
 package app.tuxguitar.io.tg;
 
+import app.tuxguitar.song.models.TGAudioTrack;
+import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGAutomation;
 import app.tuxguitar.song.models.TGAutomationList;
 import app.tuxguitar.song.models.TGAutomationType;
+import java.util.Base64;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -104,6 +107,11 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		this.readChannels(song, nodeSong);
 		this.readMeasureHeaders(song, nodeSong);
 		this.readTracks(song, nodeSong);
+		Node nodeAudio = getChildNode(nodeSong, TAG_AUDIO_TRACK);
+		if (nodeAudio != null) {
+			byte[] data = Base64.getMimeDecoder().decode(nodeAudio.getTextContent().trim());
+			song.setAudioTrack(new TGAudioTrack(readAttribute(nodeAudio, TAG_NAME), data, Boolean.parseBoolean(readAttribute(nodeAudio, TAG_ENABLED)), readAttributeInt(nodeAudio, TAG_VOLUME)));
+		}
 	}
 
 	private void readChannels(TGSong song, Node nodeSong) {
@@ -227,6 +235,9 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			node = getChildNode(nodeMeasureHeader, TAG_WIDTH_PERCENT);
 			if (node != null) {
 				header.setWidthPercent(Integer.valueOf(node.getTextContent().trim()));
+			}
+			for (Node item = getChildNode(nodeMeasureHeader, TAG_SYNC_POINT); item != null; item = getSiblingNode(item.getNextSibling(), TAG_SYNC_POINT)) {
+				header.getSyncPoints().add(new TGSyncPoint(readAttributeInt(item, TAG_SYNC_OCCURRENCE), Double.parseDouble(readAttribute(item, TAG_SYNC_POSITION)), Double.parseDouble(readAttribute(item, TAG_SYNC_TIME))));
 			}
 			for (Node item = getChildNode(nodeMeasureHeader, TAG_NAVIGATION); item != null; item = getSiblingNode(item.getNextSibling(), TAG_NAVIGATION)) {
 				TGDirection value = TGDirection.fromCode(item.getTextContent());

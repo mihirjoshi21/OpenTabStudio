@@ -1,5 +1,11 @@
 package app.tuxguitar.io.gpx.v7;
 
+import java.io.InputStream;
+
+import org.apache.commons.compress.utils.IOUtils;
+
+import app.tuxguitar.io.gpx.score.GPXBackingTrack;
+import app.tuxguitar.io.gpx.score.GPXDocument;
 import app.tuxguitar.io.base.TGFileFormat;
 import app.tuxguitar.io.base.TGFileFormatException;
 import app.tuxguitar.io.base.TGSongReader;
@@ -21,7 +27,13 @@ public class GPXInputStream implements TGSongReader {
 			gpxFileSystem.load(handle.getInputStream());
 
 			GPXDocumentReader gpxReader = new GPXDocumentReader(gpxFileSystem.getFileContentsAsStream(GPXFileSystem.RESOURCE_SCORE), GPXDocumentReader.GP7);
-			GPXDocumentParser gpxParser = new GPXDocumentParser(handle.getFactory(), gpxReader.read());
+			GPXDocument gpxDocument = gpxReader.read();
+			GPXBackingTrack backingTrack = gpxDocument.getBackingTrack();
+			if (backingTrack != null) {
+				InputStream audio = gpxFileSystem.getFileContentsAsStream(backingTrack.getPath());
+				backingTrack.setData(audio == null ? null : IOUtils.toByteArray(audio));
+			}
+			GPXDocumentParser gpxParser = new GPXDocumentParser(handle.getFactory(), gpxDocument);
 
 			handle.setSong(gpxParser.parse());
 		} catch (Throwable throwable) {

@@ -17,6 +17,7 @@ public class GPXDocument {
 	private List<GPXNote> notes;
 	private List<GPXRhythm> rhythms;
 	private List<GPXAutomation> automations;
+	private GPXBackingTrack backingTrack;
 
 	public GPXDocument(){
 		this.score = new GPXScore();
@@ -28,6 +29,15 @@ public class GPXDocument {
 		this.notes = new ArrayList<GPXNote>();
 		this.rhythms = new ArrayList<GPXRhythm>();
 		this.automations = new ArrayList<GPXAutomation>();
+	}
+
+	/** can be null */
+	public GPXBackingTrack getBackingTrack() {
+		return this.backingTrack;
+	}
+
+	public void setBackingTrack(GPXBackingTrack backingTrack) {
+		this.backingTrack = backingTrack;
 	}
 
 	public GPXScore getScore(){

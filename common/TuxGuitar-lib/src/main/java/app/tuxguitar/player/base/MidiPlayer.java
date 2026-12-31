@@ -65,6 +65,8 @@ public class MidiPlayer{
 	private boolean tryOpenFistDevice;
 	private TreeMap<Long, TGTempo> tempoMap;	// ordered map of ticks where tempo changes
 	private TreeMap<Long, Long> timestampMap;	// ordered map of timestamps (ms) where tempo changes, not considering tempo defined by player mode
+	private MidiAudioSync audioSync;	// null if there is no audio track
+	private TreeMap<Long, int[]> playedMeasures;	// tick, index and occurrence of measures
 	protected TGLock lock;
 
 	private MidiPlayer(TGContext context) {
@@ -76,6 +78,7 @@ public class MidiPlayer{
 		this.tryOpenFistDevice = false;
 		this.tempoMap = new TreeMap<Long, TGTempo>();
 		this.timestampMap = new TreeMap<Long, Long>();
+		this.playedMeasures = new TreeMap<Long, int[]>();
 		this.reset();
 	}
 
@@ -516,6 +519,23 @@ public class MidiPlayer{
 	}
 
 
+	/** time of the audio track at the current position, in ms. Null if it shall not be played */
+	public Double getAudioTime() {
+		try {
+			this.lock();
+			if (this.audioSync == null || !this.running || !this.getSequencer().isRunning() || this.isChangeTickPosition()) {
+				return null;
+			}
+			long tick = this.getSequencer().getTickPosition();
+			Map.Entry<Long, int[]> measure = this.playedMeasures.floorEntry(tick);
+			return (measure == null ? null : this.audioSync.getTime(measure.getValue()[0], measure.getValue()[1], tick - measure.getKey()));
+		} catch (MidiPlayerException e) {
+			return null;
+		} finally {
+			this.unlock();
+		}
+	}
+
 	protected void changeTickPosition(){
 		try {
 			this.lock();
@@ -550,8 +570,16 @@ public class MidiPlayer{
 				midiSequenceParser.setSHeader( getLoopSHeader() );
 				midiSequenceParser.setEHeader( getLoopEHeader() );
 			}
+			boolean audioEnabled = (this.getSong().getAudioTrack() != null && this.getSong().getAudioTrack().isEnabled());
+			this.audioSync = (audioEnabled ? new MidiAudioSync(this.getSong(), this.getSongManager()) : null);
+			midiSequenceParser.setAudioSync(this.audioSync);
 			midiSequenceParser.setMetronomeChannelId(getPercussionChannelId());
 			midiSequenceParser.parse(getSequencer().createSequence(this.getSong().countTracks() + 2));
+			this.playedMeasures.clear();
+			int[] occurrences = new int[this.getSong().countMeasureHeaders()];
+			for (long[] measure : midiSequenceParser.getPlayedMeasures()) {
+				this.playedMeasures.put(measure[1], new int[] {(int) measure[0], occurrences[(int) measure[0]]++});
+			}
 			this.tempoMap = midiSequenceParser.getTempoMap();
 			this.timestampMap = midiSequenceParser.getTimestampMap();
 			this.infoTrack = midiSequenceParser.getInfoTrack();
