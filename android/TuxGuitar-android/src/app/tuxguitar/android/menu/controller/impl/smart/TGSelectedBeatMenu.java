@@ -2,9 +2,7 @@ package app.tuxguitar.android.menu.controller.impl.smart;
 
 import app.tuxguitar.android.R;
 import app.tuxguitar.android.activity.TGActivity;
-import app.tuxguitar.android.menu.controller.TGMenuBase;
-import app.tuxguitar.android.view.dialog.pickstroke.TGPickStrokeDialogController;
-import app.tuxguitar.android.view.dialog.stroke.TGStrokeDialogController;
+import app.tuxguitar.android.menu.controller.TGBeatMenuBase;
 import app.tuxguitar.android.view.dialog.text.TGTextDialogController;
 import app.tuxguitar.android.view.tablature.TGSongViewController;
 import app.tuxguitar.editor.action.note.TGChangeTiedNoteAction;
@@ -20,7 +18,7 @@ import app.tuxguitar.util.TGContext;
 import android.view.Menu;
 import android.view.MenuInflater;
 
-public class TGSelectedBeatMenu extends TGMenuBase {
+public class TGSelectedBeatMenu extends TGBeatMenuBase {
 
 	public TGSelectedBeatMenu(TGActivity activity) {
 		super(activity);
@@ -43,7 +41,6 @@ public class TGSelectedBeatMenu extends TGMenuBase {
 		this.initializeItem(menu, R.id.action_set_voice_auto, this.createActionProcessor(TGSetVoiceAutoAction.NAME), true);
 		this.initializeItem(menu, R.id.action_set_voice_down, this.createActionProcessor(TGSetVoiceDownAction.NAME), true);
 		this.initializeItem(menu, R.id.action_set_voice_up, this.createActionProcessor(TGSetVoiceUpAction.NAME), true);
-		this.initializeItem(menu, R.id.action_change_stroke, new TGStrokeDialogController(), true);
-		this.initializeItem(menu, R.id.action_change_pickstroke, new TGPickStrokeDialogController(), true);
+		this.initializeStrokeItems(menu, true);
 	}
 }

@@ -41,6 +41,9 @@ import app.tuxguitar.android.action.impl.layout.TGSetChordDiagramEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetChordNameEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetLayoutScaleAction;
 import app.tuxguitar.android.action.impl.layout.TGSetScoreEnabledAction;
+import app.tuxguitar.android.action.impl.layout.TGSetTablatureEnabledAction;
+import app.tuxguitar.android.action.impl.layout.TGToggleNaturalNotesAction;
+import app.tuxguitar.android.action.impl.layout.TGToggleScoreEntryAction;
 import app.tuxguitar.android.action.impl.layout.TGToggleHighlightPlayedBeatAction;
 import app.tuxguitar.android.action.impl.measure.TGGoFirstMeasureAction;
 import app.tuxguitar.android.action.impl.measure.TGGoLastMeasureAction;
@@ -140,6 +143,7 @@ import app.tuxguitar.editor.action.note.TGChangeTiedNoteAction;
 import app.tuxguitar.editor.action.note.TGChangeVelocityAction;
 import app.tuxguitar.editor.action.note.TGCleanBeatAction;
 import app.tuxguitar.editor.action.note.TGDecrementNoteSemitoneAction;
+import app.tuxguitar.editor.action.note.TGDeleteNoteAction;
 import app.tuxguitar.editor.action.note.TGDeleteNoteOrRestAction;
 import app.tuxguitar.editor.action.note.TGIncrementNoteSemitoneAction;
 import app.tuxguitar.editor.action.note.TGInsertRestBeatAction;
@@ -257,6 +261,7 @@ public class TGActionInstaller {
 		installAction(new TGFixMeasureVoiceAction(context));
 		//beat actions
 		installAction(new TGChangeNoteAction(context));
+		installAction(new TGDeleteNoteAction(context));
 		installAction(new TGChangeTiedNoteAction(context));
 		installAction(new TGChangeVelocityAction(context));
 		installAction(new TGCleanBeatAction(context));
@@ -350,6 +355,9 @@ public class TGActionInstaller {
 		//layout actions
 		installAction(new TGSetLayoutScaleAction(context));
 		installAction(new TGSetScoreEnabledAction(context));
+		installAction(new TGSetTablatureEnabledAction(context));
+		installAction(new TGToggleScoreEntryAction(context));
+		installAction(new TGToggleNaturalNotesAction(context));
 		installAction(new TGSetChordNameEnabledAction(context));
 		installAction(new TGSetChordDiagramEnabledAction(context));
 		installAction(new TGToggleHighlightPlayedBeatAction(context));

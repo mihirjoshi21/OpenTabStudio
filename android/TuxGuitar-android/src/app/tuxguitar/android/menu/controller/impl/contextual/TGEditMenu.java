@@ -4,12 +4,15 @@ import android.view.Menu;
 import android.view.MenuInflater;
 
 import app.tuxguitar.android.R;
+import app.tuxguitar.android.action.impl.layout.TGToggleNaturalNotesAction;
+import app.tuxguitar.android.action.impl.layout.TGToggleScoreEntryAction;
 import app.tuxguitar.android.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.android.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.android.activity.TGActivity;
 import app.tuxguitar.android.menu.controller.TGMenuBase;
 import app.tuxguitar.android.view.dialog.measure.TGMeasureCopyDialogController;
 import app.tuxguitar.android.view.dialog.measure.TGMeasurePasteDialogController;
+import app.tuxguitar.android.view.tablature.TGSongViewController;
 import app.tuxguitar.editor.action.edit.TGRedoAction;
 import app.tuxguitar.editor.action.edit.TGUndoAction;
 import app.tuxguitar.editor.clipboard.TGClipboard;
@@ -27,6 +30,7 @@ public class TGEditMenu extends TGMenuBase {
 	}
 
 	public void initializeItems(Menu menu) {
+		TGSongViewController controller = TGSongViewController.getInstance(this.findContext());
 		boolean running = MidiPlayer.getInstance(this.findContext()).isRunning();
 
 		this.initializeItem(menu, R.id.action_undo, this.createActionProcessor(TGUndoAction.NAME), !running);
@@ -35,5 +39,7 @@ public class TGEditMenu extends TGMenuBase {
 		this.initializeItem(menu, R.id.action_voice_2, this.createActionProcessor(TGSetVoice2Action.NAME), true);
 		this.initializeItem(menu, R.id.action_copy, new TGMeasureCopyDialogController(), !running);
 		this.initializeItem(menu, R.id.action_paste, new TGMeasurePasteDialogController(), !running && TGClipboard.getInstance(findContext()).getSegment() != null);
+		this.initializeItem(menu, R.id.action_score_entry, this.createActionProcessor(TGToggleScoreEntryAction.NAME), controller.isScoreEntryAvailable(), controller.isScoreEntry());
+		this.initializeItem(menu, R.id.action_sharp_flat_entry, this.createActionProcessor(TGToggleNaturalNotesAction.NAME), controller.isScoreEntryAvailable() && controller.isScoreEntry(), !controller.isNatural());
 	}
 }

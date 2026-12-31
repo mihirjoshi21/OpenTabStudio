@@ -5,12 +5,10 @@ import android.view.MenuInflater;
 
 import app.tuxguitar.android.R;
 import app.tuxguitar.android.activity.TGActivity;
-import app.tuxguitar.android.menu.controller.TGMenuBase;
+import app.tuxguitar.android.menu.controller.TGBeatMenuBase;
 import app.tuxguitar.android.view.dialog.bend.TGBendDialogController;
 import app.tuxguitar.android.view.dialog.grace.TGGraceDialogController;
 import app.tuxguitar.android.view.dialog.harmonic.TGHarmonicDialogController;
-import app.tuxguitar.android.view.dialog.pickstroke.TGPickStrokeDialogController;
-import app.tuxguitar.android.view.dialog.stroke.TGStrokeDialogController;
 import app.tuxguitar.android.view.dialog.text.TGTextDialogController;
 import app.tuxguitar.android.view.dialog.tremoloBar.TGTremoloBarDialogController;
 import app.tuxguitar.android.view.dialog.tremoloPicking.TGTremoloPickingDialogController;
@@ -40,7 +38,7 @@ import app.tuxguitar.editor.action.note.TGSetVoiceUpAction;
 import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.util.TGContext;
 
-public class TGSelectedNoteMenu extends TGMenuBase {
+public class TGSelectedNoteMenu extends TGBeatMenuBase {
 
 	public TGSelectedNoteMenu(TGActivity activity) {
 		super(activity);
@@ -83,7 +81,6 @@ public class TGSelectedNoteMenu extends TGMenuBase {
 		this.initializeItem(menu, R.id.action_set_voice_auto, this.createActionProcessor(TGSetVoiceAutoAction.NAME), true);
 		this.initializeItem(menu, R.id.action_set_voice_down, this.createActionProcessor(TGSetVoiceDownAction.NAME), true);
 		this.initializeItem(menu, R.id.action_set_voice_up, this.createActionProcessor(TGSetVoiceUpAction.NAME), true);
-		this.initializeItem(menu, R.id.action_change_stroke, new TGStrokeDialogController(), true);
-		this.initializeItem(menu, R.id.action_change_pickstroke, new TGPickStrokeDialogController(), true);
+		this.initializeStrokeItems(menu, true);
 	}
 }

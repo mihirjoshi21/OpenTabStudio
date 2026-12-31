@@ -122,7 +122,6 @@
 	<string name="action_shift_note_down">Flytta noten en sträng nedåt</string>
 	<string name="action_shift_note_up">Flytta noten en sträng uppåt</string>
 	<string name="action_change_stroke">Uppåt- eller nedåtgående ackordanslag</string>
-	<!-- <string name="action_change_pickstroke"></string> -->
 	<string name="action_change_text">Infoga text</string>
 
 	<string name="action_set_duration_whole">Helnot</string>
@@ -456,10 +455,7 @@
 	<string name="stroke_dlg_duration_32">Trettioandradelsnot</string>
 	<string name="stroke_dlg_duration_64">Sextiofjärdedelsnot</string>
 
-	<!-- Pick stroke dialog -->
-	<!-- <string name="pickstroke_dlg_title"></string> -->
-	<string name="pickstroke_dlg_direction_label">Riktning:</string>
-	<string name="pickstroke_dlg_direction_none">Ingen</string>
+	<!-- Pick stroke -->
 	<string name="pickstroke_dlg_direction_up">Uppåtslag med plektrum</string>
 	<string name="pickstroke_dlg_direction_down">Nedåtslag med plektrum</string>
 

@@ -33,10 +33,23 @@
         android:id="@+id/action_set_voice_up"
         android:title="@string/action_set_voice_up"/>
     <item
+        android:id="@+id/action_change_pickstroke_up"
+        android:checkable="true"
+        android:title="@string/pickstroke_dlg_direction_up"/>
+    <item
+        android:id="@+id/action_change_pickstroke_down"
+        android:checkable="true"
+        android:title="@string/pickstroke_dlg_direction_down"/>
+    <item
+        android:id="@+id/action_change_stroke_up"
+        android:checkable="true"
+        android:title="@string/stroke_dlg_direction_up"/>
+    <item
+        android:id="@+id/action_change_stroke_down"
+        android:checkable="true"
+        android:title="@string/stroke_dlg_direction_down"/>
+    <item
         android:id="@+id/action_change_stroke"
         android:title="@string/action_change_stroke"/>
-    <item
-        android:id="@+id/action_change_pickstroke"
-        android:title="@string/action_change_pickstroke"/>
 
 </menu>

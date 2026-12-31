@@ -7,6 +7,7 @@ import app.tuxguitar.android.R;
 import app.tuxguitar.android.action.impl.layout.TGSetChordDiagramEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetChordNameEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetScoreEnabledAction;
+import app.tuxguitar.android.action.impl.layout.TGSetTablatureEnabledAction;
 import app.tuxguitar.android.activity.TGActivity;
 import app.tuxguitar.android.menu.controller.TGMenuBase;
 import app.tuxguitar.android.view.tablature.TGSongViewController;
@@ -30,6 +31,7 @@ public class TGViewMenu extends TGMenuBase {
 		int style = layout.getStyle();
 
 		this.initializeItem(menu, R.id.action_view_layout_show_score, this.createActionProcessor(TGSetScoreEnabledAction.NAME), true, (style & TGLayout.DISPLAY_SCORE) != 0);
+		this.initializeItem(menu, R.id.action_view_layout_show_tablature, this.createActionProcessor(TGSetTablatureEnabledAction.NAME), true, (style & TGLayout.DISPLAY_TABLATURE) != 0);
 		this.initializeItem(menu, R.id.action_view_layout_show_chord_name, this.createActionProcessor(TGSetChordNameEnabledAction.NAME), true, (style & TGLayout.DISPLAY_CHORD_NAME) != 0);
 		this.initializeItem(menu, R.id.action_view_layout_show_chord_diagram, this.createActionProcessor(TGSetChordDiagramEnabledAction.NAME), true, (style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0);
 	}

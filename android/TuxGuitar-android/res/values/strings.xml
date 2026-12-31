@@ -44,11 +44,14 @@
 	<string name="action_redo">Redo</string>
 	<string name="action_voice_1">Select Voice 1</string>
 	<string name="action_voice_2">Select Voice 2</string>
+	<string name="action_score_entry">Edit on Score</string>
+	<string name="action_sharp_flat_entry">Sharp/Flat Notes on Score</string>
 	<string name="action_copy">Copy</string>
 	<string name="action_paste">Paste</string>
 
 	<string name="action_view_channel_list">Instruments</string>
 	<string name="action_view_layout_show_score">Show Score</string>
+	<string name="action_view_layout_show_tablature">Show Tablature</string>
 	<string name="action_view_layout_show_chord_name">Show Chord Names</string>
 	<string name="action_view_layout_show_chord_diagram">Show Chord Diagrams</string>
 
@@ -115,8 +118,7 @@
 	<string name="action_set_voice_up">Stems up</string>
 	<string name="action_shift_note_down">Shift one String down</string>
 	<string name="action_shift_note_up">Shift one String up</string>
-	<string name="action_change_stroke">Up/Downstroke (brush)</string>
-	<string name="action_change_pickstroke">Pick stroke up/down</string>
+	<string name="action_change_stroke">Up/Downstroke (brush)…</string>
 	<string name="action_change_text">Insert Text</string>
 
 	<string name="action_set_duration_whole">Whole</string>
@@ -450,10 +452,7 @@
 	<string name="stroke_dlg_duration_32">Thirty-Second</string>
 	<string name="stroke_dlg_duration_64">Sixty-Fourth</string>
 
-	<!-- Pick stroke dialog -->
-	<string name="pickstroke_dlg_title">Pick stroke Up/Down</string>
-	<string name="pickstroke_dlg_direction_label">Direction:</string>
-	<string name="pickstroke_dlg_direction_none">None</string>
+	<!-- Pick stroke -->
 	<string name="pickstroke_dlg_direction_up">Pick upstroke</string>
 	<string name="pickstroke_dlg_direction_down">Pick downstroke</string>
 

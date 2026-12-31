@@ -122,7 +122,6 @@
 	<string name="action_shift_note_down">Mover uma Corda Abaixo</string>
 	<string name="action_shift_note_up">Mover uma Corda Acima</string>
 	<string name="action_change_stroke">Tocar Para Cima/Baixo</string>
-	<!-- <string name="action_change_pickstroke"></string> -->
 	<string name="action_change_text">Inserir Texto</string>
 
 	<string name="action_set_duration_whole">Semibreve</string>
@@ -456,10 +455,7 @@
 	<string name="stroke_dlg_duration_32">Fusa</string>
 	<string name="stroke_dlg_duration_64">Semifusa</string>
 
-	<!-- Pick stroke dialog -->
-	<!-- <string name="pickstroke_dlg_title"></string> -->
-	<string name="pickstroke_dlg_direction_label">Direção:</string>
-	<string name="pickstroke_dlg_direction_none">Nenhum</string>
+	<!-- Pick stroke -->
 	<string name="pickstroke_dlg_direction_up">Palhetar Para Cima</string>
 	<string name="pickstroke_dlg_direction_down">Palhetar Para Baixo</string>
 

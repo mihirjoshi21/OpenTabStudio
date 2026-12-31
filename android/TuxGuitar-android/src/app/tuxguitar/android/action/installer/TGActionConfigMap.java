@@ -40,6 +40,9 @@ import app.tuxguitar.android.action.impl.layout.TGSetChordDiagramEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetChordNameEnabledAction;
 import app.tuxguitar.android.action.impl.layout.TGSetLayoutScaleAction;
 import app.tuxguitar.android.action.impl.layout.TGSetScoreEnabledAction;
+import app.tuxguitar.android.action.impl.layout.TGSetTablatureEnabledAction;
+import app.tuxguitar.android.action.impl.layout.TGToggleNaturalNotesAction;
+import app.tuxguitar.android.action.impl.layout.TGToggleScoreEntryAction;
 import app.tuxguitar.android.action.impl.layout.TGToggleHighlightPlayedBeatAction;
 import app.tuxguitar.android.action.impl.measure.TGGoFirstMeasureAction;
 import app.tuxguitar.android.action.impl.measure.TGGoLastMeasureAction;
@@ -156,6 +159,7 @@ import app.tuxguitar.editor.action.note.TGChangeTiedNoteAction;
 import app.tuxguitar.editor.action.note.TGChangeVelocityAction;
 import app.tuxguitar.editor.action.note.TGCleanBeatAction;
 import app.tuxguitar.editor.action.note.TGDecrementNoteSemitoneAction;
+import app.tuxguitar.editor.action.note.TGDeleteNoteAction;
 import app.tuxguitar.editor.action.note.TGDeleteNoteOrRestAction;
 import app.tuxguitar.editor.action.note.TGIncrementNoteSemitoneAction;
 import app.tuxguitar.editor.action.note.TGInsertRestBeatAction;
@@ -310,6 +314,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGFixMeasureVoiceAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, UNDOABLE_MEASURE_GENERIC);
 
 		//beat actions
+		this.map(TGDeleteNoteAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, UNDOABLE_MEASURE_GENERIC);
 		this.map(TGChangeNoteAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MODIFIED_NOTE_CTL, UNDOABLE_MEASURE_GENERIC);
 		this.map(TGChangeTiedNoteAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, UNDOABLE_MEASURE_GENERIC);
 		this.map(TGChangeVelocityAction.NAME, LOCKABLE | DISABLE_ON_PLAY, new TGUpdateModifiedVelocityController(), UNDOABLE_MEASURE_GENERIC);
@@ -404,6 +409,9 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		//layout actions
 		this.map(TGSetLayoutScaleAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL);
 		this.map(TGSetScoreEnabledAction.NAME, LOCKABLE, UPDATE_SONG_CTL);
+		this.map(TGSetTablatureEnabledAction.NAME, LOCKABLE, UPDATE_SONG_CTL);
+		this.map(TGToggleScoreEntryAction.NAME, LOCKABLE, UPDATE_ITEMS_CTL);
+		this.map(TGToggleNaturalNotesAction.NAME, LOCKABLE, UPDATE_ITEMS_CTL);
 		this.map(TGSetChordNameEnabledAction.NAME, LOCKABLE, UPDATE_SONG_CTL);
 		this.map(TGSetChordDiagramEnabledAction.NAME, LOCKABLE, UPDATE_SONG_CTL);
 		this.map(TGToggleHighlightPlayedBeatAction.NAME, LOCKABLE, UPDATE_SONG_CTL);

@@ -15,6 +15,7 @@ import app.tuxguitar.app.util.MidiTickUtil;
 import app.tuxguitar.graphics.control.TGBeatImpl;
 import app.tuxguitar.graphics.control.TGLayout;
 import app.tuxguitar.graphics.control.TGMeasureImpl;
+import app.tuxguitar.graphics.control.TGScoreEntry;
 import app.tuxguitar.graphics.control.TGTrackImpl;
 import app.tuxguitar.graphics.control.TGTrackSpacing;
 import app.tuxguitar.player.base.MidiPlayer;
@@ -416,7 +417,7 @@ public class Caret {
 	/** if there is a note at this position, it is also selected in the tablature */
 	public void moveScorePosition(int move) {
 		EditorKit editorKit = this.tablature.getEditorKit();
-		if (EditorKit.isPlayable(this.selectedTrack, editorKit.getNoteValue(this.selectedMeasure, this.scorePosition + move))) {
+		if (TGScoreEntry.isPlayable(this.selectedTrack, editorKit.getNoteValue(this.selectedMeasure, this.scorePosition + move))) {
 			this.scorePosition += move;
 		}
 		int value = editorKit.getNoteValue(this.selectedMeasure, this.scorePosition);

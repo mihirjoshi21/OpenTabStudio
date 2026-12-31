@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import app.tuxguitar.util.TGBase64;
 import java.util.Iterator;
 import java.util.List;
 
@@ -139,7 +139,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		// in this document rather than in another file: TuxGuitar only opens archives with 2 files
 		TGAudioTrack audio = song.getAudioTrack();
 		if (audio != null) {
-			Node nodeAudio = this.addNode(nodeSong, TAG_AUDIO_TRACK, Base64.getEncoder().encodeToString(audio.getData()));
+			Node nodeAudio = this.addNode(nodeSong, TAG_AUDIO_TRACK, TGBase64.encode(audio.getData()));
 			this.addAttribute(nodeAudio, TAG_NAME, audio.getName());
 			this.addAttributeBool(nodeAudio, TAG_ENABLED, audio.isEnabled());
 			this.addAttributeInt(nodeAudio, TAG_VOLUME, audio.getVolume());

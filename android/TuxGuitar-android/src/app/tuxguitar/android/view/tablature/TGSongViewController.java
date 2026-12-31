@@ -43,9 +43,12 @@ public class TGSongViewController implements TGController {
 	private TGScroll scroll;
 	private TGSongView songView;
 	private float scalePreview;
+	private boolean scoreEntry;
+	private boolean natural;
 
 	public TGSongViewController(TGContext context) {
 		this.context = context;
+		this.natural = true;
 		this.songStyles = new TGSongViewStyles();
 		this.resourceFactory = new TGResourceFactoryImpl();
 		this.bufferController = new TGSongViewBufferController(this);
@@ -187,6 +190,33 @@ public class TGSongViewController implements TGController {
 
 	public void setScalePreview(float scalePreview) {
 		this.scalePreview = scalePreview;
+	}
+
+	public boolean isTablatureVisible() {
+		return ((getLayout().getStyle(getCaret().getTrack()) & TGLayout.DISPLAY_TABLATURE) != 0);
+	}
+
+	/** drums are not at the position of their pitch */
+	public boolean isScoreEntryAvailable() {
+		return ((getLayout().getStyle(getCaret().getTrack()) & TGLayout.DISPLAY_SCORE) != 0 && !getCaret().getTrack().isPercussion());
+	}
+
+	/** a tap on the score adds or removes a note */
+	public boolean isScoreEntry() {
+		return scoreEntry;
+	}
+
+	public void setScoreEntry(boolean scoreEntry) {
+		this.scoreEntry = scoreEntry;
+	}
+
+	/** false to write notes with a sharp or a flat */
+	public boolean isNatural() {
+		return natural;
+	}
+
+	public void setNatural(boolean natural) {
+		this.natural = natural;
 	}
 
 	public int getTrackSelection() {

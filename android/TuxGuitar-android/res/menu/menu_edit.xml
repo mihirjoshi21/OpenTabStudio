@@ -21,5 +21,13 @@
     <item
         android:id="@+id/action_voice_2"
         android:title="@string/action_voice_2"/>
+    <item
+        android:id="@+id/action_score_entry"
+        android:checkable="true"
+        android:title="@string/action_score_entry"/>
+    <item
+        android:id="@+id/action_sharp_flat_entry"
+        android:checkable="true"
+        android:title="@string/action_sharp_flat_entry"/>
 
 </menu>

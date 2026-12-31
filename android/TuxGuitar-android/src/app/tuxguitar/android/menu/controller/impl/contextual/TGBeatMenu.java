@@ -5,9 +5,7 @@ import android.view.MenuInflater;
 
 import app.tuxguitar.android.R;
 import app.tuxguitar.android.activity.TGActivity;
-import app.tuxguitar.android.menu.controller.TGMenuBase;
-import app.tuxguitar.android.view.dialog.pickstroke.TGPickStrokeDialogController;
-import app.tuxguitar.android.view.dialog.stroke.TGStrokeDialogController;
+import app.tuxguitar.android.menu.controller.TGBeatMenuBase;
 import app.tuxguitar.android.view.dialog.text.TGTextDialogController;
 import app.tuxguitar.android.view.tablature.TGCaret;
 import app.tuxguitar.android.view.tablature.TGSongViewController;
@@ -28,7 +26,7 @@ import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.util.TGContext;
 
-public class TGBeatMenu extends TGMenuBase {
+public class TGBeatMenu extends TGBeatMenuBase {
 
 	public TGBeatMenu(TGActivity activity) {
 		super(activity);
@@ -59,8 +57,7 @@ public class TGBeatMenu extends TGMenuBase {
 		this.initializeItem(menu, R.id.action_set_voice_up, this.createActionProcessor(TGSetVoiceUpAction.NAME), (!running && !restBeat));
 		this.initializeItem(menu, R.id.action_shift_note_down, this.createActionProcessor(TGShiftNoteDownAction.NAME), (!running && note != null));
 		this.initializeItem(menu, R.id.action_shift_note_up, this.createActionProcessor(TGShiftNoteUpAction.NAME), (!running && note != null));
-		this.initializeItem(menu, R.id.action_change_stroke, new TGStrokeDialogController(), !running);
-		this.initializeItem(menu, R.id.action_change_pickstroke, new TGPickStrokeDialogController(), !running);
+		this.initializeStrokeItems(menu, !running);
 		this.initializeItem(menu, R.id.action_change_text, new TGTextDialogController(), !running);
 	}
 }

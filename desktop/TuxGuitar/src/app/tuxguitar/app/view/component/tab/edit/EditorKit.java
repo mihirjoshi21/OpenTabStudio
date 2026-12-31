@@ -1,8 +1,6 @@
 package app.tuxguitar.app.view.component.tab.edit;
 
-import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.List;
 
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.system.config.TGConfigKeys;
@@ -12,12 +10,11 @@ import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.graphics.control.TGBeatImpl;
 import app.tuxguitar.graphics.control.TGLayout;
 import app.tuxguitar.graphics.control.TGMeasureImpl;
-import app.tuxguitar.graphics.control.TGNoteImpl;
+import app.tuxguitar.graphics.control.TGScoreEntry;
 import app.tuxguitar.graphics.control.TGTrackImpl;
 import app.tuxguitar.graphics.control.TGTrackSpacing;
 import app.tuxguitar.graphics.control.TGVoiceImpl;
 import app.tuxguitar.song.models.TGBeat;
-import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.song.models.TGString;
@@ -35,11 +32,6 @@ public class EditorKit {
 	public static final int MOUSE_MODE_SELECTION = 1;
 	public static final int MOUSE_MODE_EDITION = 2;
 	private static final float BAR_LINE_MARGIN = 6f;
-
-	// TODO: move these clef-specific attributes in a dedicated class representing Clef object
-	// first line note: treble -> F4, bass -> A2, tenor -> E3, alto -> G3
-	private static final int FIRST_LINE_NOTE_INDEX[] = new int[] {3,5,2,4};
-	private static final int FIRST_LINE_NOTE_OCTAVE[] = new int[] {4,2,3,3};
 
 	private int mouseMode;
 	private boolean designMode;
@@ -116,16 +108,6 @@ public class EditorKit {
 
 	public MouseKit getMouseKit(){
 		return this.mouseKit;
-	}
-
-	/** note on the first line, it depends on the clef and on its position */
-	private static int getFirstLineNoteIndex(TGMeasure measure) {
-		return TGMusicKeyUtils.noteIndexAddInterval(FIRST_LINE_NOTE_INDEX[measure.getClef() - 1], -measure.getClefShift());
-	}
-
-	private static int getFirstLineNoteOctave(TGMeasure measure) {
-		int clef = measure.getClef() - 1;
-		return TGMusicKeyUtils.noteOctaveAddInterval(FIRST_LINE_NOTE_INDEX[clef], FIRST_LINE_NOTE_OCTAVE[clef], -measure.getClefShift());
 	}
 
 	public boolean isScoreEnabled(){
@@ -253,101 +235,9 @@ public class EditorKit {
 		return string;
 	}
 
-	private TGString findBestString(TGTrack track,TGVoice voice, int value){
-		List<TGString> strings = new ArrayList<TGString>();
-		for(int number = 1;number <= track.stringCount();number++){
-			boolean used = false;
-			TGString string = track.getString(number);
-			Iterator<TGNote> it = voice.getNotes().iterator();
-			while (it.hasNext()) {
-				TGNote note = it.next();
-				if(note.getString() == string.getNumber()){
-					used = true;
-				}
-			}
-			if(!used){
-				strings.add(string);
-			}
-		}
-
-		int minFret = -1;
-		TGString stringForValue = null;
-		for(int i = 0;i < strings.size();i++){
-			TGString string = strings.get(i);
-			int fret = value - string.getValue();
-			if((fret >= 0) && (minFret < 0 || fret < minFret)){
-				stringForValue = string;
-				minFret = fret;
-			}
-		}
-		return stringForValue;
-	}
-
-	private TGVoiceImpl findBestVoice(TGMeasureImpl measure, float x){
-		TGLayout layout = getTablature().getViewLayout();
-		int voiceIndex = this.getTablature().getCaret().getVoice();
-		float posX = measure.getHeaderImpl().getLeftSpacing( layout ) + measure.getPosX();
-		float bestDiff = -1;
-		TGVoiceImpl bestVoice = null;
-		TGDuration duration = this.getTablature().getCaret().getDuration();
-		Iterator<TGBeat> it = measure.getBeats().iterator();
-		while(it.hasNext()){
-			TGBeatImpl beat = (TGBeatImpl)it.next();
-			TGVoiceImpl voice = beat.getVoiceImpl( voiceIndex );
-			if(!voice.isEmpty()){
-				float x1 = (beat.getPosX() + beat.getSpacing(layout));
-				float x2 = (x1 + voice.getWidth());
-				float increment = voice.getWidth();
-				if(voice.isRestVoice()){
-					increment = (duration.getTime() * voice.getWidth() / voice.getDuration().getTime());
-				}
-				for( float beatX = x1 ; beatX < x2 ; beatX += increment ){
-					float diff = Math.abs(x - (posX + beatX));
-					if(bestDiff == -1 || diff < bestDiff){
-						bestVoice = voice;
-						bestDiff = diff;
-					}
-				}
-			}
-		}
-		if( bestVoice == null ){
-			TGBeat beat = layout.getSongManager().getMeasureManager().getFirstBeat(measure.getBeats());
-			if( beat != null ){
-				bestVoice = (TGVoiceImpl)beat.getVoice(voiceIndex);
-			}
-		}
-		return bestVoice;
-	}
-
 	/** @param noteIndexOffset distance to the first line of the score, in number of notes. Key signature is considered */
 	public int getNoteValue(TGMeasure measure, int noteIndexOffset) {
-		int keySignature = measure.getKeySignature();
-		// find note pitch, by comparison with first line note
-		int noteIndexFirstLine = getFirstLineNoteIndex(measure);
-		int octaveFirstLine = getFirstLineNoteOctave(measure);
-		// get selected note index and octave
-		int noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndexFirstLine, noteIndexOffset);
-		int noteOctave =TGMusicKeyUtils.noteOctaveAddInterval(noteIndexFirstLine, octaveFirstLine, noteIndexOffset);
-		// get selected note value, considering alteration and edition mode
-		int noteValue = TGMusicKeyUtils.midiNote(noteIndex, noteOctave);
-		int noteAlteration = TGMusicKeyUtils.noteIndexAlteration(noteIndex, keySignature);
-		if (isNatural()) {
-			// normal edition mode, keep note alteration
-			if (noteAlteration == TGMusicKeyUtils.SHARP) {
-				noteValue++;
-			} else if (noteAlteration == TGMusicKeyUtils.FLAT) {
-				noteValue--;
-			}
-		// sharp/flat edition mode: don't consider alteration if present, and add one if absent
-		} else if (noteAlteration == TGMusicKeyUtils.NATURAL) {
-			if (keySignature<=7) {
-				noteValue++;
-			} else {
-				noteValue--;
-			}
-		}
-		// score may show the real pitch
-		return noteValue - getTablature().getViewLayout().getScoreOffset(measure.getTrack());
+		return TGScoreEntry.getNoteValue(getTablature().getViewLayout(), measure, noteIndexOffset, isNatural());
 	}
 
 	/** note at the position of the caret on the score. @return false if this track can't play it */
@@ -355,7 +245,7 @@ public class EditorKit {
 		Caret caret = getTablature().getCaret();
 		TGBeat beat = caret.getSelectedBeat();
 		int value = getNoteValue(caret.getMeasure(), caret.getScorePosition());
-		if (beat == null || !isPlayable(caret.getTrack(), value)) {
+		if (beat == null || !TGScoreEntry.isPlayable(caret.getTrack(), value)) {
 			return false;
 		}
 		context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE, beat.getVoice(caret.getVoice()));
@@ -363,89 +253,44 @@ public class EditorKit {
 		return true;
 	}
 
-	public static boolean isPlayable(TGTrack track, int value) {
-		return (value >= track.getString(track.stringCount()).getValue() && value <= track.getString(1).getValue() + track.getMaxFret());
-	}
-
 	public boolean fillAddOrRemoveBeat(TGAbstractContext context) {
 		float x = context.getAttribute(ATTRIBUTE_X);
 		float y = context.getAttribute(ATTRIBUTE_Y);
 
-		TGLayout.TrackPosition pos = this.getTablature().getViewLayout().getTrackPositionAt(y) ;
-		if( pos != null){
-			TGTrackImpl track = this.getTablature().getCaret().getTrack();
-			TGMeasureImpl measure = this.getTablature().getCaret().getMeasure();
-			if(measure.getTs() != null){
-				int minValue = track.getString(track.stringCount()).getValue();
-				int maxValue = track.getString(1).getValue() + track.getMaxFret();
-				float lineSpacing = this.getTablature().getViewLayout().getScoreLineSpacing();
-				float topHeight = measure.getTs().getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES);
-				float bottomHeight = (measure.getTs().getPosition(TGTrackSpacing.POSITION_TABLATURE) - measure.getTs().getPosition(TGTrackSpacing.POSITION_SCORE_DOWN_LINES));
-				float yFirstLine = (pos.getPosY() + measure.getTs().getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES));
-				float yLastLine = (yFirstLine + (lineSpacing * 4));
-
-				if(y >= (yFirstLine - topHeight) && y  < (yLastLine + bottomHeight)){
-					// distance of selected note to first line note, in number of notes (1 note = lineSpacing/2)
-					int noteValue = getNoteValue(measure, Math.round(2 * (yFirstLine - y) / lineSpacing));
-					if(noteValue >= minValue && noteValue <= maxValue){
-						TGVoiceImpl voice = findBestVoice(measure, x);
-						if( voice != null ){
-							context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE, voice);
-							context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE, noteValue);
-							return true;
-						}
-					}
-				}
-			}
-		}
-		return false;
-	}
-
-	private long getRealStart(TGVoiceImpl voice, float x){
-		if(voice.isEmpty()){
-			return voice.getBeat().getStart();
-		}
-		TGLayout layout = getTablature().getViewLayout();
-		TGMeasureImpl measure = voice.getBeatImpl().getMeasureImpl();
-
-		long beatStart = voice.getBeat().getStart();
-		float beatX = (measure.getHeaderImpl().getLeftSpacing( layout ) + measure.getPosX() + voice.getBeatImpl().getPosX() + voice.getBeatImpl().getSpacing(layout));
-		if( x > beatX ){
-			long beatLength = voice.getDuration().getTime();
-			long beatEnd = ( beatStart + beatLength );
-
-			return Math.min( ( beatStart + ( Math.round(x - beatX) * beatLength / Math.round(voice.getWidth()) ) ), (beatEnd - 1 ) );
-		}
-		return beatStart;
-	}
-
-	public boolean fillRemoveNoteContext(TGAbstractContext context) {
-		TGLayout layout = getTablature().getViewLayout();
-		TGVoice voice = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE);
-		Integer value = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE);
-
-		Iterator<TGNote> it = voice.getNotes().iterator();
-		while (it.hasNext()) {
-			TGNoteImpl note = (TGNoteImpl) it.next();
-
-			if (layout.getSongManager().getMeasureManager().getRealNoteValue(note) == value.intValue()) {
-				context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_NOTE, note);
-
+		TGLayout layout = this.getTablature().getViewLayout();
+		Caret caret = this.getTablature().getCaret();
+		Integer noteValue = TGScoreEntry.findNoteValue(layout, caret.getMeasure(), y, isNatural());
+		if (noteValue != null) {
+			TGVoiceImpl voice = TGScoreEntry.findBestVoice(layout, caret.getMeasure(), x, caret.getVoice(), caret.getDuration());
+			if (voice != null) {
+				context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE, voice);
+				context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE, noteValue);
 				return true;
 			}
 		}
 		return false;
 	}
 
+	public boolean fillRemoveNoteContext(TGAbstractContext context) {
+		TGVoice voice = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE);
+		Integer value = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE);
+
+		TGNote note = TGScoreEntry.findNote(getTablature().getViewLayout(), voice, value);
+		if (note != null) {
+			context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_NOTE, note);
+		}
+		return (note != null);
+	}
+
 	public boolean fillCreateNoteContext(TGAbstractContext targetContext) {
 		TGVoiceImpl voice = targetContext.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE);
 		Integer value = targetContext.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE);
 		Float x = targetContext.getAttribute(ATTRIBUTE_X);
-		long start = (x == null ? voice.getBeat().getStart() : getRealStart(voice, x));	// no position: keyboard is used
+		long start = (x == null ? voice.getBeat().getStart() : TGScoreEntry.findStart(getTablature().getViewLayout(), voice, x));	// no position: keyboard is used
 
 		Caret caret = this.getTablature().getCaret();
 		TGTrack track = caret.getTrack();
-		TGString string = findBestString(track, voice, value);
+		TGString string = TGScoreEntry.findBestString(track, voice, value);
 		if( string != null ){
 			targetContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_POSITION, start);
 			targetContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_FRET, (value - string.getValue()));
@@ -513,8 +358,8 @@ public class EditorKit {
 
 						painter.setForeground(layout.getResources().getLineColor());
 						// reference: first line of score, move up line per line (2 notes) until too high
-						int noteIndex=getFirstLineNoteIndex(measure);
-						int noteOctave=getFirstLineNoteOctave(measure);
+						int noteIndex=TGScoreEntry.getFirstLineNoteIndex(measure);
+						int noteOctave=TGScoreEntry.getFirstLineNoteOctave(measure);
 						for(float y = (yFirstLine - lineSpacing); y >= (yFirstLine - topHeight); y -= lineSpacing){
 							noteOctave = TGMusicKeyUtils.noteOctaveAddInterval(noteIndex, noteOctave, 2);
 							noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndex, 2);
@@ -529,9 +374,9 @@ public class EditorKit {
 							painter.closePath();
 						}
 						// reference: last line of score, move down line per line (2 notes) until too low
-						noteIndex=TGMusicKeyUtils.noteIndexAddInterval(getFirstLineNoteIndex(measure), -8);
+						noteIndex=TGMusicKeyUtils.noteIndexAddInterval(TGScoreEntry.getFirstLineNoteIndex(measure), -8);
 						noteOctave=TGMusicKeyUtils.noteOctaveAddInterval(
-								getFirstLineNoteIndex(measure), getFirstLineNoteOctave(measure), -8);
+								TGScoreEntry.getFirstLineNoteIndex(measure), TGScoreEntry.getFirstLineNoteOctave(measure), -8);
 						for(float y = yLastLine + lineSpacing; y <= (yLastLine + bottomHeight); y += lineSpacing){
 							noteOctave = TGMusicKeyUtils.noteOctaveAddInterval(noteIndex, noteOctave, -2);
 							noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndex, -2);

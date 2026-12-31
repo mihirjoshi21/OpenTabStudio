@@ -8,6 +8,10 @@
         android:checkable="true"
         android:title="@string/action_view_layout_show_score"/>
     <item
+        android:id="@+id/action_view_layout_show_tablature"
+        android:checkable="true"
+        android:title="@string/action_view_layout_show_tablature"/>
+    <item
         android:id="@+id/action_view_layout_show_chord_name"
         android:checkable="true"
         android:title="@string/action_view_layout_show_chord_name"/>

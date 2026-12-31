@@ -4,6 +4,7 @@ import app.tuxguitar.android.util.MidiTickUtil;
 import app.tuxguitar.graphics.control.TGBeatImpl;
 import app.tuxguitar.graphics.control.TGLayout;
 import app.tuxguitar.graphics.control.TGMeasureImpl;
+import app.tuxguitar.graphics.control.TGNoteImpl;
 import app.tuxguitar.graphics.control.TGTrackImpl;
 import app.tuxguitar.graphics.control.TGTrackSpacing;
 import app.tuxguitar.player.base.MidiPlayer;
@@ -149,7 +150,7 @@ public class TGCaret {
 		if(!MidiPlayer.getInstance(this.tablature.getContext()).isRunning()){
 			if (this.selectedMeasure != null && !this.selectedMeasure.isOutOfBounds() && this.selectedBeat instanceof TGBeatImpl) {
 				TGBeatImpl beat = (TGBeatImpl)this.selectedBeat;
-				if( (layout.getStyle() & TGLayout.DISPLAY_TABLATURE) != 0){
+				if( (layout.getStyle(beat.getMeasure().getTrack()) & TGLayout.DISPLAY_TABLATURE) != 0){
 					boolean expectedVoice = (getSelectedNote() == null || getSelectedNote().getVoice().getIndex() == getVoice());
 					float stringSpacing = this.tablature.getLayout().getStringSpacing();
 					float leftSpacing = beat.getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
@@ -166,7 +167,7 @@ public class TGCaret {
 					painter.addRectangle(x, y, width, height);
 					painter.closePath();
 				}
-				else if( (layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0){
+				else if( (layout.getStyle(beat.getMeasure().getTrack()) & TGLayout.DISPLAY_SCORE) != 0){
 					float line = this.tablature.getLayout().getScoreLineSpacing();
 					float leftSpacing = beat.getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
 					float xMargin = (2.0f * layout.getScale());
@@ -184,6 +185,14 @@ public class TGCaret {
 					painter.lineTo(x1 + ((x2 - x1) / 2f), y2 + (line / 2f));
 					painter.lineTo(x2, y2 + line);
 					painter.closePath();
+
+					if( getSelectedNote() instanceof TGNoteImpl ) {
+						float y = this.selectedMeasure.getPosY() + this.selectedMeasure.getTs().getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES) + ((TGNoteImpl) getSelectedNote()).getScorePosY();
+						painter.initPath();
+						painter.setAntialias(false);
+						painter.addRectangle(x1, y - (line / 2f), (x2 - x1 + xMargin), (line * 2f));
+						painter.closePath();
+					}
 				}
 			}
 		}
@@ -250,15 +259,40 @@ public class TGCaret {
 	}
 
 	public void moveUp() {
+		if (this.moveToNearestNote(1)) {
+			return;
+		}
 		int stringCount = this.selectedTrack.stringCount() ;
 		int nextString = (( (this.string - 2 + stringCount) % stringCount) + 1);
 		setStringNumber(nextString);
 	}
 
 	public void moveDown() {
+		if (this.moveToNearestNote(-1)) {
+			return;
+		}
 		int stringCount = this.selectedTrack.stringCount() ;
 		int nextString = ( (this.string  % stringCount) + 1);
 		setStringNumber(nextString);
+	}
+
+	/** without tablature strings are not visible: moves to the next higher or lower note. @return false if beat is empty */
+	private boolean moveToNearestNote(int direction) {
+		if (this.tablature.isTablatureVisible() || this.selectedVoice == null || this.selectedVoice.countNotes() == 0) {
+			return false;
+		}
+		TGMeasureManager manager = getSongManager().getMeasureManager();
+		TGNote nearest = null;
+		for (TGNote note : this.selectedVoice.getNotes()) {
+			int distance = (this.selectedNote == null ? 1 : direction * (manager.getRealNoteValue(note) - manager.getRealNoteValue(this.selectedNote)));
+			if (distance > 0 && (nearest == null || direction * (manager.getRealNoteValue(note) - manager.getRealNoteValue(nearest)) < 0)) {
+				nearest = note;
+			}
+		}
+		if (nearest != null) {
+			setStringNumber(nearest.getString());
+		}
+		return true;
 	}
 
 	public void setStringNumber(int number){

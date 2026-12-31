@@ -5,7 +5,7 @@ import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGAutomation;
 import app.tuxguitar.song.models.TGAutomationList;
 import app.tuxguitar.song.models.TGAutomationType;
-import java.util.Base64;
+import app.tuxguitar.util.TGBase64;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -110,7 +110,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		this.readTracks(song, nodeSong);
 		Node nodeAudio = getChildNode(nodeSong, TAG_AUDIO_TRACK);
 		if (nodeAudio != null) {
-			byte[] data = Base64.getMimeDecoder().decode(nodeAudio.getTextContent().trim());
+			byte[] data = TGBase64.decode(nodeAudio.getTextContent());
 			song.setAudioTrack(new TGAudioTrack(readAttribute(nodeAudio, TAG_NAME), data, Boolean.parseBoolean(readAttribute(nodeAudio, TAG_ENABLED)), readAttributeInt(nodeAudio, TAG_VOLUME)));
 		}
 	}

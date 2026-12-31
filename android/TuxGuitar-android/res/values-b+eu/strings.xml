@@ -122,7 +122,6 @@
 	<string name="action_shift_note_down">Hari bat beheruntz</string>
 	<string name="action_shift_note_up">Hari bat goruntz</string>
 	<!-- <string name="action_change_stroke"></string> -->
-	<!-- <string name="action_change_pickstroke"></string> -->
 	<string name="action_change_text">Textua idatzi</string>
 
 	<string name="action_set_duration_whole">Biribila</string>
@@ -456,10 +455,7 @@
 	<string name="stroke_dlg_duration_32">Fusa</string>
 	<string name="stroke_dlg_duration_64">Semi-Fusa</string>
 
-	<!-- Pick stroke dialog -->
-	<!-- <string name="pickstroke_dlg_title"></string> -->
-	<string name="pickstroke_dlg_direction_label">Norabidea:</string>
-	<string name="pickstroke_dlg_direction_none">Ezer</string>
+	<!-- Pick stroke -->
 	<!-- <string name="pickstroke_dlg_direction_up"></string> -->
 	<!-- <string name="pickstroke_dlg_direction_down"></string> -->
 
