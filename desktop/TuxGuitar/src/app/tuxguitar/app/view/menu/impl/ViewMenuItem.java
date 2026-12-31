@@ -1,6 +1,7 @@
 package app.tuxguitar.app.view.menu.impl;
 
 
+import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.layout.TGSetChordDiagramEnabledAction;
 import app.tuxguitar.app.action.impl.layout.TGSetChordNameEnabledAction;
@@ -62,6 +63,7 @@ public class ViewMenuItem extends TGMenuItem {
 
 	private UIMenuSubMenuItem chordMenuItem;
 	private UIMenuCheckableItem chordName;
+	private UIMenuCheckableItem dynamics;
 	private UIMenuCheckableItem chordDiagram;
 
 	public ViewMenuItem(UIMenu parent) {
@@ -133,6 +135,10 @@ public class ViewMenuItem extends TGMenuItem {
 
 		this.layoutMenuItem.getMenu().createSeparator();
 
+		//--DYNAMICS--
+		this.dynamics = this.layoutMenuItem.getMenu().createCheckItem();
+		this.dynamics.addSelectionListener(this.createActionProcessor(TGSetDynamicsEnabledAction.NAME));
+
 		//--CHORD STYLE--
 		this.chordMenuItem = this.layoutMenuItem.getMenu().createSubMenuItem();
 
@@ -178,6 +184,7 @@ public class ViewMenuItem extends TGMenuItem {
 		this.tablatureEnabled.setChecked( (style & TGLayout.DISPLAY_TABLATURE) != 0 );
 		this.compact.setEnabled((style & TGLayout.DISPLAY_MULTITRACK) == 0 || tablature.getViewLayout().getSong().countTracks() == 1);
 		this.compact.setChecked( this.compact.isEnabled() && ((style & TGLayout.DISPLAY_COMPACT) != 0) );
+		this.dynamics.setChecked( (style & TGLayout.HIDE_DYNAMICS) == 0 );
 		this.chordName.setChecked( (style & TGLayout.DISPLAY_CHORD_NAME) != 0 );
 		this.chordDiagram.setChecked( (style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 );
 		this.zoomReset.setEnabled(!Tablature.DEFAULT_SCALE.equals(tablature.getScale()));
@@ -201,6 +208,7 @@ public class ViewMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.tablatureEnabled, "view.layout.tablature-enabled", TGSetTablatureEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.compact, "view.layout.compact", TGSetCompactViewAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordMenuItem, "view.layout.chord-style", null);
+		setMenuItemTextAndAccelerator(this.dynamics, "view.layout.dynamics", TGSetDynamicsEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordName, "view.layout.chord-name", TGSetChordNameEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordDiagram, "view.layout.chord-diagram", TGSetChordDiagramEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.zoomIn, "view.zoom.in", TGSetLayoutScaleIncrementAction.NAME);

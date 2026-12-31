@@ -1,5 +1,17 @@
 package app.tuxguitar.app.action.installer;
 
+import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
+import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
+import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
+import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
+import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
+import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
+import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
+import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGFingering;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.app.action.TGActionMap;
 import app.tuxguitar.app.action.impl.caret.TGGoDownAction;
 import app.tuxguitar.app.action.impl.caret.TGGoLineDownAction;
@@ -499,6 +511,24 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		}
 		this.map(TGToggleNoteEnharmonicAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_MEASURE_CTL, UNDOABLE_MEASURE_GENERIC);
 
+		//notation actions
+		for (TGArticulation value : TGArticulation.values()) {
+			this.map(TGToggleArticulationAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
+		}
+		for (TGFingering value : TGFingering.values()) {
+			this.map(TGToggleFingeringAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
+		}
+		for (TGBeatMark value : TGBeatMark.values()) {
+			this.map(TGToggleBeatMarkAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_BEAT_RANGE_CTL, UNDOABLE_BEAT_RANGE_GENERIC);
+		}
+		for (TGSpan value : TGSpan.values()) {
+			this.map(TGToggleSpanAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_BEAT_RANGE_CTL, UNDOABLE_BEAT_RANGE_GENERIC);
+		}
+		for (TGDirection value : TGDirection.values()) {
+			this.map(TGToggleDirectionAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		}
+		this.map(TGToggleCautionaryAccidentalAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
+
 		//effect actions
 		this.map(TGChangeDeadNoteAction.NAME,             LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_BEAT_RANGE_CTL, UNDOABLE_BEAT_RANGE_GENERIC); // beat range controller: can create new note
 		this.map(TGChangeAccentuatedNoteAction.NAME,      LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
@@ -584,6 +614,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGSetTablatureEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetCompactViewAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetChordNameEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		this.map(TGSetDynamicsEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetChordDiagramEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGToggleHighlightPlayedBeatAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGToggleContinuousScrollingAction.NAME, LOCKABLE | SHORTCUT);

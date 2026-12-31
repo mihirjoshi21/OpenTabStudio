@@ -1,5 +1,17 @@
 package app.tuxguitar.app.action.installer;
 
+import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
+import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
+import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
+import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
+import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
+import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
+import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
+import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGFingering;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.action.TGActionManager;
 import app.tuxguitar.app.action.TGActionAdapterManager;
 import app.tuxguitar.app.action.impl.caret.TGGoDownAction;
@@ -427,6 +439,24 @@ public class TGActionInstaller {
 		}
 		installAction(new TGToggleNoteEnharmonicAction(context));
 
+		//notation actions
+		for (TGArticulation value : TGArticulation.values()) {
+			installAction(new TGToggleArticulationAction(context, value));
+		}
+		for (TGFingering value : TGFingering.values()) {
+			installAction(new TGToggleFingeringAction(context, value));
+		}
+		for (TGBeatMark value : TGBeatMark.values()) {
+			installAction(new TGToggleBeatMarkAction(context, value));
+		}
+		for (TGSpan value : TGSpan.values()) {
+			installAction(new TGToggleSpanAction(context, value));
+		}
+		for (TGDirection value : TGDirection.values()) {
+			installAction(new TGToggleDirectionAction(context, value));
+		}
+		installAction(new TGToggleCautionaryAccidentalAction(context));
+
 		//effect actions
 		installAction(new TGChangeAccentuatedNoteAction(context));
 		installAction(new TGChangeBendNoteAction(context));
@@ -512,6 +542,7 @@ public class TGActionInstaller {
 		installAction(new TGSetTablatureEnabledAction(context));
 		installAction(new TGSetCompactViewAction(context));
 		installAction(new TGSetChordNameEnabledAction(context));
+		installAction(new TGSetDynamicsEnabledAction(context));
 		installAction(new TGSetChordDiagramEnabledAction(context));
 		installAction(new TGSetLayoutScaleAction(context));
 		installAction(new TGSetLayoutScaleIncrementAction(context));

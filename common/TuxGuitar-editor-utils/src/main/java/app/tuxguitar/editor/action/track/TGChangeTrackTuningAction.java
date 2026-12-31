@@ -17,6 +17,7 @@ public class TGChangeTrackTuningAction extends TGActionBase {
 
 	public static final String ATTRIBUTE_OFFSET = "offset";
 	public static final String ATTRIBUTE_STRINGS = "strings";
+	public static final String ATTRIBUTE_CAPO = "capo";
 
 	public TGChangeTrackTuningAction(TGContext context) {
 		super(context, NAME);
@@ -60,6 +61,10 @@ public class TGChangeTrackTuningAction extends TGActionBase {
 			}
 			if( offset != null ) {
 				songManager.getTrackManager().changeOffset(track, offset);
+			}
+			Integer capo = context.getAttribute(ATTRIBUTE_CAPO);
+			if( capo != null ) {
+				track.setCapo(capo);
 			}
 		}
 	}

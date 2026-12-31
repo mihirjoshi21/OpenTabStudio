@@ -1,5 +1,7 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
+import app.tuxguitar.song.models.TGDirection;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.measure.TGGoFirstMeasureAction;
 import app.tuxguitar.app.action.impl.measure.TGGoLastMeasureAction;
@@ -25,6 +27,7 @@ public class MeasureMenuItem extends TGMenuItem {
 
 	private UIMenuSubMenuItem measureMenuItem;
 	private UIMenuCheckableItem lineBreak;
+	private TGToggleMenu directions;
 	private UIMenuActionItem first;
 	private UIMenuActionItem last;
 	private UIMenuActionItem next;
@@ -44,6 +47,16 @@ public class MeasureMenuItem extends TGMenuItem {
 		//--LINEBREAK--
 		this.lineBreak = this.measureMenuItem.getMenu().createCheckItem();
 		this.lineBreak.addSelectionListener(this.createActionProcessor(TGToggleLineBreakAction.NAME));
+
+		//--DIRECTIONS--
+		this.directions = new TGToggleMenu(this.measureMenuItem.getMenu(), "notation.directions");
+		for (TGDirection direction : TGDirection.values()) {
+			if (direction == TGDirection.FINE || direction == TGDirection.DA_CAPO) {
+				this.directions.addSeparator();
+			}
+			this.directions.add(TGToggleDirectionAction.getActionName(direction), () -> TuxGuitar.getInstance().getTablatureEditor().getTablature().getCaret().getMeasure().getHeader().hasDirection(direction));
+		}
+		this.directions.showItems();
 
 		//--SEPARATOR--
 		this.measureMenuItem.getMenu().createSeparator();
@@ -108,6 +121,8 @@ public class MeasureMenuItem extends TGMenuItem {
 		boolean isLast = (measure.getNumber() == measure.getTrack().countMeasures());
 		this.lineBreak.setEnabled(!running);
 		this.lineBreak.setChecked(measure.isLineBreak());
+		this.directions.update();
+		this.directions.setEnabled(!running);
 		this.first.setEnabled(!isFirst);
 		this.previous.setEnabled(!isFirst);
 		this.next.setEnabled(!isLast);
@@ -123,6 +138,7 @@ public class MeasureMenuItem extends TGMenuItem {
 	public void loadProperties(){
 		setMenuItemTextAndAccelerator(this.measureMenuItem, "measure", null);
 		setMenuItemTextAndAccelerator(this.lineBreak, "measure.linebreak", TGToggleLineBreakAction.NAME);
+		this.directions.loadProperties();
 		setMenuItemTextAndAccelerator(this.first, "measure.first", TGGoFirstMeasureAction.NAME);
 		setMenuItemTextAndAccelerator(this.last, "measure.last", TGGoLastMeasureAction.NAME);
 		setMenuItemTextAndAccelerator(this.previous, "measure.previous", TGGoPreviousMeasureAction.NAME);

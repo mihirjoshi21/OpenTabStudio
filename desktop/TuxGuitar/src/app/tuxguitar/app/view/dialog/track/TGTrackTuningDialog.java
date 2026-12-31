@@ -43,6 +43,7 @@ public class TGTrackTuningDialog {
 	private List<TGTrackTuningModel> tuning;
 	private UITable<TGTrackTuningModel> tuningTable;
 	private UISpinner offsetSpinner;
+	private UISpinner capoSpinner;
 	private UIButton buttonEdit;
 	private UIButton buttonDelete;
 	private UIButton buttonMoveUp;
@@ -470,6 +471,17 @@ public class TGTrackTuningDialog {
 		this.offsetSpinner.setValue(track.getOffset());
 		topLayout.set(this.offsetSpinner, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, true, true);
 
+		//---------------------------------CAPO--------------------------------
+		UILabel capoLabel = factory.createLabel(top);
+		capoLabel.setText(TuxGuitar.getProperty("tuning.capo") + ":");
+		topLayout.set(capoLabel, 3, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, true, true);
+
+		this.capoSpinner = factory.createSpinner(top);
+		this.capoSpinner.setMinimum(0);
+		this.capoSpinner.setMaximum(TGTrack.MAX_CAPO);
+		this.capoSpinner.setValue(track.getCapo());
+		topLayout.set(this.capoSpinner, 4, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, true, true);
+
 	}
 
 	private void initButtons(UILayoutContainer parent) {
@@ -727,9 +739,11 @@ public class TGTrackTuningDialog {
 		final Integer offset = ((songManager.isPercussionChannel(song, track.getChannelId())) ? 0 : this.offsetSpinner.getValue());
 		final boolean offsetChanges = (offset != null && !offset.equals(track.getOffset()));
 		final boolean tuningChanges = hasTuningChanges(track, strings);
+		final Integer capo = this.capoSpinner.getValue();
+		final boolean capoChanges = (capo != track.getCapo());
 
 		if( this.validateTrackTuning(strings)) {
-			if( tuningChanges || offsetChanges ){
+			if( tuningChanges || offsetChanges || capoChanges ){
 				TGActionProcessor tgActionProcessor = new TGActionProcessor(this.context.getContext(), TGChangeTrackTuningAction.NAME);
 				tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG, song);
 				tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_TRACK, track);
@@ -739,6 +753,9 @@ public class TGTrackTuningDialog {
 				}
 				if( offsetChanges ) {
 					tgActionProcessor.setAttribute(TGChangeTrackTuningAction.ATTRIBUTE_OFFSET, offset);
+				}
+				if( capoChanges ) {
+					tgActionProcessor.setAttribute(TGChangeTrackTuningAction.ATTRIBUTE_CAPO, capo);
 				}
 				tgActionProcessor.process();
 			}

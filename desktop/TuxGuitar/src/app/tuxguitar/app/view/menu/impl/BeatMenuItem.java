@@ -63,6 +63,7 @@ public class BeatMenuItem extends TGMenuItem {
 	private DynamicMenuItem dynamicMenuItem;
 	private NoteEffectsMenuItem effectMenuItem;
 	private ChordMenuItem chordMenuItem;
+	private NotationMenuItem notationMenuItem;
 
 	public BeatMenuItem(UIMenu parent) {
 		this.noteMenuItem = parent.createSubMenuItem();
@@ -91,6 +92,9 @@ public class BeatMenuItem extends TGMenuItem {
 
 		this.chordMenuItem = new ChordMenuItem(this.noteMenuItem.getMenu().createSubMenuItem());
 		this.chordMenuItem.showItems();
+
+		this.notationMenuItem = new NotationMenuItem(this.noteMenuItem.getMenu());
+		this.notationMenuItem.showItems();
 
 		this.noteMenuItem.getMenu().createSeparator();
 
@@ -203,6 +207,7 @@ public class BeatMenuItem extends TGMenuItem {
 			this.chordMenuItem.update();
 		}
 		this.dynamicMenuItem.update();
+		this.notationMenuItem.update();
 	}
 
 	public void loadProperties(){
@@ -231,6 +236,7 @@ public class BeatMenuItem extends TGMenuItem {
 		this.chordMenuItem.loadProperties();
 		this.effectMenuItem.loadProperties();
 		this.dynamicMenuItem.loadProperties();
+		this.notationMenuItem.loadProperties();
 	}
 
 	public void loadIcons(){
