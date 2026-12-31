@@ -60,6 +60,8 @@ public class TGConfigKeys {
 	public static final String COLOR_MEASURE_NUMBER = "color.measure.number";
 	public static final String COLOR_INVALID_ENTRY = "color.invalid.entry";
 	public static final String MIDI_PORT = "midi.port";
+	public static final String MIDI_INPUT_DEVICE = "midi.input.device";
+	public static final String MIDI_INPUT_STRING_PER_CHANNEL = "midi.input.string-per-channel";
 	public static final String MIDI_SEQUENCER = "midi.sequencer";
 	public static final String MAX_HISTORY_FILES = "history.max-files";
 	public static final String FRETBOARD_STRING_SPACING = "fretboard.string-spacing";

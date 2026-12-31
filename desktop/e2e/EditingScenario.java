@@ -1,5 +1,8 @@
 import java.io.File;
 
+import javax.sound.midi.Receiver;
+import javax.sound.midi.ShortMessage;
+
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
@@ -7,6 +10,7 @@ import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.Text;
 
 import app.tuxguitar.app.TuxGuitar;
+import app.tuxguitar.app.tools.input.TGMidiInput;
 
 /** tools which help to edit a song */
 public class EditingScenario {
@@ -69,7 +73,49 @@ public class EditingScenario {
 		app.check("palette: cancelled", app.eventually(() -> second.isDisposed()));
 	}
 
+	private static String notes(AppDriver app, int measure, int beat, int voice) {
+		java.util.TreeSet<String> notes = new java.util.TreeSet<String>();
+		app.beat(1, measure, beat).getVoice(voice).getNotes().forEach(note -> notes.add(note.getString() + ":" + note.getValue()));
+		return notes.toString();
+	}
+
+	/** no device is needed: messages are sent to the receiver that a device would use */
+	private static void midiInput(AppDriver app) throws Exception {
+		app.click(text("tools"), text("midi-input"));
+		Shell dialog = app.waitForDialog(text("midi-input"));
+		app.capture(dialog, "02-midi-input");
+		app.clickButton(dialog, text("cancel"));
+		app.waitFor("dialog closed", () -> dialog.isDisposed());
+
+		TGMidiInput input = TGMidiInput.getInstance(TuxGuitar.getInstance().getContext());
+		Receiver receiver = input.createReceiver();
+		app.select(app.beat(1, 11, 4), app.beat(1, 11, 4));
+		String before = notes(app, 11, 4, 0);
+		for (int pitch : new int[] {50, 57, 62, 66}) {	// 2 semitones higher than C: there is a capo
+			receiver.send(new ShortMessage(ShortMessage.NOTE_ON, 0, pitch, 100), -1);
+		}
+		for (int pitch : new int[] {50, 57, 62, 66}) {
+			receiver.send(new ShortMessage(ShortMessage.NOTE_ON, 0, pitch, 0), -1);
+		}
+		app.check("midi input: chord is written", app.eventually(() -> notes(app, 11, 4, 0).equals("[1:0, 2:1, 3:0, 5:3]")));
+		app.check("midi input: caret goes to next beat", app.eventually(() -> app.caret().getMeasure().getNumber() == 12 && app.caret().getSelectedBeat() == app.beat(1, 12, 1)));
+		app.pause(300);
+		receiver.send(new ShortMessage(ShortMessage.NOTE_ON, 0, 67, 100), -1);
+		app.check("midi input: next note", app.eventually(() -> notes(app, 12, 1, 0).equals("[1:1]")));
+		app.pause(300);
+		app.capture("03-midi-input");
+		app.click(text("edit"), text("edit.undo"));
+		app.click(text("edit"), text("edit.undo"));
+		app.check("midi input: undo", app.eventually(() -> notes(app, 11, 4, 0).equals(before)));
+		receiver.close();
+		input.close();
+		receiver.send(new ShortMessage(ShortMessage.NOTE_ON, 0, 67, 100), -1);
+		app.pause(300);
+		app.check("midi input: nothing after it is closed", !input.isOpen() && notes(app, 11, 4, 0).equals(before));
+	}
+
 	public static void run(AppDriver app) throws Exception {
 		commandPalette(app);
+		midiInput(app);
 	}
 }

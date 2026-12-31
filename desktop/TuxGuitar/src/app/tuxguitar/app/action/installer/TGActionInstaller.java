@@ -129,6 +129,7 @@ import app.tuxguitar.app.action.impl.settings.TGReloadTableSettingsAction;
 import app.tuxguitar.app.action.impl.settings.TGReloadTitleAction;
 import app.tuxguitar.app.action.impl.system.TGDisposeAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenCommandPaletteAction;
+import app.tuxguitar.app.action.impl.tools.TGOpenMidiInputDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenScaleDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenTransposeDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGSelectScaleAction;
@@ -244,6 +245,7 @@ import app.tuxguitar.editor.action.note.TGDeleteNoteOrRestAction;
 import app.tuxguitar.editor.action.note.TGFixTiedNoteAction;
 import app.tuxguitar.editor.action.note.TGIncrementNoteSemitoneAction;
 import app.tuxguitar.editor.action.note.TGInsertChordAction;
+import app.tuxguitar.editor.action.note.TGInsertPitchesAction;
 import app.tuxguitar.editor.action.note.TGInsertRestBeatAction;
 import app.tuxguitar.editor.action.note.TGInsertTextAction;
 import app.tuxguitar.editor.action.note.TGMoveBeatsAction;
@@ -417,6 +419,7 @@ public class TGActionInstaller {
 
 		//beat actions
 		installAction(new TGChangeNoteAction(context));
+		installAction(new TGInsertPitchesAction(context));
 		installAction(new TGChangePickStrokeDownAction(context));
 		installAction(new TGChangePickStrokeUpAction(context));
 		installAction(new TGChangeTiedNoteAction(context));
@@ -576,6 +579,7 @@ public class TGActionInstaller {
 		installAction(new TGOpenSettingsEditorAction(context));
 		installAction(new TGOpenKeyBindingEditorAction(context));
 		installAction(new TGOpenCommandPaletteAction(context));
+		installAction(new TGOpenMidiInputDialogAction(context));
 		installAction(new TGOpenPluginListDialogAction(context));
 
 		//gui actions

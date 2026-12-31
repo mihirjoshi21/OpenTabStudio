@@ -3,6 +3,7 @@ package app.tuxguitar.app.action.impl.system;
 import app.tuxguitar.action.TGActionContext;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.system.config.TGConfigKeys;
+import app.tuxguitar.app.tools.input.TGMidiInput;
 import app.tuxguitar.app.system.icons.TGSkinManager;
 import app.tuxguitar.app.ui.TGApplication;
 import app.tuxguitar.app.view.component.tab.TablatureEditor;
@@ -66,6 +67,7 @@ public class TGDisposeAction extends TGActionBase {
 	}
 
 	protected void closeModules(){
+		TGMidiInput.getInstance(getContext()).close();
 		MidiPlayer.getInstance(getContext()).close();
 		TGPluginManager.getInstance(getContext()).disconnectAll();
 	}

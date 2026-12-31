@@ -9,6 +9,7 @@ import app.tuxguitar.app.action.impl.settings.TGOpenKeyBindingEditorAction;
 import app.tuxguitar.app.action.impl.settings.TGOpenPluginListDialogAction;
 import app.tuxguitar.app.action.impl.settings.TGOpenSettingsEditorAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenCommandPaletteAction;
+import app.tuxguitar.app.action.impl.tools.TGOpenMidiInputDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenScaleDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenTransposeDialogAction;
 import app.tuxguitar.app.action.impl.tools.TGToggleBrowserAction;
@@ -24,6 +25,7 @@ public class ToolMenuItem extends TGMenuItem {
 
 	private UIMenuSubMenuItem settingsMenuItem;
 	private UIMenuActionItem commandPalette;
+	private UIMenuActionItem midiInput;
 	private UIMenuActionItem scale;
 	private UIMenuActionItem browser;
 	private UIMenuActionItem transpose;
@@ -40,6 +42,10 @@ public class ToolMenuItem extends TGMenuItem {
 		//--COMMAND PALETTE--
 		this.commandPalette = this.settingsMenuItem.getMenu().createActionItem();
 		this.commandPalette.addSelectionListener(this.createActionProcessor(TGOpenCommandPaletteAction.NAME));
+
+		//--MIDI INPUT--
+		this.midiInput = this.settingsMenuItem.getMenu().createActionItem();
+		this.midiInput.addSelectionListener(this.createActionProcessor(TGOpenMidiInputDialogAction.NAME));
 
 		//--TRANSPOSE--
 		this.transpose = this.settingsMenuItem.getMenu().createActionItem();
@@ -84,6 +90,7 @@ public class ToolMenuItem extends TGMenuItem {
 	public void loadProperties(){
 		setMenuItemTextAndAccelerator(this.settingsMenuItem, "tools", null);
 		setMenuItemTextAndAccelerator(this.commandPalette, "command-palette", TGOpenCommandPaletteAction.NAME);
+		setMenuItemTextAndAccelerator(this.midiInput, "midi-input", TGOpenMidiInputDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.transpose, "tools.transpose", TGOpenTransposeDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.scale, "tools.scale", TGOpenScaleDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.browser, "tools.browser", TGToggleBrowserAction.NAME);

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import app.tuxguitar.action.TGActionContext;
 import app.tuxguitar.action.TGActionManager;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionBase;
+import app.tuxguitar.editor.action.note.TGInsertPitchesAction;
 import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
 import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
 import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
@@ -64,6 +66,7 @@ public class TestNotationActions {
 			this.beats[i].getVoice(0).addNote(this.notes[i]);
 			this.measure.addBeat(this.beats[i]);
 		}
+		songManager.updatePreciseStart(song);
 		this.actionContext = new TGActionContext() {
 		};
 		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG_MANAGER, songManager);
@@ -169,5 +172,53 @@ public class TestNotationActions {
 		this.run(new TGToggleArticulationAction(this.context, TGArticulation.TURN));
 		assertFalse(this.beats[0].isInSpan(TGSpan.SLUR));
 		assertTrue(this.notes[0].getEffect().getArticulations().isEmpty());
+	}
+
+	private String insert(int beat, int[] pitches, int[] strings) {
+		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_MEASURE, this.measure);
+		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_BEAT, this.beats[beat]);
+		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE, this.beats[beat].getVoice(0));
+		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_DURATION, new TGFactory().newDuration());
+		this.actionContext.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VELOCITY, 95);
+		this.actionContext.setAttribute(TGInsertPitchesAction.ATTRIBUTE_PITCHES, pitches);
+		this.actionContext.setAttribute(TGInsertPitchesAction.ATTRIBUTE_STRINGS, strings);
+		this.run(new TGInsertPitchesAction(this.context));
+		TreeSet<String> notes = new TreeSet<String>();
+		for (TGNote note : this.beats[beat].getVoice(0).getNotes()) {
+			notes.add(note.getString() + ":" + note.getValue());
+		}
+		return notes.toString();
+	}
+
+	@Test
+	public void testInsertPitches() {
+		// open C chord replaces former note
+		assertEquals("[1:0, 2:1, 3:0, 4:2, 5:3]", this.insert(0, new int[] {48, 52, 55, 60, 64}, null));
+		// two keys which can only be played on the last string: one is lost, the other one is kept
+		assertEquals(1, this.insert(0, new int[] {41, 40}, null).split(",").length);
+		// nothing can be played: nothing is changed
+		String before = this.insert(0, new int[] {64}, null);
+		assertEquals(before, this.insert(0, new int[] {12}, null));
+	}
+
+	@Test
+	public void testInsertPitchesNearPreviousNotes() {
+		this.notes[0].setValue(12);
+		assertEquals("[2:12]", this.insert(1, new int[] {71}, null));
+		this.notes[0].setValue(5);
+		assertEquals("[1:7]", this.insert(1, new int[] {71}, null));
+	}
+
+	@Test
+	public void testInsertPitchesOnKnownStrings() {
+		assertEquals("[2:5, 3:9]", this.insert(0, new int[] {64, 64}, new int[] {2, 3}));
+		// this string is too high for this note
+		assertEquals("[6:0]", this.insert(0, new int[] {40}, new int[] {1}));
+	}
+
+	@Test
+	public void testInsertPitchesWithCapo() {
+		this.measure.getTrack().setCapo(2);
+		assertEquals("[1:0]", this.insert(0, new int[] {66}, null));
 	}
 }

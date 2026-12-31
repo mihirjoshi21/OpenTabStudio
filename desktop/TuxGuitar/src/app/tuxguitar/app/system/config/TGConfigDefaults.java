@@ -87,6 +87,8 @@ public class TGConfigDefaults{
 		loadProperty(properties, TGConfigKeys.COLOR_LOOP_E_MARKER, "165,42,42");
 		loadProperty(properties, TGConfigKeys.COLOR_MEASURE_NUMBER, "128,0,0");
 		loadProperty(properties, TGConfigKeys.COLOR_INVALID_ENTRY, "230,110,110");
+		loadProperty(properties, TGConfigKeys.MIDI_INPUT_DEVICE, "");
+		loadProperty(properties, TGConfigKeys.MIDI_INPUT_STRING_PER_CHANNEL, false);
 		loadProperty(properties, TGConfigKeys.MIDI_PORT, "tuxguitar-synth.port");
 		loadProperty(properties, TGConfigKeys.MIDI_SEQUENCER, "tuxguitar.sequencer");
 		loadProperty(properties, TGConfigKeys.MAX_HISTORY_FILES, 10);
