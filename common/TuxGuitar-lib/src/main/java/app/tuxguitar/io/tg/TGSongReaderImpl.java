@@ -25,6 +25,7 @@ import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGColor;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGLyric;
 import app.tuxguitar.song.models.TGMarker;
@@ -410,6 +411,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 					beat.addSpan(value, item.getAttributes().getNamedItem(TAG_SPAN_START) != null);
 				}
 			}
+			beat.setBackgroundColor(this.readColor(nodeBeat, TAG_BACKGROUND_COLOR));
 			measure.addBeat(beat);
 			Node nodeVoice = getChildNode(nodeBeat, TAG_VOICE);
 			this.readVoices(beat, nodeVoice);
@@ -501,6 +503,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			effect.setSlapping(this.hasChild(nodeNote, TAG_SLAPPING));
 			effect.setPopping(this.hasChild(nodeNote, TAG_POPPING));
 			effect.setFadeIn(this.hasChild(nodeNote, TAG_FADEIN));
+			node = getChildNode(nodeNote, TAG_FADE_LENGTH);
+			if (node != null) {
+				effect.setFadeLength(readInt(node));
+			}
 			effect.setLetRing(this.hasChild(nodeNote, TAG_LETRING));
 			node = getChildNode(nodeNote, TAG_BEND);
 			if (node != null) {
@@ -538,6 +544,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 					note.setFinger(value.isLeftHand(), value);
 				}
 			}
+			note.setColor(this.readColor(nodeNote, TAG_COLOR));
 			note.setCautionaryAccidental(this.hasChild(nodeNote, TAG_CAUTIONARY_ACCIDENTAL));
 			if (this.hasChild(nodeNote, TAG_ALT_ENHARMONIC)) {
 				note.toggleAltEnharmonic();
@@ -570,6 +577,19 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		note.getEffect().setHarmonic(harmonic);
 	}
 
+	/** null if there is no color */
+	private TGColor readColor(Node parent, String tag) {
+		Node node = getChildNode(parent, tag);
+		if (node == null) {
+			return null;
+		}
+		TGColor color = this.factory.newColor();
+		color.setR(readAttributeInt(node, TAG_COLOR_R));
+		color.setG(readAttributeInt(node, TAG_COLOR_G));
+		color.setB(readAttributeInt(node, TAG_COLOR_B));
+		return color;
+	}
+
 	private void readGrace(TGNote note, Node nodeGrace) {
 		TGEffectGrace grace = this.factory.newEffectGrace();
 		grace.setFret(readAttributeInt(nodeGrace, TAG_FRET));
@@ -578,6 +598,9 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		grace.setTransition(this.mapReadTransition.get(readAttribute(nodeGrace, TAG_TRANSITION)));
 		grace.setOnBeat("true".equals(readAttribute(nodeGrace, TAG_ONBEAT)));
 		grace.setDead("true".equals(readAttribute(nodeGrace, TAG_DEAD)));
+		if (nodeGrace.getAttributes().getNamedItem(TAG_STRING) != null) {
+			grace.setString(readAttributeInt(nodeGrace, TAG_STRING));
+		}
 		note.getEffect().setGrace(grace);
 	}
 

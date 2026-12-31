@@ -33,6 +33,7 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 	private TGVoice[] voices;
 	private TGStroke stroke;
 	private TGPickStroke pickStroke;
+	private TGColor backgroundColor;	// null: not highlighted
 	private final EnumSet<TGBeatMark> marks = EnumSet.noneOf(TGBeatMark.class);
 	private final EnumMap<TGSpan, Boolean> spans = new EnumMap<TGSpan, Boolean>(TGSpan.class);	// value: is it the first beat
 
@@ -164,6 +165,15 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 		return (this.pickStroke.getDirection() != TGPickStroke.PICK_STROKE_NONE);
 	}
 
+	/** @return null if beat is not highlighted */
+	public TGColor getBackgroundColor() {
+		return this.backgroundColor;
+	}
+
+	public void setBackgroundColor(TGColor backgroundColor) {
+		this.backgroundColor = backgroundColor;
+	}
+
 	public boolean hasMark(TGBeatMark mark) {
 		return this.marks.contains(mark);
 	}
@@ -235,6 +245,7 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 		}
 		this.getStroke().copyFrom(beat.getStroke());
 		this.getPickStroke().copyFrom(beat.getPickStroke());
+		this.backgroundColor = (beat.backgroundColor == null ? null : beat.backgroundColor.clone(factory));
 		this.marks.clear();
 		this.marks.addAll(beat.marks);
 		this.spans.clear();

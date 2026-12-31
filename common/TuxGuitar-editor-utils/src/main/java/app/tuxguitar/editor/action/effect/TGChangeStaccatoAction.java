@@ -1,5 +1,6 @@
 package app.tuxguitar.editor.action.effect;
 
+import app.tuxguitar.editor.action.notation.TGChordNotes;
 import app.tuxguitar.action.TGActionContext;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionBase;
@@ -25,7 +26,7 @@ public class TGChangeStaccatoAction extends TGActionBase {
 			if (noteRange.getNotes().stream().allMatch(n -> n.getEffect().isStaccato())) {
 				newValue = false;
 			}
-			for (TGNote note : noteRange.getNotes()) {
+			for (TGNote note : TGChordNotes.get(noteRange)) {
 				getSongManager(context).getMeasureManager().setStaccato(note, newValue);
 			}
 		}

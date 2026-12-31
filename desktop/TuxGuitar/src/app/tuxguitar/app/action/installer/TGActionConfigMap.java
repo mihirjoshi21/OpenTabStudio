@@ -5,6 +5,8 @@ import app.tuxguitar.editor.action.composition.TGSetAutomationAction;
 import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
 import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
 import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
+import app.tuxguitar.editor.action.notation.TGSetFadeLengthAction;
+import app.tuxguitar.editor.action.notation.TGSetNoteColorAction;
 import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
 import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
 import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
@@ -553,6 +555,10 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		}
 		for (TGDirection value : TGDirection.values()) {
 			this.map(TGToggleDirectionAction.getActionName(value), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		}
+		this.map(TGSetNoteColorAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
+		for (int length : TGSetFadeLengthAction.LENGTHS) {
+			this.map(TGSetFadeLengthAction.getActionName(length), LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
 		}
 		this.map(TGToggleCautionaryAccidentalAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_NOTE_RANGE_CTL, UNDOABLE_NOTE_RANGE);
 

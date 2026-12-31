@@ -719,7 +719,7 @@ public class GPXDocumentWriter {
 		if (note.getEffect().hasArticulation(TGArticulation.LEFT_HAND_TAPPING)) enable(properties, "LeftHandTapped");
 		if (note.getEffect().isDeadNote()) enable(properties, "Muted");
 		if (note.getEffect().isPalmMute()) enable(properties, "PalmMuted");
-		int slide = (note.getEffect().isSlide() ? GPXSymbols.SLIDE_SHIFT : 0);
+		int slide = (note.getEffect().isSlide() && !note.getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE) ? GPXSymbols.SLIDE_SHIFT : 0);
 		for (TGArticulation articulation : note.getEffect().getArticulations()) {
 			slide |= GPXSymbols.getSlideFlag(articulation);
 		}

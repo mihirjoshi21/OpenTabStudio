@@ -377,7 +377,8 @@ public class GP4InputStream extends GTPInputStream {
 			note.setValue( value >= 0 && value < 100 ? value : 0 );
 		}
 		if ((flags & 0x80) != 0) {
-			skip(2);
+			GTPNoteUtils.setFinger(note, true, readByte());
+			GTPNoteUtils.setFinger(note, false, readByte());
 		}
 		if ((flags & 0x08) != 0) {
 			readNoteEffects(note.getEffect());
@@ -595,8 +596,7 @@ public class GP4InputStream extends GTPInputStream {
 			readTremoloPicking(noteEffect);
 		}
 		if ((flags2 & 0x08) != 0) {
-			noteEffect.setSlide(true);
-			readByte();
+			GTPNoteUtils.setGP4Slide(noteEffect, readByte());
 		}
 		if ((flags2 & 0x10) != 0) {
 			TGEffectHarmonic harmonic = getFactory().newEffectHarmonic();

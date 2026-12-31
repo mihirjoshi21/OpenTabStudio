@@ -442,7 +442,7 @@ public class GP5OutputStream extends GTPOutputStream {
 
 		if (note.getEffect().isVibrato()  ||
 		    note.getEffect().isBend()     ||
-		    note.getEffect().isSlide()    ||
+		    GTPNoteUtils.hasSlide(note.getEffect()) ||
 		    note.getEffect().isHammer()   ||
 		    note.getEffect().isLetRing()  ||
 		    note.getEffect().isPalmMute() ||
@@ -462,6 +462,9 @@ public class GP5OutputStream extends GTPOutputStream {
 		if( note.getEffect().isAccentuatedNote() ){
 			flags |= 0x40;
 		}
+		if (GTPNoteUtils.hasFingering(note)) {
+			flags |= 0x80;
+		}
 		writeUnsignedByte(flags);
 
 		if ((flags & 0x20) != 0) {
@@ -478,6 +481,10 @@ public class GP5OutputStream extends GTPOutputStream {
 		}
 		if ((flags & 0x20) != 0) {
 			writeByte((byte) note.getValue());
+		}
+		if ((flags & 0x80) != 0) {
+			writeByte(GTPNoteUtils.getFinger(note, true));
+			writeByte(GTPNoteUtils.getFinger(note, false));
 		}
 		skipBytes(1);
 		if ((flags & 0x08) != 0) {
@@ -593,7 +600,7 @@ public class GP5OutputStream extends GTPOutputStream {
 		if (effect.isTremoloPicking()) {
 			flags2 |= 0x04;
 		}
-		if (effect.isSlide()) {
+		if (GTPNoteUtils.hasSlide(effect)) {
 			flags2 |= 0x08;
 		}
 		if (effect.isHarmonic()) {
@@ -620,7 +627,7 @@ public class GP5OutputStream extends GTPOutputStream {
 		}
 
 		if ((flags2 & 0x08) != 0) {
-			writeByte((byte)1);
+			writeByte((byte) GTPNoteUtils.getGP5Slide(effect));
 		}
 
 		if ((flags2 & 0x10) != 0) {

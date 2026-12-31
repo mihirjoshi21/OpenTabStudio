@@ -1,5 +1,16 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.app.ui.TGApplication;
+import app.tuxguitar.app.view.main.TGWindow;
+import app.tuxguitar.editor.action.TGActionProcessor;
+import app.tuxguitar.editor.action.notation.TGSetFadeLengthAction;
+import app.tuxguitar.editor.action.notation.TGSetNoteColorAction;
+import app.tuxguitar.song.models.TGColor;
+import app.tuxguitar.ui.chooser.UIColorChooser;
+import app.tuxguitar.ui.menu.UIMenuActionItem;
+import app.tuxguitar.ui.menu.UIMenuSubMenuItem;
+import app.tuxguitar.ui.resource.UIColorModel;
+import app.tuxguitar.util.TGContext;
 import java.util.function.Predicate;
 
 import app.tuxguitar.app.TuxGuitar;
@@ -32,6 +43,11 @@ public class NotationMenuItem extends TGMenuItem {
 	private TGToggleMenu spans;
 	private TGToggleMenu fingering;
 	private UIMenuCheckableItem cautionaryAccidental;
+	private TGToggleMenu fadeLength;
+	private UIMenuSubMenuItem color;
+	private UIMenuActionItem noteColor;
+	private UIMenuActionItem backgroundColor;
+	private UIMenuActionItem defaultColor;
 
 	public NotationMenuItem(UIMenu parent) {
 		this.parent = parent;
@@ -59,8 +75,42 @@ public class NotationMenuItem extends TGMenuItem {
 		}
 		this.cautionaryAccidental = this.parent.createCheckItem();
 		this.cautionaryAccidental.addSelectionListener(this.createActionProcessor(TGToggleCautionaryAccidentalAction.NAME));
+		this.fadeLength = new TGToggleMenu(this.parent, "notation.fade-length");
+		for (int length : TGSetFadeLengthAction.LENGTHS) {
+			this.fadeLength.add(TGSetFadeLengthAction.getActionName(length), () -> testNote(n -> n.getEffect().isFade() && n.getEffect().getFadeLength() == length));
+		}
+		this.color = this.parent.createSubMenuItem();
+		this.noteColor = this.color.getMenu().createActionItem();
+		this.noteColor.addSelectionListener(event -> chooseColor(false));
+		this.backgroundColor = this.color.getMenu().createActionItem();
+		this.backgroundColor.addSelectionListener(event -> chooseColor(true));
+		this.defaultColor = this.color.getMenu().createActionItem();
+		this.defaultColor.addSelectionListener(event -> setColor(false, null));
 
 		this.loadProperties();
+	}
+
+	private void chooseColor(boolean background) {
+		TGNote note = getCaret().getSelectedNote();
+		TGColor current = (note == null ? null : background ? note.getVoice().getBeat().getBackgroundColor() : note.getColor());
+		TGContext context = TuxGuitar.getInstance().getContext();
+		UIColorChooser chooser = TGApplication.getInstance(context).getFactory().createColorChooser(TGWindow.getInstance(context).getWindow());
+		if (current != null) {
+			chooser.setDefaultModel(new UIColorModel(current.getR(), current.getG(), current.getB()));
+		}
+		chooser.setText(TuxGuitar.getProperty("choose-color"));
+		chooser.choose(selection -> {
+			if (selection != null) {
+				setColor(background, TGColor.newColor(selection.getRed(), selection.getGreen(), selection.getBlue()));
+			}
+		});
+	}
+
+	private void setColor(boolean background, TGColor color) {
+		TGActionProcessor action = new TGActionProcessor(TuxGuitar.getInstance().getContext(), TGSetNoteColorAction.NAME);
+		action.setAttribute(TGSetNoteColorAction.ATTRIBUTE_COLOR, color);
+		action.setAttribute(TGSetNoteColorAction.ATTRIBUTE_BACKGROUND, background);
+		action.process();
 	}
 
 	public void update() {
@@ -78,6 +128,9 @@ public class NotationMenuItem extends TGMenuItem {
 		this.spans.setEnabled(!running);
 		this.fingering.update();
 		this.fingering.setEnabled(!running && noteSelected);
+		this.fadeLength.update();
+		this.fadeLength.setEnabled(!running && testNote(n -> n.getEffect().isFade()));
+		this.color.setEnabled(!running && noteSelected);
 		this.cautionaryAccidental.setChecked(testNote(TGNote::isCautionaryAccidental));
 		this.cautionaryAccidental.setEnabled(!running && noteSelected && !percussion);
 	}
@@ -87,6 +140,11 @@ public class NotationMenuItem extends TGMenuItem {
 		this.marks.loadProperties();
 		this.spans.loadProperties();
 		this.fingering.loadProperties();
+		this.fadeLength.loadProperties();
+		this.color.setText(TuxGuitar.getProperty("notation.color"));
+		this.noteColor.setText(TuxGuitar.getProperty("notation.color.note"));
+		this.backgroundColor.setText(TuxGuitar.getProperty("notation.color.background"));
+		this.defaultColor.setText(TuxGuitar.getProperty("notation.color.default"));
 		setMenuItemTextAndAccelerator(this.cautionaryAccidental, TGToggleCautionaryAccidentalAction.NAME, TGToggleCautionaryAccidentalAction.NAME);
 	}
 

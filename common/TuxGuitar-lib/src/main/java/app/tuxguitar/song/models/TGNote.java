@@ -22,6 +22,7 @@ public abstract class TGNote implements Comparable<TGNote>{
 	private TGVoice voice;
 	private TGFingering leftFinger;		// null if not defined
 	private TGFingering rightFinger;	// null if not defined
+	private TGColor color;	// null: default color
 	private boolean cautionaryAccidental;	// always display accidental, in parentheses if it is redundant
 	private boolean altEnharmonic;	// set this to true to change enharmonic representation (e.g. to change A# into Bb)
 
@@ -109,6 +110,15 @@ public abstract class TGNote implements Comparable<TGNote>{
 		}
 	}
 
+	/** @return null if note has default color */
+	public TGColor getColor() {
+		return this.color;
+	}
+
+	public void setColor(TGColor color) {
+		this.color = color;
+	}
+
 	public boolean isCautionaryAccidental() {
 		return this.cautionaryAccidental;
 	}
@@ -125,6 +135,7 @@ public abstract class TGNote implements Comparable<TGNote>{
 		note.setTiedNote(isTiedNote());
 		note.setEffect(getEffect().clone(factory));
 		note.altEnharmonic = isAltEnharmonic();
+		note.color = (this.color == null ? null : this.color.clone(factory));
 		note.leftFinger = this.leftFinger;
 		note.rightFinger = this.rightFinger;
 		note.cautionaryAccidental = this.cautionaryAccidental;

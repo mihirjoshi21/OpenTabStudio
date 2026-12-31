@@ -2,6 +2,7 @@ package app.tuxguitar.song.models.effects;
 
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.models.TGDuration;
+import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.song.models.TGVelocities;
 
 public abstract class TGEffectGrace {
@@ -21,6 +22,7 @@ public abstract class TGEffectGrace {
 	public static final int DURATION_SIXTEENTH = 3;
 
 	private int fret;
+	private int string;	// 0: same string as the note
 	private int duration;
 	private int dynamic;
 	private int transition;
@@ -68,6 +70,21 @@ public abstract class TGEffectGrace {
 		this.fret = fret;
 	}
 
+	/** @return 0 if grace note is on the same string as the note */
+	public int getString() {
+		return this.string;
+	}
+
+	public void setString(int string) {
+		this.string = string;
+	}
+
+	/** @return string where the grace note is played, starting with 1 */
+	public int getString(TGNote note) {
+		boolean defined = (this.string > 0 && this.string <= note.getVoice().getBeat().getMeasure().getTrack().stringCount());
+		return (defined ? this.string : note.getString());
+	}
+
 	public boolean isOnBeat() {
 		return this.onBeat;
 	}
@@ -98,6 +115,7 @@ public abstract class TGEffectGrace {
 	public TGEffectGrace clone(TGFactory factory){
 		TGEffectGrace effect = factory.newEffectGrace();
 		effect.setFret(getFret());
+		effect.setString(getString());
 		effect.setDuration(getDuration());
 		effect.setDynamic(getDynamic());
 		effect.setTransition(getTransition());

@@ -1,11 +1,13 @@
 package app.tuxguitar.graphics.control;
 
 import java.util.Iterator;
+import java.util.List;
 
 import app.tuxguitar.graphics.control.painters.TGKeySignaturePainter;
 import app.tuxguitar.graphics.control.painters.TGNotePainter;
 import app.tuxguitar.graphics.control.painters.TGNumberPainter;
 import app.tuxguitar.song.factory.TGFactory;
+import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDuration;
@@ -14,6 +16,7 @@ import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.song.models.TGNoteEffect;
 import app.tuxguitar.song.models.TGVoice;
 import app.tuxguitar.song.models.effects.TGEffectHarmonic;
+import app.tuxguitar.ui.resource.UIColor;
 import app.tuxguitar.ui.resource.UIInset;
 import app.tuxguitar.ui.resource.UIPainter;
 import app.tuxguitar.ui.resource.UIRectangle;
@@ -164,6 +167,7 @@ public class TGNoteImpl extends TGNote {
 
 		this.fillBackground(layout, painter, margin, fromX, fromY);
 		layout.setTabNotePathStyle(painter, running);
+		this.setNoteColor(layout, painter, running, true);
 		if( this.getEffect().isDeadNote() ) {
 			painter.initPath(UIPainter.PATH_DRAW);
 			painter.moveTo(fromX - (margin.getLeft() - ghostWidth), fromY - margin.getTop());
@@ -215,6 +219,7 @@ public class TGNoteImpl extends TGNote {
 
 		this.fillBackground(layout, painter, margin, fromX, fromY);
 		layout.setTabNoteFontStyle(painter, running);
+		this.setNoteColor(layout, painter, running, false);
 		painter.drawString(label, fromX - margin.getLeft(), fromY + fmMiddleLine);
 	}
 
@@ -343,10 +348,10 @@ public class TGNoteImpl extends TGNote {
 				painter.closePath();
 			}
 
-			layout.setScoreNoteStyle(painter,playing);
+			this.setScoreNoteStyle(layout, painter, playing);
 
 			TGSymbolPainter.paintSlides(layout, painter, getEffect(), (this.accidental == TGMusicKeyUtils.NONE ? x : x - scale), x + (scale * 1.3f), y1 + (scale / 2f));
-			layout.setScoreNoteStyle(painter,playing);
+			this.setScoreNoteStyle(layout, painter, playing);
 
 			//----------sostenido--------------------------------------
 			if((this.accidental == TGMusicKeyUtils.NATURAL) && !this.getEffect().isDeadNote()){
@@ -371,11 +376,11 @@ public class TGNoteImpl extends TGNote {
 			if (this.accidentalInParentheses && !this.getEffect().isDeadNote()) {
 				float xAccidental = x - (scale - (scale / 4));
 				TGSymbolPainter.paintParentheses(layout, painter, xAccidental - (1.5f * layoutScale), xAccidental + (scale * 0.65f), y1 - (scale / 4), y1 + (scale * 1.25f));
-				layout.setScoreNoteStyle(painter,playing);
+				this.setScoreNoteStyle(layout, painter, playing);
 			}
 			if (getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
 				TGSymbolPainter.paintSlash(layout, painter, x, y1, getVoice().getDuration().getValue() >= TGDuration.QUARTER);
-				layout.setScoreNoteStyle(painter,playing);
+				this.setScoreNoteStyle(layout, painter, playing);
 			}
 			else if(getEffect().isHarmonic()) {
 				boolean fill = (getVoice().getDuration().getValue() >= TGDuration.QUARTER);
@@ -406,6 +411,8 @@ public class TGNoteImpl extends TGNote {
 
 			if(!layout.isPlayModeEnabled() ){
 				float scoreNoteWidth = layout.getScoreNoteWidth();
+
+				paintScoreLinks(layout, painter, fromX, fromY, x);
 
 				if(getEffect().isGrace()){
 					paintGrace(layout, painter,x ,y1);
@@ -648,6 +655,22 @@ public class TGNoteImpl extends TGNote {
 		}
 		return false;
 	}
+	/** is the string still bent by the previous note */
+	private boolean isBendContinued(int value) {
+		TGMeasure measure = getMeasureImpl();
+		int index = measure.getBeats().indexOf(getBeatImpl());
+		while (--index >= 0) {
+			for (TGNote note : measure.getBeat(index).getVoice(getVoice().getIndex()).getNotes()) {
+				if (note.getString() == getString()) {
+					List<TGEffectBend.BendPoint> points = (note.getEffect().isBend() ? note.getEffect().getBend().getPoints() : null);
+					// a constant bend is played again: arrow is useful for each note, unless it is tied
+					boolean moved = (points != null && !note.getEffect().getBend().getMovements().isEmpty());
+					return (points != null && !points.isEmpty() && (moved || isTiedNote()) && points.get(points.size() - 1).getValue() == value);
+				}
+			}
+		}
+		return isTiedNote();
+	}
 	// another possible bend conflict: releasing while playing a note on a higher string / releasing from string 1
 	private boolean bendReleaseConflicts()  {
 		if (getString()==1) return true;
@@ -670,7 +693,8 @@ public class TGNoteImpl extends TGNote {
 		if(effect.isGrace()){
 			layout.setTabGraceStyle(painter);
 			String value = Integer.toString(effect.getGrace().getFret());
-			painter.drawString(value, (x - margin.getLeft() - painter.getFMWidth(value)), y + painter.getFMMiddleLine());
+			float yGrace = y + (effect.getGrace().getString(this) - getString()) * layout.getStringSpacing();
+			painter.drawString(value, (x - margin.getLeft() - painter.getFMWidth(value)), yGrace + painter.getFMMiddleLine());
 		}
 		layout.setTabEffectStyle(painter);
 		TGSymbolPainter.paintSlides(layout, painter, effect, x - (4f * layout.getScale()), x + (4f * layout.getScale()), y);
@@ -678,15 +702,125 @@ public class TGNoteImpl extends TGNote {
 			paintBend(layout, painter, fromX+spacing, fromY, margin, effect.getBend());
 		}else if(effect.isTremoloBar()){
 			paintTremoloBar(layout, painter, (x + margin.getRight()), y);
-		}else if(effect.isSlide() || effect.isHammer()){
-			float nextFromX = fromX;
-			TGNoteImpl nextNote = (TGNoteImpl)layout.getSongManager().getMeasureManager().getNextNote(getMeasureImpl(),getBeatImpl().getStart(),getVoice().getIndex(),getString());
-			if(effect.isSlide()){
-				paintSlide(layout, painter, nextNote, x, y, nextFromX);
-			}else if(effect.isHammer()){
-				paintHammer(layout, painter, nextNote, x, y, nextFromX);
+		}
+		// slide or hammer-on to the next note. It may start in the previous measure, or end in the next one
+		TGNoteImpl nextNote = findLinkedNote(layout, 1);
+		if (nextNote != null || effect.isSlide() || effect.isHammer()) {
+			paintTabLink(layout, painter, this, nextNote, x, (nextNote == null ? 0f : getLinkedX(layout, nextNote, fromX)), y);
+		}
+		TGNoteImpl previousNote = findLinkedNote(layout, -1);
+		if (previousNote != null && previousNote.getMeasureImpl() != getMeasureImpl()) {
+			paintTabLink(layout, painter, previousNote, this, getLinkedX(layout, previousNote, fromX), x, y);
+		}
+	}
+
+	/**
+	 * @param offset 1 to get the target of this slide or hammer-on, -1 to get the note where it comes from
+	 * @return null if there is no such note on this string, in this measure or in the adjacent one
+	 */
+	private TGNoteImpl findLinkedNote(TGLayout layout, int offset) {
+		TGMeasure measure = getMeasureImpl();
+		int voiceIndex = getVoice().getIndex();
+		if (offset > 0 && !getEffect().isSlide() && !getEffect().isHammer()) {
+			return null;
+		}
+		int index = measure.getBeats().indexOf(getBeatImpl());
+		while (true) {
+			index += offset;
+			if (index < 0 || index >= measure.countBeats()) {
+				if (measure != getMeasureImpl()) {
+					return null;
+				}
+				measure = measure.getTrack().getMeasure(measure.getNumber() - 1 + offset);
+				if (measure == null || measure.countBeats() == 0) {
+					return null;
+				}
+				layout.addUpdateDependant(measure.getHeader(), getMeasureImpl().getHeader());
+				index = (offset > 0 ? 0 : measure.countBeats() - 1);
+			}
+			TGVoice voice = measure.getBeat(index).getVoice(voiceIndex);
+			for (TGNote note : voice.getNotes()) {
+				if (note.getString() == getString()) {
+					boolean linked = (offset > 0 || note.getEffect().isSlide() || note.getEffect().isHammer());
+					return (linked ? (TGNoteImpl) note : null);
+				}
+			}
+			if (voice.isRestVoice() && !voice.isEmpty()) {
+				return null;
 			}
 		}
+	}
+
+	/** position of a note which may be in the previous or in the next measure. fromX is the origin of this measure */
+	private float getLinkedX(TGLayout layout, TGNoteImpl note, float fromX) {
+		TGMeasureImpl measure = note.getMeasureImpl();
+		float x = fromX + note.getPosX() + note.getBeatImpl().getSpacing(layout);
+		if (measure == getMeasureImpl()) {
+			return x;
+		}
+		if (measure.getPosY() == getMeasureImpl().getPosY()) {
+			return x + measure.getPosX() + measure.getHeaderImpl().getLeftSpacing(layout) - getMeasureImpl().getPosX() - getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
+		}
+		// other line: this end is cut
+		float left = fromX - getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
+		return (measure.getNumber() < getMeasureImpl().getNumber() ? fromX : left + getMeasureImpl().getWidth(layout) + getMeasureImpl().getSpacing());
+	}
+
+	private static void paintTabLink(TGLayout layout, UIPainter painter, TGNoteImpl note, TGNoteImpl nextNote, float x, float nextX, float y) {
+		if (note.getEffect().isSlide()) {
+			paintSlide(layout, painter, note, nextNote, x, nextX, y);
+		} else {
+			paintSlur(layout, painter, x + (5f * layout.getScale()), (nextNote == null ? x + (15f * layout.getScale()) : nextX - (5f * layout.getScale())), y, -layout.getStringSpacing() / 2f);
+		}
+		if (note.getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE) && nextNote != null) {
+			paintSlur(layout, painter, x + (5f * layout.getScale()), nextX - (5f * layout.getScale()), y - (3f * layout.getScale()), -layout.getStringSpacing() / 2f);
+		}
+	}
+
+	/** same lines on the score, for people who do not read the tablature */
+	private void paintScoreLinks(TGLayout layout, UIPainter painter, float fromX, float fromY, float x) {
+		TGNoteImpl nextNote = findLinkedNote(layout, 1);
+		if (nextNote != null) {
+			paintScoreLink(layout, painter, this, nextNote, x, getLinkedX(layout, nextNote, fromX), fromY);
+		}
+		TGNoteImpl previousNote = findLinkedNote(layout, -1);
+		if (previousNote != null && previousNote.getMeasureImpl() != getMeasureImpl()) {
+			paintScoreLink(layout, painter, previousNote, this, getLinkedX(layout, previousNote, fromX), x, fromY);
+		}
+	}
+
+	private static void paintScoreLink(TGLayout layout, UIPainter painter, TGNoteImpl note, TGNoteImpl nextNote, float x, float nextX, float fromY) {
+		float scale = layout.getScale();
+		float middle = layout.getScoreLineSpacing() / 2f;
+		float y1 = fromY + note.getScorePosY() + middle;
+		float y2 = fromY + nextNote.getScorePosY() + middle;
+		boolean slide = note.getEffect().isSlide();
+		if (slide) {
+			layout.setScoreEffectStyle(painter);
+			painter.setLineWidth(layout.getLineWidth(1));
+			painter.initPath();
+			painter.moveTo(x + layout.getScoreNoteWidth() + (2f * scale), y1);
+			painter.lineTo(nextX - (3f * scale), y2);
+			painter.closePath();
+		}
+		if (!slide || note.getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE)) {
+			// on the other side of the stem
+			float side = (note.getVoiceImpl().getBeatGroup() != null && note.getVoiceImpl().getBeatGroup().getDirection() == TGBeatGroup.DIRECTION_UP ? 1f : -1f);
+			float y = (side > 0 ? Math.max(y1, y2) : Math.min(y1, y2)) + side * (middle + (2f * scale));
+			layout.setScoreEffectStyle(painter);
+			paintSlur(layout, painter, x + (layout.getScoreNoteWidth() / 2f), nextX + (layout.getScoreNoteWidth() / 2f), y, side * layout.getScoreLineSpacing());
+		}
+	}
+
+	/** @param height negative to go upwards */
+	private static void paintSlur(TGLayout layout, UIPainter painter, float x1, float x2, float y, float height) {
+		float height2 = height - Math.signum(height) * 2f * layout.getScale();
+		painter.setLineWidth(layout.getLineWidth(1));
+		painter.initPath(UIPainter.PATH_FILL);
+		painter.moveTo(x1, y);
+		painter.cubicTo(x1, y + height, x2, y + height, x2, y);
+		painter.cubicTo(x2, y + height2, x1, y + height2, x1, y);
+		painter.closePath();
 	}
 
 	public float getEffectWidth(TGLayout layout) {
@@ -729,6 +863,31 @@ public class TGNoteImpl extends TGNote {
 			yMiddle = yLow - 6.0f*scale;
 		}
 
+		int prebend = (bend.getPoints().isEmpty() ? 0 : bend.getPoints().get(0).getValue());
+		if (bend.getMovements().size() == 0 && prebend > 0 && !isBendContinued(prebend)) {
+			// string is already bent when it is played, and stays so: arrow, amplitude, then usual line
+			if (canPaint) {
+				layout.setTabEffectStyle(painter);
+				painter.setLineWidth(layout.getLineWidth(1));
+				painter.initPath();
+				painter.moveTo(xRight, yLow);
+				painter.lineTo(xRight, yHigh);
+				painter.moveTo(xRight, yHigh);
+				painter.lineTo(xRight - (2.0f * scale), yHigh + 2.0f * scale);
+				painter.moveTo(xRight, yHigh);
+				painter.lineTo(xRight + (2.0f * scale), yHigh + 2.0f * scale);
+				for (float xHold = xRight + 4f * scale; xHold < xMax; xHold += 5f * scale) {
+					painter.moveTo(xHold, yHigh);
+					painter.lineTo(xHold + 2.5f * scale, yHigh);
+				}
+				painter.closePath();
+				if (!multipleBendConflicts() && prebend < sAmplitude.length) {
+					layout.setOfflineEffectStyle(painter);
+					painter.drawString(sAmplitude[prebend], xRight - (prebend % 4 != 0 ? 4.0f * scale : 0f), yAmplitude + painter.getFMTopLine());
+				}
+			}
+			return bendWidth;
+		}
 		if (bend.getMovements().size() == 0) {
 			// draw hold
 			if (canPaint)  {
@@ -840,7 +999,7 @@ public class TGNoteImpl extends TGNote {
 		painter.closePath();
 	}
 
-	private void paintSlide(TGLayout layout,UIPainter painter,TGNoteImpl nextNote,float fromX,float fromY,float nextFromX){
+	private static void paintSlide(TGLayout layout,UIPainter painter,TGNoteImpl note,TGNoteImpl nextNote,float fromX,float nextX,float fromY){
 		float xScale = layout.getScale();
 		float yScale = (layout.getStringSpacing() / 10.0f);
 		float yMove = (3.0f * yScale);
@@ -849,13 +1008,12 @@ public class TGNoteImpl extends TGNote {
 		layout.setTabEffectStyle(painter);
 		painter.setLineWidth(layout.getLineWidth(1));
 		if(nextNote != null){
-			float nextX = nextNote.getPosX() + nextFromX + nextNote.getBeatImpl().getSpacing(layout);
 			float nextY = y;
 
-			if(nextNote.getValue() < getValue()){
+			if(nextNote.getValue() < note.getValue()){
 				y -= yMove;
 				nextY += yMove;
-			}else if(nextNote.getValue() > getValue()){
+			}else if(nextNote.getValue() > note.getValue()){
 				y += yMove;
 				nextY -= yMove;
 			}else{
@@ -872,24 +1030,6 @@ public class TGNoteImpl extends TGNote {
 			painter.lineTo(x + (18f * xScale), y - yMove);
 			painter.closePath();
 		}
-	}
-
-	private void paintHammer(TGLayout layout, UIPainter painter, TGNoteImpl nextNote, float fromX, float fromY,float nextFromX){
-		float scale = layout.getScale();
-		float x = (fromX + (5.0f * scale));
-		float y = fromY;
-
-		float width = (nextNote != null ? ((nextNote.getPosX() + nextFromX + nextNote.getBeatImpl().getSpacing(layout)) - (5f * scale) - x) : (10f * scale));
-		float height1 = (layout.getStringSpacing() / 2f);
-		float height2 = (height1 - (scale * 2f));
-
-		layout.setTabEffectStyle(painter);
-		painter.setLineWidth(layout.getLineWidth(1));
-		painter.initPath(UIPainter.PATH_FILL);
-		painter.moveTo(x, y);
-		painter.cubicTo(x, y - height1, x + width, y - height1, x + width, y);
-		painter.cubicTo(x + width, y - height2, x, y - height2, x, y);
-		painter.closePath();
 	}
 
 	private void paintGrace(TGLayout layout, UIPainter painter,float fromX,float fromY){
@@ -1036,6 +1176,22 @@ public class TGNoteImpl extends TGNote {
 		painter.closePath();
 	}
 
+	/** color chosen by user, if any */
+	private void setNoteColor(TGLayout layout, UIPainter painter, boolean playing, boolean background) {
+		UIColor color = (playing || getColor() == null ? null : layout.getSongColor(getColor()));
+		if (color != null) {
+			painter.setForeground(color);
+			if (background) {
+				painter.setBackground(color);
+			}
+		}
+	}
+
+	private void setScoreNoteStyle(TGLayout layout, UIPainter painter, boolean playing) {
+		layout.setScoreNoteStyle(painter, playing);
+		this.setNoteColor(layout, painter, playing, true);
+	}
+
 	public void fillBackground(TGLayout layout, UIPainter painter, UIInset margin, float fromX, float fromY) {
 		UIRectangle uiRectangle = new UIRectangle();
 		uiRectangle.getPosition().setX(fromX - margin.getLeft());
@@ -1043,7 +1199,11 @@ public class TGNoteImpl extends TGNote {
 		uiRectangle.getSize().setWidth(margin.getLeft() + margin.getRight());
 		uiRectangle.getSize().setHeight(margin.getTop() + margin.getBottom());
 
-		layout.fillBackground(painter, uiRectangle, getMeasureImpl().isPlaying(layout));
+		if (getBeatImpl().getBackgroundColor() != null) {
+			layout.fillBackground(painter, uiRectangle, getBeatImpl().getBackgroundColor());
+		} else {
+			layout.fillBackground(painter, uiRectangle, getMeasureImpl().isPlaying(layout));
+		}
 	}
 
 	public String getNoteLabel(TGNote note) {

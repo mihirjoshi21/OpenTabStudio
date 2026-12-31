@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.song.models.TGColor;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGMeasureHeader;
@@ -342,6 +343,23 @@ public abstract class TGLayout {
 	public void fillBackground(UIPainter painter, UIRectangle area, boolean isPlaying) {
 		UIColor background = isPlaying ? this.getResources().getBackgroundColorPlaying() : this.getResources().getBackgroundColor();
 		painter.setBackground(this.getLightColor(background));
+		painter.initPath(UIPainter.PATH_FILL);
+		painter.addRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight());
+		painter.closePath();
+	}
+
+	/** color of a note or of a beat. It has to be readable when it is printed in black and white */
+	public UIColor getSongColor(TGColor color) {
+		return ((this.style & DISPLAY_MODE_BLACK_WHITE) != 0 ? null : getResources().getSongColor(color));
+	}
+
+	public void fillBackground(UIPainter painter, UIRectangle area, TGColor color) {
+		UIColor background = getSongColor(color);
+		if (background == null) {
+			fillBackground(painter, area, false);
+			return;
+		}
+		painter.setBackground(background);
 		painter.initPath(UIPainter.PATH_FILL);
 		painter.addRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight());
 		painter.closePath();

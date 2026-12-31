@@ -182,11 +182,14 @@ public class TestGuitarPro7 {
 	@Test
 	public void allArticulations() {
 		for (TGArticulation articulation : TGArticulation.values()) {
+			if (articulation == TGArticulation.PALM_MUTE_MEDIUM || articulation == TGArticulation.PALM_MUTE_LIGHT) {
+				continue;	// does not exist in this format: saved as usual palm mute
+			}
 			createSong();
 			note(this.song, 1, 2).getEffect().setArticulation(articulation, true);
 			TGSong read = writeAndRead();
 			assertTrue(note(read, 1, 2).getEffect().hasArticulation(articulation), articulation.getCode());
-			assertFalse(note(read, 1, 2).getEffect().isSlide(), articulation.getCode());
+			assertEquals(articulation == TGArticulation.LEGATO_SLIDE, note(read, 1, 2).getEffect().isSlide(), articulation.getCode());
 			assertTrue(note(read, 1, 3).getEffect().getArticulations().isEmpty(), articulation.getCode());
 		}
 	}

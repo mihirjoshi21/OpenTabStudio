@@ -5,6 +5,7 @@ import app.tuxguitar.song.models.TGAutomationType;
 import app.tuxguitar.song.helpers.TGAutomationCurve;
 import java.util.TreeSet;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,7 @@ public class MidiSequenceParser {
 	private boolean countIn;
 	private long countInLength;
 	private TGAutomationCurve tempoCurve;
+	private final Map<TGNote, MidiMeasureHelper> legatoTargets = new IdentityHashMap<TGNote, MidiMeasureHelper>();	// not played again
 	private MidiAudioSync audioSync;
 	private final List<long[]> playedMeasures = new ArrayList<long[]>();
 	private TreeMap<Long, TGTempo> tempoMap;	// ordered map of ticks where tempo changes
@@ -171,6 +173,7 @@ public class MidiSequenceParser {
 	}
 
 	public void parse(MidiSequenceHandler sequence) {
+		this.legatoTargets.clear();
 		this.infoTrack = 0;
 		this.tempoCurve = TGAutomationCurve.forTempo(this.song);
 		this.metronomeTrack = (sequence.getTracks() - 1);
@@ -289,7 +292,7 @@ public class MidiSequenceParser {
 			MidiTickHelper th = checkTripletFeel(voice,bIndex);
 			for (int noteIdx = 0; noteIdx < voice.countNotes(); noteIdx++) {
 				TGNote note = voice.getNote(noteIdx);
-				if (!note.isTiedNote()) {
+				if (!note.isTiedNote() && this.legatoTargets.get(note) != sh.getMeasureHelper(mIndex)) {
 					int key = (this.transpose + track.getPlayedOffset() + note.getValue() + track.getStrings().get(note.getString() - 1).getValue());
 
 					long start = applyStrokeStart(note, (th.getStart() + startMove) , stroke);
@@ -306,11 +309,13 @@ public class MidiSequenceParser {
 					boolean percussionChannel = tgChannel.isPercussionChannel();
 					//---Fade In---
 					if((note.getEffect().isFadeIn()) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
-						addFadeIn(sh,track.getNumber(), start, duration, tgChannel.getVolume(), channel);
+						addFadeIn(sh,track.getNumber(), start, Math.max(1, duration * note.getEffect().getFadeLength() / TGNoteEffect.MAX_FADE_LENGTH), tgChannel.getVolume(), channel);
 					}
 					//---Fade Out, Volume Swell---
 					if(note.getEffect().hasArticulation(TGArticulation.FADE_OUT) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
-						addExpression(sh,track.getNumber(), start, duration, channel, 127, 0);
+						// it ends with the note
+						long fade = Math.max(1, duration * note.getEffect().getFadeLength() / TGNoteEffect.MAX_FADE_LENGTH);
+						addExpression(sh,track.getNumber(), start + duration - fade, fade, channel, 127, 0);
 					}
 					if(note.getEffect().hasArticulation(TGArticulation.VOLUME_SWELL) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
 						addExpression(sh,track.getNumber(), start, duration / 2, channel, 0, 127);
@@ -319,7 +324,8 @@ public class MidiSequenceParser {
 					//---Grace---
 					if(note.getEffect().isGrace()) {
 						bendMode = !percussionChannel;
-						int graceKey = track.getPlayedOffset() + note.getEffect().getGrace().getFret() + track.getStrings().get(note.getString() - 1).getValue();
+						int graceString = note.getEffect().getGrace().getString(note);
+						int graceKey = track.getPlayedOffset() + note.getEffect().getGrace().getFret() + track.getStrings().get(graceString - 1).getValue();
 						int graceLength = note.getEffect().getGrace().getDurationTime();
 						int graceVelocity = note.getEffect().getGrace().getDynamic();
 						long graceDuration = ((note.getEffect().getGrace().isDead())?applyStaticDuration(tempo, DEFAULT_DURATION_DEAD, graceLength):graceLength);
@@ -328,8 +334,8 @@ public class MidiSequenceParser {
 							start += graceLength;
 							duration -= graceLength;
 						}
-						addNote(sh,track.getNumber(), graceKey,start - graceLength,graceDuration,graceVelocity,channel,midiVoice, bendMode);
-						if (!percussionChannel && !note.getEffect().getGrace().isDead()) {
+						addNote(sh,track.getNumber(), graceKey,start - graceLength,graceDuration,graceVelocity,channel,graceString, bendMode);
+						if (!percussionChannel && !note.getEffect().getGrace().isDead() && graceString == note.getString()) {
 							int transition = note.getEffect().getGrace().getTransition();
 							if (transition == TGEffectGrace.TRANSITION_SLIDE || transition == TGEffectGrace.TRANSITION_BEND) {
 								addGraceTransition(sh, track.getNumber(), start - graceLength, start, transition, key - graceKey, channel, midiVoice, bendMode);
@@ -399,6 +405,13 @@ public class MidiSequenceParser {
 					//---Slide---
 					else if( note.getEffect().isSlide() && !percussionChannel){
 						bendMode = true;
+						long legatoDuration = addLegatoSlides(sh, note, track, tempo, mIndex, bIndex, startMove, start, channel, midiVoice);
+						if (legatoDuration > 0) {
+							duration = legatoDuration;
+							if (this.rangeEnd >= 0 && beat.getMeasure().getNumber() + (int) (legatoDuration / Math.max(1, beat.getMeasure().getLength())) >= this.eHeader) {
+								duration = Math.max(1, Math.min(duration, this.rangeEnd + startMove - start));
+							}
+						} else
 						addSlide(sh, note, track, mIndex, bIndex, startMove, channel,midiVoice,bendMode);
 					}
 					//---Vibrato---
@@ -839,7 +852,15 @@ public class MidiSequenceParser {
 		}
 		//palm mute
 		if(note.getEffect().isPalmMute()){
-			return applyStaticDuration(tempo, DEFAULT_DURATION_PM, duration);
+			long muted = duration;
+			if (note.getEffect().hasArticulation(TGArticulation.PALM_MUTE_LIGHT)) {
+				muted = applyStaticDuration(tempo, DEFAULT_DURATION_PM * 4, duration * 3 / 4);
+			} else if (note.getEffect().hasArticulation(TGArticulation.PALM_MUTE_MEDIUM)) {
+				muted = applyStaticDuration(tempo, DEFAULT_DURATION_PM * 2, duration / 2);
+			} else {
+				muted = applyStaticDuration(tempo, DEFAULT_DURATION_PM, duration);
+			}
+			return (note.getEffect().isStaccato() ? Math.min(muted, duration / 2) : muted);
 		}
 		//staccato
 		if(note.getEffect().isStaccato()){
@@ -859,7 +880,7 @@ public class MidiSequenceParser {
 		//Check for Hammer effect
 		if(!tgChannel.isPercussionChannel()){
 			MidiNoteHelper previousNote = getPreviousNote(sh, note,tgTrack,mIndex,bIndex,false);
-			if(previousNote != null && previousNote.getNote().getEffect().isHammer()){
+			if(previousNote != null && (previousNote.getNote().getEffect().isHammer() || previousNote.getNote().getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE))){
 				velocity = Math.max(TGVelocities.MIN_VELOCITY,(velocity - 25));
 			}
 		}
@@ -1128,6 +1149,58 @@ public class MidiSequenceParser {
 			}
 		}
 		return next;
+	}
+
+	/**
+	 * Legato slides: pitch goes to the next note, which is not played again. There may be several ones in a row.
+	 * @return duration of the whole sound, 0 if this is another kind of slide
+	 */
+	private long addLegatoSlides(MidiSequenceHelper sh, TGNote first, TGTrack track, TGTempo tempo, int mIndex, int bIndex, long startMove, long start, int channel, int midiVoice) {
+		TGNote note = first;
+		long tick = note.getVoice().getBeat().getStart() + startMove;
+		long duration = 0;
+		int m = mIndex;
+		int b = bIndex;
+		while (note.getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE)) {
+			MidiNoteHelper next = this.getNextNote(sh, note, track, m, b, true);
+			if (next == null || !isLegatoTarget(first, next.getNote())) {
+				break;
+			}
+			long nextTick = next.getNote().getVoice().getBeat().getStart() + next.getMeasure().getMove();
+			// pitch is steady, and moves at the end
+			long from = (tick + nextTick) / 2;
+			int value1 = note.getValue() - first.getValue();
+			int value2 = next.getNote().getValue() - first.getValue();
+			int points = Math.max(1, Math.abs(value2 - value1) * 2);
+			for (int i = 1; i <= points; i++) {
+				float semitones = value1 + (value2 - value1) * i / (float) points;
+				addBend(sh, track.getNumber(), from + (nextTick - from) * i / points, DEFAULT_BEND + Math.round(semitones * DEFAULT_BEND_SEMI_TONE * 2), channel, midiVoice, true);
+			}
+			this.legatoTargets.put(next.getNote(), next.getMeasure());
+			while (sh.getMeasureHelper(m) != next.getMeasure()) {
+				m++;
+			}
+			note = next.getNote();
+			b = note.getVoice().getBeat().getMeasure().getBeats().indexOf(note.getVoice().getBeat());
+			tick = nextTick;
+			duration = tick + getRealNoteDuration(sh, track, note, tempo, note.getVoice().getDuration().getTime(), m, b) - start;
+		}
+		if (duration > 0) {
+			addBend(sh, track.getNumber(), start + duration, DEFAULT_BEND, channel, midiVoice, true);
+		}
+		return duration;
+	}
+
+	/** other notes have to be played again, even at the end of a legato slide */
+	private boolean isLegatoTarget(TGNote first, TGNote target) {
+		TGNoteEffect effect = target.getEffect();
+		return (Math.abs(target.getValue() - first.getValue()) <= MAX_BEND_SEMITONES && !target.isTiedNote() && !effect.isBend() && !effect.isTremoloBar()
+				&& !effect.isTrill() && !effect.isGrace() && !effect.isTremoloPicking() && !effect.isHarmonic() && !effect.isDeadNote()
+				&& !effect.isVibrato() && !effect.hasArticulation(TGArticulation.WIDE_VIBRATO)
+				&& (!effect.isSlide() || effect.hasArticulation(TGArticulation.LEGATO_SLIDE))
+				&& !effect.hasArticulation(TGArticulation.SLIDE_IN_ABOVE) && !effect.hasArticulation(TGArticulation.SLIDE_IN_BELOW)
+				&& !effect.hasArticulation(TGArticulation.SLIDE_OUT_DOWN) && !effect.hasArticulation(TGArticulation.SLIDE_OUT_UP)
+				&& target.getVoice().getBeat().getOttava() == first.getVoice().getBeat().getOttava());
 	}
 
 	private MidiNoteHelper getNextNote(MidiSequenceHelper sh, TGNote note,TGTrack track, int mIndex, int bIndex, boolean breakAtRest){

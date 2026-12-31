@@ -1,5 +1,7 @@
 package app.tuxguitar.editor.action.notation;
 
+import java.util.List;
+
 import app.tuxguitar.action.TGActionContext;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionBase;
@@ -33,8 +35,9 @@ public class TGToggleArticulationAction extends TGActionBase {
 		if (track.isPercussion() && !this.articulation.isPercussionAllowed()) {
 			return;
 		}
+		List<TGNote> notes = (TGChordNotes.isChordArticulation(this.articulation) ? TGChordNotes.get(noteRange) : noteRange.getNotes());
 		boolean value = !noteRange.getNotes().stream().allMatch(n -> n.getEffect().hasArticulation(this.articulation));
-		for (TGNote note : noteRange.getNotes()) {
+		for (TGNote note : notes) {
 			note.getEffect().setArticulation(this.articulation, value);
 		}
 	}

@@ -2,8 +2,11 @@ package app.tuxguitar.graphics.control;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import app.tuxguitar.song.models.TGColor;
 import app.tuxguitar.ui.resource.UIColor;
 import app.tuxguitar.ui.resource.UIColorModel;
 import app.tuxguitar.ui.resource.UIFont;
@@ -16,6 +19,7 @@ public class TGResources {
 
 	private List<UIResource> resources;
 	private TGLayout layout;
+	private final Map<Integer, UIColor> songColors = new HashMap<Integer, UIColor>();
 
 	private UIFont defaultFont;
 	private UIFont noteFont;
@@ -188,6 +192,17 @@ public class TGResources {
 		this.colorBlack = getColor(new UIColorModel(0x00,0x00,0x00));
 	}
 
+	/** colors of notes and beats are created when they are needed */
+	public UIColor getSongColor(TGColor color) {
+		int key = (color.getR() << 16) | (color.getG() << 8) | color.getB();
+		UIColor uiColor = this.songColors.get(key);
+		if (uiColor == null) {
+			uiColor = getColor(new UIColorModel(color.getR(), color.getG(), color.getB()));
+			this.songColors.put(key, uiColor);
+		}
+		return uiColor;
+	}
+
 	private UIFont getFont(UIFontModel model, float scale){
 		UIResourceFactory factory = getLayout().getComponent().getResourceFactory();
 		UIFontModel fm = new UIFontModel();
@@ -228,5 +243,6 @@ public class TGResources {
 			resource.dispose();
 		}
 		this.resources.clear();
+		this.songColors.clear();
 	}
 }

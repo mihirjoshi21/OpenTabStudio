@@ -25,6 +25,9 @@ import app.tuxguitar.song.models.effects.TGEffectTrill;
  * Window - Preferences - Java - Code Style - Code Templates
  */
 public abstract class TGNoteEffect {
+
+	public static final int MAX_FADE_LENGTH = 100;
+
 	private TGEffectBend bend;
 	private TGEffectTremoloBar tremoloBar;
 	private TGEffectHarmonic harmonic;
@@ -44,6 +47,7 @@ public abstract class TGNoteEffect {
 	private boolean slapping;
 	private boolean popping;
 	private boolean fadeIn;
+	private int fadeLength = MAX_FADE_LENGTH;
 	private boolean letRing;
 	private final EnumSet<TGArticulation> articulations = EnumSet.noneOf(TGArticulation.class);
 
@@ -80,7 +84,7 @@ public abstract class TGNoteEffect {
 		if(this.isDeadNote()){
 			this.bend = null;
 			this.trill = null;
-			this.slide = false;
+			this.setSlide(false);
 			this.hammer = false;
 			this.tremoloBar = null;
 			this.tremoloPicking = null;
@@ -110,7 +114,7 @@ public abstract class TGNoteEffect {
 		if(this.isBend()){
 			this.trill = null;
 			this.deadNote = false;
-			this.slide = false;
+			this.setSlide(false);
 			this.hammer = false;
 			this.tremoloBar = null;
 			this.tremoloPicking = null;
@@ -132,7 +136,7 @@ public abstract class TGNoteEffect {
 			this.bend = null;
 			this.trill = null;
 			this.deadNote = false;
-			this.slide = false;
+			this.setSlide(false);
 			this.hammer = false;
 			this.tremoloPicking = null;
 		}
@@ -154,7 +158,7 @@ public abstract class TGNoteEffect {
 			this.bend = null;
 			this.tremoloBar = null;
 			this.tremoloPicking = null;
-			this.slide = false;
+			this.setSlide(false);
 			this.hammer = false;
 			this.deadNote = false;
 			this.vibrato = false;
@@ -176,7 +180,7 @@ public abstract class TGNoteEffect {
 			this.trill = null;
 			this.bend = null;
 			this.tremoloBar = null;
-			this.slide = false;
+			this.setSlide(false);
 			this.hammer = false;
 			this.deadNote = false;
 			this.vibrato = false;
@@ -198,7 +202,7 @@ public abstract class TGNoteEffect {
 			this.trill = null;
 			this.bend = null;
 			this.deadNote = false;
-			this.slide = false;
+			this.setSlide(false);
 			this.tremoloBar = null;
 			this.tremoloPicking = null;
 		}
@@ -218,6 +222,9 @@ public abstract class TGNoteEffect {
 			this.hammer = false;
 			this.tremoloBar = null;
 			this.tremoloPicking = null;
+		}
+		if (!slide) {
+			this.articulations.remove(TGArticulation.LEGATO_SLIDE);
 		}
 	}
 
@@ -292,8 +299,10 @@ public abstract class TGNoteEffect {
 		this.palmMute = palmMute;
 		//si es true, quito los efectos incompatibles
 		if(this.isPalmMute()){
-			this.staccato = false;
 			this.letRing = false;
+		} else {
+			this.articulations.remove(TGArticulation.PALM_MUTE_MEDIUM);
+			this.articulations.remove(TGArticulation.PALM_MUTE_LIGHT);
 		}
 	}
 
@@ -305,7 +314,6 @@ public abstract class TGNoteEffect {
 		this.staccato = staccato;
 		//si es true, quito los efectos incompatibles
 		if(this.isStaccato()){
-			this.palmMute = false;
 			this.letRing = false;
 		}
 	}
@@ -319,7 +327,7 @@ public abstract class TGNoteEffect {
 		//si es true, quito los efectos incompatibles
 		if(this.isLetRing()){
 			this.staccato = false;
-			this.palmMute = false;
+			this.setPalmMute(false);
 		}
 	}
 
@@ -370,6 +378,19 @@ public abstract class TGNoteEffect {
 		this.fadeIn = fadeIn;
 	}
 
+	/** @return length of fade in or fade out, in percents of the note duration */
+	public int getFadeLength() {
+		return this.fadeLength;
+	}
+
+	public void setFadeLength(int fadeLength) {
+		this.fadeLength = Math.max(1, Math.min(MAX_FADE_LENGTH, fadeLength));
+	}
+
+	public boolean isFade() {
+		return (this.fadeIn || this.hasArticulation(TGArticulation.FADE_OUT));
+	}
+
 	public boolean hasArticulation(TGArticulation articulation) {
 		return this.articulations.contains(articulation);
 	}
@@ -382,6 +403,11 @@ public abstract class TGNoteEffect {
 		if (value) {
 			this.articulations.removeIf(other -> other.excludes(articulation));
 			this.articulations.add(articulation);
+			if (articulation == TGArticulation.LEGATO_SLIDE) {
+				this.setSlide(true);
+			} else if (articulation == TGArticulation.PALM_MUTE_MEDIUM || articulation == TGArticulation.PALM_MUTE_LIGHT) {
+				this.setPalmMute(true);
+			}
 		} else {
 			this.articulations.remove(articulation);
 		}
@@ -427,6 +453,7 @@ public abstract class TGNoteEffect {
 		effect.setSlapping(isSlapping());
 		effect.setPopping(isPopping());
 		effect.setFadeIn(isFadeIn());
+		effect.setFadeLength(getFadeLength());
 		effect.articulations.addAll(this.articulations);
 		effect.setBend(isBend()?this.bend.clone(factory):null);
 		effect.setTremoloBar(isTremoloBar()?this.tremoloBar.clone(factory):null);

@@ -23,6 +23,8 @@ import app.tuxguitar.ui.event.UISelectionListener;
 import app.tuxguitar.ui.layout.UITableLayout;
 import app.tuxguitar.ui.widget.UIButton;
 import app.tuxguitar.ui.widget.UICheckBox;
+import app.tuxguitar.ui.widget.UIDropDownSelect;
+import app.tuxguitar.ui.widget.UISelectItem;
 import app.tuxguitar.ui.widget.UILabel;
 import app.tuxguitar.ui.widget.UILegendPanel;
 import app.tuxguitar.ui.widget.UIPanel;
@@ -35,6 +37,7 @@ import app.tuxguitar.util.TGNoteRange;
 public class TGGraceDialog {
 
 	private UISpinner fretSpinner;
+	private UIDropDownSelect<Integer> stringSelect;
 	private UICheckBox deadButton;
 	private UIRadioButton beforeBeatButton;
 	private UIRadioButton onBeatButton;
@@ -131,7 +134,20 @@ public class TGGraceDialog {
 			this.deadButton = uiFactory.createCheckBox(noteGroup);
 			this.deadButton.setText(TuxGuitar.getProperty("note.deadnote"));
 			this.deadButton.setSelected(dead);
-			noteLayout.set(this.deadButton, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, false, false, 1, 2);
+			noteLayout.set(this.deadButton, 3, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, false, false, 1, 2);
+
+			UILabel stringLabel = uiFactory.createLabel(noteGroup);
+			stringLabel.setText(TuxGuitar.getProperty("effects.grace.string") + ": ");
+			noteLayout.set(stringLabel, 2, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, false, false);
+
+			this.stringSelect = uiFactory.createDropDownSelect(noteGroup);
+			this.stringSelect.addItem(new UISelectItem<Integer>(TuxGuitar.getProperty("effects.grace.same-string"), 0));
+			for (int i = 1; i <= track.stringCount(); i++) {
+				this.stringSelect.addItem(new UISelectItem<Integer>(Integer.toString(i), i));
+			}
+			this.stringSelect.setSelectedValue(grace.getString() <= track.stringCount() ? grace.getString() : 0);
+			this.stringSelect.setEnabled(!track.isPercussion());
+			noteLayout.set(this.stringSelect, 2, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
 
 			//---------------------------------------------------
 			//------------------POSITION-------------------------
@@ -302,6 +318,7 @@ public class TGGraceDialog {
 
 		effect.setFret(this.fretSpinner.getValue());
 		effect.setDead(this.deadButton.isSelected());
+		effect.setString(this.stringSelect.getSelectedValue() == null ? 0 : this.stringSelect.getSelectedValue());
 		effect.setOnBeat(this.onBeatButton.isSelected());
 
 		//duration

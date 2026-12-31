@@ -25,6 +25,7 @@ import app.tuxguitar.graphics.control.painters.TGNumberPainter;
 import app.tuxguitar.graphics.control.painters.TGTempoPainter;
 import app.tuxguitar.graphics.control.painters.TGTripletFeelPainter;
 import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGVelocities;
 import app.tuxguitar.song.models.TGSpan;
@@ -581,7 +582,10 @@ public class TGMeasureImpl extends TGMeasure{
 				this.spans.put(span, runs);
 			}
 		}
-		this.palmMutes = TGBeatRun.find(layout, this, b -> hasNote(b, n -> n.getEffect().isPalmMute()), b -> false);
+		this.palmMutes = new ArrayList<TGBeatRun>();
+		for (String label : new String[] {"P.M.", "P.m.", "p.m."}) {
+			this.palmMutes.addAll(TGBeatRun.find(layout, this, b -> label.equals(getPalmMuteLabel(b)), b -> false));
+		}
 		this.letRings = TGBeatRun.find(layout, this, b -> hasNote(b, n -> n.getEffect().isLetRing()), b -> false);
 	}
 
@@ -816,6 +820,7 @@ public class TGMeasureImpl extends TGMeasure{
 				}
 				// change color of lines if measure validity is KO
 				boolean measureIsValid = (layout.getSongManager().getMeasureManager().isMeasureDurationValid(this));
+				paintBeatBackgrounds(layout, bufferPainter, x, y);
 				layout.paintLines(getTrackImpl(), getTs(), bufferPainter, x, y, getWidth(layout) + getSpacing(), measureIsValid);
 				paintTimeSignature(layout, bufferPainter, x, y);
 				paintClef(layout, bufferPainter, x, y);
@@ -1483,6 +1488,32 @@ public class TGMeasureImpl extends TGMeasure{
 		return (next < countBeats() ? getBeatX(layout, (TGBeatImpl) getBeat(next)) : right) - 4f * layout.getScale();
 	}
 
+	/** beats highlighted by user */
+	private void paintBeatBackgrounds(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		float left = 6f * layout.getScale();
+		float right = getWidth(layout) + getSpacing();
+		for (int i = 0; i < countBeats(); i++) {
+			TGBeatImpl beat = (TGBeatImpl) getBeat(i);
+			if (beat.getBackgroundColor() != null) {
+				float x1 = getBeatX(layout, beat) - left;
+				float x2 = (i + 1 < countBeats() ? getBeatX(layout, (TGBeatImpl) getBeat(i + 1)) - left : right);
+				layout.fillBackground(painter, new UIRectangle(fromX + x1, fromY, x2 - x1, getTs().getSize()), beat.getBackgroundColor());
+			}
+		}
+	}
+
+	/** gradations of palm mute, the first one is the strongest. @return null if there is none in this beat */
+	private static String getPalmMuteLabel(TGBeat beat) {
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote note : beat.getVoice(v).getNotes()) {
+				if (note.getEffect().isPalmMute()) {
+					return (note.getEffect().hasArticulation(TGArticulation.PALM_MUTE_LIGHT) ? "p.m." : note.getEffect().hasArticulation(TGArticulation.PALM_MUTE_MEDIUM) ? "P.m." : "P.M.");
+				}
+			}
+		}
+		return null;
+	}
+
 	private void paintSpans(TGLayout layout, UIPainter painter, float fromX, float fromY) {
 		float scale = layout.getScale();
 		for (Map.Entry<TGSpan, List<TGBeatRun>> entry : this.spans.entrySet()) {
@@ -1503,7 +1534,7 @@ public class TGMeasureImpl extends TGMeasure{
 			}
 		}
 		for (TGBeatRun run : this.palmMutes) {
-			paintDashedSpan(layout, painter, "P.M.", run, fromX + (run.isStarted() ? getBeatX(layout, run.getFirst()) : 0f), fromX + getRunEndX(layout, run),
+			paintDashedSpan(layout, painter, getPalmMuteLabel(run.getFirst()), run, fromX + (run.isStarted() ? getBeatX(layout, run.getFirst()) : 0f), fromX + getRunEndX(layout, run),
 					fromY + getTs().getPosition(TGTrackSpacing.POSITION_PALM_MUTE), 5f);
 		}
 		for (TGBeatRun run : this.letRings) {

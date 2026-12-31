@@ -37,6 +37,7 @@ import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGColor;
 import app.tuxguitar.song.models.TGAudioTrack;
 import app.tuxguitar.song.models.TGSyncPoint;
 import app.tuxguitar.song.models.TGDivisionType;
@@ -286,6 +287,13 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 	}
 
+	private void writeColor(Node parent, String tag, TGColor color) {
+		Node node = this.addNode(parent, tag);
+		this.addAttributeInt(node, TAG_COLOR_R, color.getR());
+		this.addAttributeInt(node, TAG_COLOR_G, color.getG());
+		this.addAttributeInt(node, TAG_COLOR_B, color.getB());
+	}
+
 	private void writeBeat(TGBeat beat, Node nodeBeat) {
 		Node nodePreciseStart = this.addNodeLong(nodeBeat, TAG_PRECISE_START, beat.getPreciseStart() / TGDuration.NESTED_FACTOR);
 		int remainder = (int) (beat.getPreciseStart() % TGDuration.NESTED_FACTOR);
@@ -320,6 +328,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 		for (TGBeatMark mark : beat.getMarks()) {
 			this.addNode(nodeBeat, TAG_BEAT_MARK, mark.getCode());
+		}
+		if (beat.getBackgroundColor() != null) {
+			this.writeColor(nodeBeat, TAG_BACKGROUND_COLOR, beat.getBackgroundColor());
 		}
 		for (TGSpan span : beat.getSpans()) {
 			Node nodeSpan = this.addNode(nodeBeat, TAG_SPAN, span.getCode());
@@ -384,6 +395,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (effect.isSlapping()) { this.addNode(nodeNote, TAG_SLAPPING); }
 		if (effect.isPopping()) { this.addNode(nodeNote, TAG_POPPING); }
 		if (effect.isFadeIn()) { this.addNode(nodeNote, TAG_FADEIN); }
+		if (effect.getFadeLength() != TGNoteEffect.MAX_FADE_LENGTH) { this.addNodeInt(nodeNote, TAG_FADE_LENGTH, effect.getFadeLength()); }
 		if (effect.isLetRing()) { this.addNode(nodeNote, TAG_LETRING); }
 		if (effect.isBend()) {
 			Node nodeBend = this.addNode(nodeNote, TAG_BEND);
@@ -415,6 +427,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 			this.addAttribute(nodeGrace, TAG_TRANSITION, this.mapWriteTransition.get(grace.getTransition()));
 			this.addAttributeBool(nodeGrace, TAG_ONBEAT, grace.isOnBeat());
 			this.addAttributeBool(nodeGrace, TAG_DEAD, grace.isDead());
+			if (grace.getString() > 0) {
+				this.addAttributeInt(nodeGrace, TAG_STRING, grace.getString());
+			}
 		}
 		if (effect.isTrill()) {
 			Node nodeTrill = this.addNode(nodeNote, TAG_TRILL);
@@ -432,6 +447,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 			if (note.getFinger(leftHand) != null) {
 				this.addNode(nodeNote, TAG_FINGERING, note.getFinger(leftHand).getCode());
 			}
+		}
+		if (note.getColor() != null) {
+			this.writeColor(nodeNote, TAG_COLOR, note.getColor());
 		}
 		if (note.isCautionaryAccidental()) {
 			this.addNode(nodeNote, TAG_CAUTIONARY_ACCIDENTAL);

@@ -72,6 +72,7 @@ public class GPXSymbols {
 	/** 0 if this is not a kind of slide */
 	public static int getSlideFlag(TGArticulation articulation) {
 		switch (articulation) {
+			case LEGATO_SLIDE: return SLIDE_LEGATO;
 			case SLIDE_OUT_DOWN: return 4;
 			case SLIDE_OUT_UP: return 8;
 			case SLIDE_IN_BELOW: return 16;

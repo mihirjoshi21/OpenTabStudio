@@ -147,6 +147,8 @@ public class TGStream {
 	protected static final String TAG_SLAPPING = "slapping";
 	protected static final String TAG_POPPING = "popping";
 	protected static final String TAG_FADEIN = "fadeIn";
+	protected static final String TAG_FADE_LENGTH = "fadeLength";
+	protected static final String TAG_BACKGROUND_COLOR = "backgroundColor";
 	protected static final String TAG_LETRING = "letRing";
 	protected static final String TAG_BEND = "bend";
 	protected static final String TAG_TREMOLOBAR = "tremoloBar";

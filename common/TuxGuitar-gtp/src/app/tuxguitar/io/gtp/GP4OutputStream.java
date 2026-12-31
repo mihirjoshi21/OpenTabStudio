@@ -354,7 +354,7 @@ public class GP4OutputStream extends GTPOutputStream{
 		if (note.getEffect().isVibrato()  ||
 			note.getEffect().isBend()     ||
 			note.getEffect().isGrace()    ||
-			note.getEffect().isSlide()    ||
+			GTPNoteUtils.hasSlide(note.getEffect()) ||
 			note.getEffect().isHammer()   ||
 			note.getEffect().isLetRing()  ||
 			note.getEffect().isPalmMute() ||
@@ -366,6 +366,9 @@ public class GP4OutputStream extends GTPOutputStream{
 			note.getEffect().isTrill()    ||
 			note.getEffect().isTremoloPicking()) {
 			flags |= 0x08;
+		}
+		if (GTPNoteUtils.hasFingering(note)) {
+			flags |= 0x80;
 		}
 		writeUnsignedByte(flags);
 
@@ -383,6 +386,10 @@ public class GP4OutputStream extends GTPOutputStream{
 		}
 		if ((flags & 0x20) != 0) {
 			writeByte((byte) note.getValue());
+		}
+		if ((flags & 0x80) != 0) {
+			writeByte(GTPNoteUtils.getFinger(note, true));
+			writeByte(GTPNoteUtils.getFinger(note, false));
 		}
 		if ((flags & 0x08) != 0) {
 			writeNoteEffects(note.getEffect());
@@ -501,7 +508,7 @@ public class GP4OutputStream extends GTPOutputStream{
 		if(effect.isTremoloPicking()){
 			flags2 |= 0x04;
 		}
-		if (effect.isSlide()) {
+		if (GTPNoteUtils.hasSlide(effect)) {
 			flags2 |= 0x08;
 		}
 		if (effect.isVibrato()) {
@@ -526,7 +533,7 @@ public class GP4OutputStream extends GTPOutputStream{
 			writeTremoloPicking(effect.getTremoloPicking());
 		}
 		if ((flags2 & 0x08) != 0) {
-			writeByte((byte)1);
+			writeByte(GTPNoteUtils.getGP4Slide(effect));
 		}
 		if ((flags2 & 0x10) != 0) {
 			if(effect.getHarmonic().getType() == TGEffectHarmonic.TYPE_NATURAL){

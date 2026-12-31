@@ -5,6 +5,8 @@ import app.tuxguitar.editor.action.composition.TGSetAutomationAction;
 import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
 import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
 import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
+import app.tuxguitar.editor.action.notation.TGSetFadeLengthAction;
+import app.tuxguitar.editor.action.notation.TGSetNoteColorAction;
 import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
 import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
 import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
@@ -483,6 +485,10 @@ public class TGActionInstaller {
 			installAction(new TGToggleDirectionAction(context, value));
 		}
 		installAction(new TGToggleCautionaryAccidentalAction(context));
+		installAction(new TGSetNoteColorAction(context));
+		for (int length : TGSetFadeLengthAction.LENGTHS) {
+			installAction(new TGSetFadeLengthAction(context, length));
+		}
 
 		//effect actions
 		installAction(new TGChangeAccentuatedNoteAction(context));

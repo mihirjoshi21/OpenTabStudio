@@ -444,7 +444,8 @@ public class GP5InputStream extends GTPInputStream {
 			note.setValue( value >= 0 && value < 100 ? value : 0 );
 		}
 		if ((flags & 0x80) != 0) {
-			skip(2);
+			GTPNoteUtils.setFinger(note, true, readByte());
+			GTPNoteUtils.setFinger(note, false, readByte());
 		}
 		if ((flags & 0x01) != 0) {
 			skip(8);
@@ -595,8 +596,7 @@ public class GP5InputStream extends GTPInputStream {
 			readTremoloPicking(noteEffect);
 		}
 		if ((flags2 & 0x08) != 0) {
-			noteEffect.setSlide(true);
-			readByte();
+			GTPNoteUtils.setGP5Slide(noteEffect, readUnsignedByte());
 		}
 		if ((flags2 & 0x10) != 0) {
 			readArtificialHarmonic(noteEffect, noteFret);

@@ -1,5 +1,6 @@
 package app.tuxguitar.editor.action.effect;
 
+import app.tuxguitar.editor.action.notation.TGChordNotes;
 import app.tuxguitar.action.TGActionContext;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionBase;
@@ -23,7 +24,7 @@ public class TGChangeAccentuatedNoteAction extends TGActionBase {
 			if (noteRange.getNotes().stream().allMatch(n -> n.getEffect().isAccentuatedNote())) {
 				newValue = false;
 			}
-			for (TGNote note : noteRange.getNotes()) {
+			for (TGNote note : TGChordNotes.get(noteRange)) {
 				getSongManager(context).getMeasureManager().setAccentuatedNote(note, newValue);
 			}
 		}
