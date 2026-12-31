@@ -1,5 +1,7 @@
 package app.tuxguitar.app.action.installer;
 
+import app.tuxguitar.app.action.impl.composition.TGOpenAutomationDialogAction;
+import app.tuxguitar.editor.action.composition.TGSetAutomationAction;
 import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
 import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
 import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
@@ -575,6 +577,8 @@ public class TGActionInstaller {
 		installAction(new TGToggleViewAction(context));
 		installAction(new TGOpenSongInfoDialogAction(context));
 		installAction(new TGOpenTempoDialogAction(context));
+		installAction(new TGOpenAutomationDialogAction(context));
+		installAction(new TGSetAutomationAction(context));
 		installAction(new TGOpenClefDialogAction(context));
 		installAction(new TGOpenKeySignatureDialogAction(context));
 		installAction(new TGOpenTimeSignatureDialogAction(context));

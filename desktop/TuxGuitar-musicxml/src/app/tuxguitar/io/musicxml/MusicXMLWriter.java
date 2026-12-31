@@ -455,7 +455,7 @@ public class MusicXMLWriter{
 		Node direction = this.addAttribute(this.addNode(parent, "direction"), "placement", "above");
 
 		boolean tempoChanges = (previous == null ||
-				measure.getTempo().getRawValue() != previous.getTempo().getRawValue() ||
+				measure.getTempo().getPreciseRawValue() != previous.getTempo().getPreciseRawValue() ||
 				measure.getTempo().getBase() != previous.getTempo().getBase());
 
 		// TODO: Add coda, and segno support once added elsewhere.
@@ -469,7 +469,7 @@ public class MusicXMLWriter{
 			if (tempo.isDotted()) {
 				this.addNode(metronome, "beat-unit-dot");
 			}
-			this.addNode(metronome, "per-minute", String.valueOf(measure.getTempo().getRawValue()));
+			this.addNode(metronome, "per-minute", measure.getTempo().getRawValueLabel());
 			needsDirectionNode = true;
 		}
 

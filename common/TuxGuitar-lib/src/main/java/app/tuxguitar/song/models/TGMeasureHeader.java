@@ -43,6 +43,7 @@ public abstract class TGMeasureHeader {
 	private int tripletFeel;
 	private TGSong song;
 	private boolean lineBreak;
+	private final TGAutomationList automations = new TGAutomationList();	// tempo
 	private final EnumSet<TGDirection> directions = EnumSet.noneOf(TGDirection.class);
 
 	public TGMeasureHeader(TGFactory factory){
@@ -172,10 +173,10 @@ public abstract class TGMeasureHeader {
 	}
 
 	public int getDurationInMs() {
-		return getTimeSignature().getNumerator()
-					* 60 * 1000 * 4 	// considering tempo in quarters per minute 
-					/ getTempo().getQuarterValue()
-					/ getTimeSignature().getDenominator().getValue();
+		return (int) (getTimeSignature().getNumerator()
+					* 60 * 1000 * 4 	// considering tempo in quarters per minute
+					/ getTempo().getPreciseQuarterValue()
+					/ getTimeSignature().getDenominator().getValue());
 	}
 
 	public TGSong getSong() {
@@ -216,7 +217,24 @@ public abstract class TGMeasureHeader {
 		}
 	}
 
+	/** changes of tempo inside this measure. At position 0, only tells if change is gradual: value is defined by getTempo() */
+	public TGAutomationList getAutomations() {
+		return this.automations;
+	}
+
+	/** last tempo defined in this measure, in quarters per minute */
+	public double getEndTempoValue() {
+		double value = this.getTempo().getPreciseQuarterValue();
+		for (TGAutomation item : this.automations.getItems()) {
+			if (item.getType() == TGAutomationType.TEMPO && item.getPosition() > 0 && item.getPosition() < this.getLength()) {
+				value = item.getValue();
+			}
+		}
+		return value;
+	}
+
 	public void copyFrom(TGFactory factory, TGMeasureHeader header){
+		this.automations.copyFrom(header.automations);
 		this.directions.clear();
 		this.directions.addAll(header.directions);
 		this.setNumber(header.getNumber());

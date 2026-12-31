@@ -81,9 +81,12 @@ public class TGTempoDialog {
 		tempoValueLayout.set(tempoLabel, 1, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, true);
 
 		final UISpinner tempo = uiFactory.createSpinner(tempoValuePanel);
-		tempo.setMinimum(TGChangeTempoRangeAction.MIN_TEMPO);
-		tempo.setMaximum(TGChangeTempoRangeAction.MAX_TEMPO);
-		tempo.setValue(currentTempo.getRawValue());
+		final int precision = (tempo.setDigits(2) ? 100 : 1);
+		tempo.setMinimum(0);
+		tempo.setMaximum(TGChangeTempoRangeAction.MAX_TEMPO * precision);
+		tempo.setMinimum(TGChangeTempoRangeAction.MIN_TEMPO * precision);
+		tempo.setIncrement(precision);
+		tempo.setValue((int) Math.round(currentTempo.getPreciseRawValue() * precision));
 		tempoValueLayout.set(tempo, 1, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, false, true, 1, 1, 150f, null, null);
 
 		groupLayout.set(tempoValuePanel, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
@@ -123,7 +126,7 @@ public class TGTempoDialog {
 		buttonOK.setDefaultButton();
 		buttonOK.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
-				Integer value = tempo.getValue();
+				Double value = (double) tempo.getValue() / precision;
 				Integer applyTo = parseApplyTo(applyToAllMeasures, applyToEnd, applyToNextOrSelection, isSelectionActive);
 
 				changeTempo(context.getContext(), song, header, TGTempoDialog.this.selectedBase , TGTempoDialog.this.selectedDotted, value, applyTo);
@@ -170,7 +173,7 @@ public class TGTempoDialog {
 	}
 
 
-	public void changeTempo(TGContext context, TGSong song, TGMeasureHeader header, Integer base, Boolean dotted, Integer value, Integer applyTo) {
+	public void changeTempo(TGContext context, TGSong song, TGMeasureHeader header, Integer base, Boolean dotted, Double value, Integer applyTo) {
 		TGActionProcessor tgActionProcessor = new TGActionProcessor(context, TGChangeTempoRangeAction.NAME);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG, song);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_HEADER, header);

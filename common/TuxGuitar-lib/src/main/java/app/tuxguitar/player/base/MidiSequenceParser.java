@@ -1,5 +1,9 @@
 package app.tuxguitar.player.base;
 
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGAutomationType;
+import app.tuxguitar.song.helpers.TGAutomationCurve;
+import java.util.TreeSet;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -39,6 +43,7 @@ public class MidiSequenceParser {
 	public static final int DEFAULT_PLAY_FLAGS = (ADD_METRONOME);
 	public static final int DEFAULT_EXPORT_FLAGS = (ADD_FIRST_TICK_MOVE | ADD_DEFAULT_CONTROLS | ADD_MIXER_MESSAGES);
 
+	private static final long AUTOMATION_STEP = TGDuration.QUARTER_TIME / 8;	// for gradual changes
 	private static final int DEFAULT_METRONOME_KEY = 37;
 	private static final int DEFAULT_DURATION_PM = 60;
 	private static final int DEFAULT_DURATION_DEAD = 30;
@@ -59,6 +64,7 @@ public class MidiSequenceParser {
 	private int transpose;
 	private int sHeader;
 	private int eHeader;
+	private TGAutomationCurve tempoCurve;
 	private TreeMap<Long, TGTempo> tempoMap;	// ordered map of ticks where tempo changes
 	private TreeMap<Long, Long> timestampMap;	// ordered map of timestamps (in ms) where tempo changes
 
@@ -117,6 +123,7 @@ public class MidiSequenceParser {
 
 	public void parse(MidiSequenceHandler sequence) {
 		this.infoTrack = 0;
+		this.tempoCurve = TGAutomationCurve.forTempo(this.song);
 		this.metronomeTrack = (sequence.getTracks() - 1);
 
 		MidiSequenceHelper helper = new MidiSequenceHelper(sequence);
@@ -171,7 +178,7 @@ public class MidiSequenceParser {
 				TGMeasure measure = track.getMeasure(mh.getIndex());
 				if(track.getNumber() == 1){
 					addTimeSignature(sh,measure, previous, mh.getMove());
-					addTempo(sh,measure, previous, mh.getMove());
+					addTempo(sh, measure, mh.getMove());
 					addMetronome(sh,measure.getHeader(), mh.getMove() );
 				}
 				if (shallPlay) {
@@ -182,6 +189,8 @@ public class MidiSequenceParser {
 			}
 			if (shallPlay && this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE) {
 				addSustainPedal(sh, track, tgChannel.getChannelId());
+				addAutomation(sh, track, tgChannel.getChannelId(), TGAutomationType.VOLUME, MidiControllers.VOLUME, tgChannel.getVolume());
+				addAutomation(sh, track, tgChannel.getChannelId(), TGAutomationType.PAN, MidiControllers.BALANCE, tgChannel.getBalance());
 			}
 		}
 	}
@@ -541,28 +550,78 @@ public class MidiSequenceParser {
 		}
 	}
 
-	private void addTempo(MidiSequenceHelper sh,TGMeasure currMeasure, TGMeasure prevMeasure,long startMove){
-		boolean addTempo = false;
-		if (prevMeasure == null) {
-			addTempo = true;
-		} else {
-			if (currMeasure.getTempo().getInUSQ() != prevMeasure.getTempo().getInUSQ()) {
-				addTempo = true;
+	private void addTempo(MidiSequenceHelper sh, TGMeasure measure, long startMove) {
+		long start = measure.getStart();
+		long end = start + measure.getLength();
+		List<long[]> fermatas = getFermatas(measure.getHeader());
+		TreeSet<Long> times = new TreeSet<Long>(this.tempoCurve.getTimes(start, end, AUTOMATION_STEP));
+		for (long[] fermata : fermatas) {
+			times.add(fermata[0]);
+			if (fermata[1] < end) {
+				times.add(fermata[1]);
 			}
 		}
-		if (addTempo) {
-			long tick = getTick(currMeasure.getStart() + startMove);
-			int usq = (int)(currMeasure.getTempo().getInUSQ() * 100.00 / this.tempoPercent );
-			sh.getSequence().addTempoInUSQ(tick, getInfoTrack(), usq);
-			if (this.timestampMap.isEmpty()) {
-				this.timestampMap.put(tick, 0l);
-			} else {
-				long t = this.timestampMap.lastEntry().getValue();
-				Map.Entry<Long,TGTempo> lastTempoEntry = this.tempoMap.lastEntry();
-				t += lastTempoEntry.getValue().getTicksInMillis(tick - lastTempoEntry.getKey());
-				this.timestampMap.put(tick,t);
+		for (long time : times) {
+			double value = this.tempoCurve.getValue(time);
+			TGTempo tempo = measure.getTempo();
+			for (long[] fermata : fermatas) {
+				if (time >= fermata[0] && time < fermata[1]) {
+					value = Math.min(value, this.tempoCurve.getValue(time) * 100 / fermata[2]);
+				}
 			}
-			this.tempoMap.put(tick, currMeasure.getTempo());
+			// keep unit defined by user when possible
+			if (Math.abs(value - tempo.getPreciseQuarterValue()) > 0.001) {
+				tempo = this.songManager.getFactory().newTempo();
+				tempo.setQuarterValue(value);
+			}
+			this.addTempo(sh, getTick(time + startMove), tempo);
+		}
+	}
+
+	private void addTempo(MidiSequenceHelper sh, long tick, TGTempo tempo) {
+		Map.Entry<Long, TGTempo> last = this.tempoMap.lastEntry();
+		if (last != null && last.getValue().getInUSQ() == tempo.getInUSQ()) {
+			return;
+		}
+		sh.getSequence().addTempoInUSQ(tick, getInfoTrack(), (int)(tempo.getInUSQ() * 100.00 / this.tempoPercent));
+		long timestamp = (last == null ? 0l : this.timestampMap.lastEntry().getValue() + last.getValue().getTicksInMillis(tick - last.getKey()));
+		this.timestampMap.put(tick, timestamp);
+		this.tempoMap.put(tick, tempo);
+	}
+
+	/** start, end, and duration (in percent) of beats which are held, on any track */
+	private List<long[]> getFermatas(TGMeasureHeader header) {
+		List<long[]> fermatas = new ArrayList<long[]>();
+		for (int i = 0; i < this.song.countTracks(); i++) {
+			TGMeasure measure = this.song.getTrack(i).getMeasure(header.getNumber() - 1);
+			for (int b = 0; measure != null && b < measure.countBeats(); b++) {
+				TGBeat beat = measure.getBeat(b);
+				int percent = (beat.hasMark(TGBeatMark.FERMATA_SHORT) ? 150 : beat.hasMark(TGBeatMark.FERMATA) ? 200 : beat.hasMark(TGBeatMark.FERMATA_LONG) ? 300 : 0);
+				if (percent > 0) {
+					long end = (b + 1 < measure.countBeats() ? measure.getBeat(b + 1).getStart() : header.getStart() + header.getLength());
+					fermatas.add(new long[] {beat.getStart(), end, percent});
+				}
+			}
+		}
+		return fermatas;
+	}
+
+	private void addAutomation(MidiSequenceHelper sh, TGTrack track, int channelId, TGAutomationType type, int controller, int defaultValue) {
+		TGAutomationCurve curve = TGAutomationCurve.forTrack(track, type);
+		if (curve.isEmpty()) {
+			return;
+		}
+		int last = -1;
+		for (MidiMeasureHelper mh : sh.getMeasureHelpers()) {
+			TGMeasure measure = track.getMeasure(mh.getIndex());
+			for (long time : curve.getTimes(measure.getStart(), measure.getStart() + measure.getLength(), AUTOMATION_STEP)) {
+				Double value = curve.getValue(time);
+				int controllerValue = fix(value == null ? defaultValue : (int) Math.round(value));
+				if (controllerValue != last) {
+					sh.getSequence().addControlChange(getTick(time + mh.getMove()), track.getNumber(), channelId, controller, controllerValue);
+					last = controllerValue;
+				}
+			}
 		}
 	}
 
@@ -641,7 +700,7 @@ public class MidiSequenceParser {
 	}
 
 	private long applyStaticDuration(TGTempo tempo, long duration, long maximum ){
-		long value = ( tempo.getQuarterValue() * duration / 60 );
+		long value = (long) ( tempo.getPreciseQuarterValue() * duration / 60 );
 		return (value < maximum ? value : maximum );
 	}
 

@@ -6,6 +6,9 @@
  */
 package app.tuxguitar.song.models;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 import app.tuxguitar.song.factory.TGFactory;
 
 /**
@@ -17,8 +20,8 @@ import app.tuxguitar.song.factory.TGFactory;
 public abstract class TGTempo {
 	private static final int SECOND_IN_MILLIS = 1000;
 
-	private int quarterValue;		// nb of quarters per minute
-	private int rawValue;	// nb of base duration per minute
+	private double quarterValue;		// nb of quarters per minute
+	private double rawValue;	// nb of base duration per minute
 	private int base;
 	private boolean dotted;
 
@@ -29,26 +32,45 @@ public abstract class TGTempo {
 		this.dotted = false;
 	}
 
+	/** integer part of value, see getPreciseQuarterValue */
 	public int getQuarterValue() {
+		return Math.max(1, (int) this.quarterValue);
+	}
+
+	public double getPreciseQuarterValue() {
 		return this.quarterValue;
 	}
 
-	public void setQuarterValue(int value) {
+	public void setQuarterValue(double value) {
 		this.setValueBase(value, TGDuration.QUARTER, false);
 	}
 
-	public void setValueBase(int rawValue, int base, boolean dotted) {
+	public void setValueBase(double rawValue, int base, boolean dotted) {
 		this.quarterValue = rawValue * TGDuration.QUARTER / base;
 		if (dotted) {
-			this.quarterValue = 3*this.quarterValue/2;
+			this.quarterValue = this.quarterValue * 3 / 2;
 		}
 		this.rawValue = rawValue;
 		this.base = base;
 		this.dotted = dotted;
 	}
 
+	/** rounded value, see getPreciseRawValue */
 	public int getRawValue() {
+		return Math.max(1, (int) Math.round(this.rawValue));
+	}
+
+	public double getPreciseRawValue() {
 		return this.rawValue;
+	}
+
+	/** value to display: decimals are only shown if there are some, e.g. "120" or "92.5" */
+	public String getRawValueLabel() {
+		return formatValue(this.rawValue);
+	}
+
+	public static String formatValue(double value) {
+		return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
 	}
 
 	public int getBase() {
@@ -60,16 +82,16 @@ public abstract class TGTempo {
 	}
 
 	public long getInMillis(){
-		double millis = (60.00 / getQuarterValue() * SECOND_IN_MILLIS);
+		double millis = (60.00 / this.quarterValue * SECOND_IN_MILLIS);
 		return (long)millis;
 	}
 
 	public long getTicksInMillis(long ticks) {
-		return 60l*1000l*ticks / TGDuration.QUARTER_TIME / getQuarterValue();
+		return (long) (60.00 * 1000.00 * ticks / TGDuration.QUARTER_TIME / this.quarterValue);
 	}
 
 	public long getInUSQ(){
-		double usq = ((60.00 / getQuarterValue() * SECOND_IN_MILLIS) * 1000.00);
+		double usq = ((60.00 / this.quarterValue * SECOND_IN_MILLIS) * 1000.00);
 		return (long)usq;
 	}
 
@@ -87,7 +109,7 @@ public abstract class TGTempo {
 	}
 
 	public void copyFrom(TGTempo tempo){
-		this.setValueBase(tempo.getRawValue(), tempo.getBase(), tempo.isDotted());
+		this.setValueBase(tempo.getPreciseRawValue(), tempo.getBase(), tempo.isDotted());
 	}
 
 	public boolean isEqual(TGTempo other) {

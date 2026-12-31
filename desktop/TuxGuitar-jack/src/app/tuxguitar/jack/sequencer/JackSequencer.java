@@ -61,7 +61,7 @@ public class JackSequencer implements MidiSequencer{
 		return this.jackTrackController;
 	}
 
-	public void setTempo(int tempo){
+	public void setTempo(double tempo){
 		this.jackTickController.setTempo(tempo);
 	}
 

@@ -1,5 +1,8 @@
 package app.tuxguitar.io.tg;
 
+import app.tuxguitar.song.models.TGAutomation;
+import app.tuxguitar.song.models.TGAutomationList;
+import app.tuxguitar.song.models.TGAutomationType;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -139,7 +142,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		Node nodeMeasureHeader = getChildNode(nodeSong, TAG_MEASURE_HEADER);
 		int timeSignatureNumerator = 4;
 		int timeSignatureDenominator = 4;
-		int tempoValue = 120;
+		double tempoValue = 120;
 		int tempoBase = TGDuration.QUARTER;
 		boolean tempoDotted = false;
 		int number = 1;
@@ -162,6 +165,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			node = getChildNode(nodeMeasureHeader, TAG_TEMPO);
 			if (node != null) {
 				tempoValue = readInt(node);
+				Node nodePrecise = node.getAttributes().getNamedItem(TAG_TEMPO_PRECISE);
+				if (nodePrecise != null) {
+					tempoValue = Double.parseDouble(nodePrecise.getTextContent());
+				}
 				Node nodeBase = node.getAttributes().getNamedItem(TAG_TEMPO_BASE);
 				if (nodeBase != null) {
 					tempoBase = this.readInt(nodeBase);
@@ -223,6 +230,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 					header.setDirection(value, true);
 				}
 			}
+			this.readAutomations(header.getAutomations(), nodeMeasureHeader);
 			// next measureHeader
 			song.addMeasureHeader(header);
 			headerStart += header.getLength();
@@ -315,6 +323,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			}
 			measure.setKeySignature(keySignature);
 			this.readBeats(measure, nodeMeasure, isFirstMeasure);
+			this.readAutomations(measure.getAutomations(), nodeMeasure);
 			isFirstMeasure = false;
 			track.addMeasure(measure);
 			index++;
@@ -323,6 +332,16 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		if ((index-1) != track.getSong().countMeasureHeaders()) {
 			System.out.printf("%d != %d\n", index, track.getSong().countMeasureHeaders());
 			throw new TGFileFormatException("unexpected number of measures");
+		}
+	}
+
+	private void readAutomations(TGAutomationList automations, Node parent) {
+		for (Node node = getChildNode(parent, TAG_AUTOMATION); node != null; node = getSiblingNode(node.getNextSibling(), TAG_AUTOMATION)) {
+			TGAutomationType type = TGAutomationType.fromCode(readAttribute(node, TAG_AUTOMATION_TYPE));
+			if (type != null) {	// unknown types are ignored: file may come from a newer version
+				boolean gradual = (node.getAttributes().getNamedItem(TAG_AUTOMATION_GRADUAL) != null);
+				automations.add(new TGAutomation(type, Long.parseLong(readAttribute(node, TAG_AUTOMATION_POSITION)), Double.parseDouble(node.getTextContent()), gradual));
+			}
 		}
 	}
 

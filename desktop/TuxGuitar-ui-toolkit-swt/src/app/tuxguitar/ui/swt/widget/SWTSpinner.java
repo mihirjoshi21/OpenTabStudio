@@ -41,6 +41,12 @@ public class SWTSpinner extends SWTControl<Spinner> implements UISpinner {
 		return this.getControl().getMinimum();
 	}
 
+	@Override
+	public boolean setDigits(int digits) {
+		this.getControl().setDigits(digits);
+		return true;
+	}
+
 	public void setIncrement(int increment) {
 		this.getControl().setIncrement(increment);
 	}

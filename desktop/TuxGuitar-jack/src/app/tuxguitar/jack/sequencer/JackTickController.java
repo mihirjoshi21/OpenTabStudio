@@ -10,7 +10,7 @@ public class JackTickController {
 	private static final int TRANSPORT_FRAME_WAIT_TIME = 10;
 	private static final int TRANSPORT_FRAME_WAIT_COUNT = 10;
 
-	private int tempo;
+	private double tempo;
 	private long frame;
 	private long lastFrame;
 	private long tickLength;
@@ -29,7 +29,7 @@ public class JackTickController {
 			long frameRate = this.sequencer.getJackClient().getTransportFrameRate();
 			this.lastFrame = this.frame;
 			this.frame = this.sequencer.getJackClient().getTransportFrame();
-			this.tick += ((double)TGDuration.QUARTER_TIME * ((double)getTempo() * (double)(this.frame - this.lastFrame) / 60.00) / (double)frameRate);
+			this.tick += ((double)TGDuration.QUARTER_TIME * (getTempo() * (double)(this.frame - this.lastFrame) / 60.00) / (double)frameRate);
 		}
 	}
 
@@ -60,11 +60,11 @@ public class JackTickController {
 		this.tickLength = Math.max(this.tickLength,tick);
 	}
 
-	public void setTempo(int tempo) {
+	public void setTempo(double tempo) {
 		this.tempo = tempo;
 	}
 
-	public int getTempo() {
+	public double getTempo() {
 		return this.tempo;
 	}
 

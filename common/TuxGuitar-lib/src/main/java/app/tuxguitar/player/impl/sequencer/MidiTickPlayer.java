@@ -6,7 +6,7 @@ public class MidiTickPlayer {
 
 	private static final long SECOND_IN_NANOS = (1000 * 1000000);
 
-	private int tempo;
+	private double tempo;
 	private long tick;
 	private long time;
 	private long lastTime;
@@ -21,7 +21,7 @@ public class MidiTickPlayer {
 		this.lastTime = this.time;
 		this.time = System.nanoTime();
 		if(!this.tickChanged){
-			this.tick += Math.round((double) TGDuration.QUARTER_TIME * ((double)getTempo() * (double)(this.time - this.lastTime) / 60.00) / (double) SECOND_IN_NANOS);
+			this.tick += Math.round((double) TGDuration.QUARTER_TIME * (getTempo() * (double)(this.time - this.lastTime) / 60.00) / (double) SECOND_IN_NANOS);
 		}
 		this.tickChanged = false;
 	}
@@ -30,11 +30,11 @@ public class MidiTickPlayer {
 		this.tickLength = 0;
 	}
 
-	public int getTempo() {
+	public double getTempo() {
 		return this.tempo;
 	}
 
-	public void setTempo(int tempo) {
+	public void setTempo(double tempo) {
 		this.tempo = tempo;
 	}
 

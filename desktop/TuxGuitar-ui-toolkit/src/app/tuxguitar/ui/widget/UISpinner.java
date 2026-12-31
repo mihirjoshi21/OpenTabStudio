@@ -22,6 +22,11 @@ public interface UISpinner extends UIControl {
 
 	void setIncrement(int increment);
 
+	/** number of decimals: with 2 digits, value 150 is displayed as 1.50. Returns false if not supported */
+	default boolean setDigits(int digits) {
+		return false;
+	}
+
 	int getIncrement();
 
 	void addSelectionListener(UISelectionListener listener);

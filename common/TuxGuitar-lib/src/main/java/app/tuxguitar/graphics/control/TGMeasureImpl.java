@@ -6,6 +6,9 @@
  */
 package app.tuxguitar.graphics.control;
 
+import app.tuxguitar.song.models.TGTempo;
+import app.tuxguitar.song.models.TGAutomation;
+import app.tuxguitar.song.helpers.TGAutomationCurve;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -750,7 +753,7 @@ public class TGMeasureImpl extends TGMeasure{
 		if( this.beatEffectVerticalSpacing > 0 ){
 			ts.setSize(TGTrackSpacing.POSITION_EFFECTS, this.beatEffectVerticalSpacing );
 		}
-		if (!this.getHeader().getDirections().isEmpty() || this.isCapoDisplayed()) {
+		if (!this.getHeader().getDirections().isEmpty() || !this.getHeader().getAutomations().getItems().isEmpty() || this.isCapoDisplayed()) {
 			ts.setSize(TGTrackSpacing.POSITION_DIRECTION, DIRECTION_HEIGHT * layout.getScale());
 		}
 		for (TGSpan span : this.spans.keySet()) {
@@ -822,6 +825,7 @@ public class TGMeasureImpl extends TGMeasure{
 				paintRepeatEnding(layout, bufferPainter, x, y);
 				paintLoopMarker(layout, bufferPainter, x, y);
 				paintDirections(layout, bufferPainter, x, y);
+				paintTempoChanges(layout, bufferPainter, x, y);
 				paintSpans(layout, bufferPainter, x, y);
 				paintDynamics(layout, bufferPainter, x, y);
 				paintFingerings(layout, bufferPainter, x, y);
@@ -1237,7 +1241,7 @@ public class TGMeasureImpl extends TGMeasure{
 			TGTempoPainter.paintTempo(painter, imgX, imgY, scale, getTempo().getBase(), getTempo().isDotted());
 
 			layout.setTempoStyle(painter, true);
-			String value = (" = " + getTempo().getRawValue());
+			String value = (" = " + getTempo().getRawValueLabel());
 			float fontX = x + (Math.round( (1.75f * scale) ) + 1 );
 			float fontY = (y - (0.75f * scale) + painter.getFMBaseLine());
 			painter.drawString(value , fontX, fontY);
@@ -1366,6 +1370,68 @@ public class TGMeasureImpl extends TGMeasure{
 				right -= 8f * scale;
 			}
 		}
+	}
+
+	/** tempo changes inside measure, and gradual changes */
+	private void paintTempoChanges(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		if (this.getHeader().getAutomations().getItems().isEmpty()) {
+			return;
+		}
+		float scale = layout.getScale();
+		float y = fromY + getTs().getPosition(TGTrackSpacing.POSITION_DIRECTION);
+		TGAutomationCurve curve = TGAutomationCurve.forTempo(getHeader().getSong());
+		// after segno, coda and capo
+		float minimumX = fromX;
+		for (TGDirection direction : getHeader().getDirections()) {
+			if (direction.isSign()) {
+				boolean twice = (direction == TGDirection.SEGNO_SEGNO || direction == TGDirection.DOUBLE_CODA);
+				minimumX = fromX + getHeaderImpl().getLeftSpacing(layout) + (twice ? 32f : 18f) * scale;
+			}
+		}
+		if (this.isCapoDisplayed()) {
+			layout.setTextStyle(painter);
+			minimumX = Math.max(minimumX, fromX + getHeaderImpl().getLeftSpacing(layout)) + painter.getFMWidth("Capo " + getTrack().getCapo()) + 8f * scale;
+		}
+		for (TGAutomation automation : this.getHeader().getAutomations().getItems()) {
+			if (automation.getPosition() >= getLength()) {
+				continue;
+			}
+			float x = Math.max(minimumX, fromX + getTimeX(layout, getStart() + automation.getPosition()));
+			if (automation.getPosition() > 0) {
+				float noteScale = 3.5f * scale;
+				layout.setTempoStyle(painter, false);
+				TGTempoPainter.paintTempo(painter, x, y + scale, noteScale, TGDuration.QUARTER, false);
+				x += 2f * noteScale;
+				layout.setTextStyle(painter);
+				String text = "= " + TGTempo.formatValue(automation.getValue());
+				painter.drawString(text, x, y + painter.getFMTopLine() + 3f * scale);
+				x += painter.getFMWidth(text) + 6f * scale;
+			}
+			Double next = curve.getNextValue(getStart() + automation.getPosition());
+			if (automation.isGradual() && next != null) {
+				double value = curve.getValue(getStart() + automation.getPosition());
+				layout.setTextStyle(painter);
+				String text = (next < value ? "rit." : "accel.");
+				painter.drawString(text, x, y + painter.getFMTopLine() + 3f * scale);
+				x += painter.getFMWidth(text) + 6f * scale;
+			}
+			minimumX = x;
+		}
+	}
+
+	private float getTimeX(TGLayout layout, long time) {
+		float x1 = getHeaderImpl().getLeftSpacing(layout);
+		long time1 = getStart();
+		for (TGBeat beat : getBeats()) {
+			float x = getBeatX(layout, (TGBeatImpl) beat);
+			if (beat.getStart() >= time) {
+				return (beat.getStart() == time1 ? x : x1 + (x - x1) * (time - time1) / (beat.getStart() - time1));
+			}
+			x1 = x;
+			time1 = beat.getStart();
+		}
+		float x2 = getWidth(layout) + getSpacing();
+		return x1 + (x2 - x1) * (time - time1) / Math.max(1, getStart() + getLength() - time1);
 	}
 
 	// horizontal position of a beat, relative to the measure

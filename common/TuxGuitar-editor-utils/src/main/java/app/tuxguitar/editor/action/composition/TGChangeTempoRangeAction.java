@@ -37,7 +37,7 @@ public class TGChangeTempoRangeAction extends TGActionBase {
 
 	protected void processAction(TGActionContext context){
 		int applyTo = ((Integer) context.getAttribute(ATTRIBUTE_APPLY_TO)).intValue();
-		int tempoValue = ((Integer) context.getAttribute(ATTRIBUTE_TEMPO)).intValue();
+		double tempoValue = ((Number) context.getAttribute(ATTRIBUTE_TEMPO)).doubleValue();
 		int tempoBase = ((Integer) context.getAttribute(ATTRIBUTE_TEMPO_BASE)).intValue();
 		boolean tempoBaseDotted = ((Boolean) context.getAttribute(ATTRIBUTE_TEMPO_BASE_DOTTED)).booleanValue();
 

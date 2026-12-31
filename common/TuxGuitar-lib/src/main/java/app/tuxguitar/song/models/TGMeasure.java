@@ -33,6 +33,7 @@ public abstract class TGMeasure {
 	private int keySignature;
 
 	private List<TGBeat> beats;
+	private final TGAutomationList automations = new TGAutomationList();	// volume, pan
 
 	public TGMeasure(TGMeasureHeader header){
 		this.header = header;
@@ -170,7 +171,13 @@ public abstract class TGMeasure {
 		}
 	}
 
+	/** changes of volume and pan */
+	public TGAutomationList getAutomations() {
+		return this.automations;
+	}
+
 	public void copyFrom(TGFactory factory, TGMeasure measure){
+		this.automations.copyFrom(measure.automations);
 		this.clef = measure.getClef();
 		this.keySignature = measure.getKeySignature();
 		this.beats.clear();

@@ -122,7 +122,7 @@ public class MidiSequencerImpl implements MidiSequencer {
 		}
 	}
 
-	public void setTempo(int tempo) {
+	public void setTempo(double tempo) {
 		synchronized (this.lock) {
 			this.midiTickPlayer.setTempo(tempo);
 		}

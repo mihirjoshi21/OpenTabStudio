@@ -1,5 +1,6 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.app.action.impl.composition.TGOpenAutomationDialogAction;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.composition.TGOpenClefDialogAction;
 import app.tuxguitar.app.action.impl.composition.TGOpenKeySignatureDialogAction;
@@ -21,6 +22,7 @@ public class CompositionMenuItem extends TGMenuItem {
 	private UIMenuSubMenuItem compositionMenuItem;
 	private UIMenuActionItem timeSignature;
 	private UIMenuActionItem tempo;
+	private UIMenuActionItem automation;
 	private UIMenuActionItem clef;
 	private UIMenuActionItem keySignature;
 	private UIMenuActionItem repeatOpen;
@@ -41,6 +43,10 @@ public class CompositionMenuItem extends TGMenuItem {
 		//--TEMPO--
 		this.tempo = this.compositionMenuItem.getMenu().createActionItem();
 		this.tempo.addSelectionListener(this.createActionProcessor(TGOpenTempoDialogAction.NAME));
+
+		//--AUTOMATION--
+		this.automation = this.compositionMenuItem.getMenu().createActionItem();
+		this.automation.addSelectionListener(this.createActionProcessor(TGOpenAutomationDialogAction.NAME));
 
 		//--CLEF--
 		this.clef = this.compositionMenuItem.getMenu().createActionItem();
@@ -85,6 +91,7 @@ public class CompositionMenuItem extends TGMenuItem {
 		boolean running = TuxGuitar.getInstance().getPlayer().isRunning();
 		this.timeSignature.setEnabled(!running);
 		this.tempo.setEnabled(!running);
+		this.automation.setEnabled(!running);
 		this.clef.setEnabled(!running && !isPercussion);
 		this.keySignature.setEnabled(!running && !isPercussion);
 		this.tripletFeel.setEnabled(!running);
@@ -97,6 +104,7 @@ public class CompositionMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.compositionMenuItem, "composition", null);
 		setMenuItemTextAndAccelerator(this.timeSignature, "composition.timesignature", TGOpenTimeSignatureDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.tempo, "composition.tempo", TGOpenTempoDialogAction.NAME);
+		setMenuItemTextAndAccelerator(this.automation, "automation.menu", TGOpenAutomationDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.clef, "composition.clef", TGOpenClefDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.keySignature, "composition.keysignature", TGOpenKeySignatureDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.tripletFeel, "composition.tripletfeel", TGOpenTripletFeelDialogAction.NAME);

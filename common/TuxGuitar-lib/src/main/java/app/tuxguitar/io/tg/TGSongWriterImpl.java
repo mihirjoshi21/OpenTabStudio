@@ -1,5 +1,7 @@
 package app.tuxguitar.io.tg;
 
+import app.tuxguitar.song.models.TGAutomation;
+import app.tuxguitar.song.models.TGAutomationList;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -163,6 +165,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (header.getTempo().isDotted()) {
 			this.addAttribute(nodeTempo, TAG_TEMPO_DOTTED, "true");
 		}
+		if (header.getTempo().getPreciseRawValue() != header.getTempo().getRawValue()) {
+			this.addAttribute(nodeTempo, TAG_TEMPO_PRECISE, String.valueOf(header.getTempo().getPreciseRawValue()));
+		}
 		if (header.isRepeatOpen()) {
 			this.addNode(nodeMeasureHeader, TAG_REPEAT_OPEN);
 		}
@@ -196,6 +201,18 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 		for (TGDirection direction : header.getDirections()) {
 			this.addNode(nodeMeasureHeader, TAG_NAVIGATION, direction.getCode());
+		}
+		this.writeAutomations(header.getAutomations(), nodeMeasureHeader);
+	}
+
+	private void writeAutomations(TGAutomationList automations, Node parent) {
+		for (TGAutomation automation : automations.getItems()) {
+			Node node = this.addNode(parent, TAG_AUTOMATION, String.valueOf(automation.getValue()));
+			this.addAttribute(node, TAG_AUTOMATION_TYPE, automation.getType().getCode());
+			this.addAttribute(node, TAG_AUTOMATION_POSITION, String.valueOf(automation.getPosition()));
+			if (automation.isGradual()) {
+				this.addAttributeBool(node, TAG_AUTOMATION_GRADUAL, true);
+			}
 		}
 	}
 
@@ -244,6 +261,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 			for (TGBeat beat : beats) {
 				this.writeBeat(beat, this.addNode(nodeMeasure, TAG_TGBEAT));
 			}
+			this.writeAutomations(measure.getAutomations(), nodeMeasure);
 			precedingMeasure = measure;
 		}
 	}

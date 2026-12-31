@@ -33,7 +33,7 @@ public class TGMainToolBarSectionTempo extends TGMainToolBarSection implements T
 	private TGSyncProcessLocked redrawProcess;
 	private int currentTempoBase;
 	private boolean currentTempoDotted;
-	private int currentTempoValue;
+	private double currentTempoValue;
 	private UIPanel parentPanel;
 	private int tempoStringLength = 0;
 
@@ -106,7 +106,7 @@ public class TGMainToolBarSectionTempo extends TGMainToolBarSection implements T
 	@Override
 	public void loadProperties() {
 		if (this.currentTempoValue != 0) {
-			this.updateTempoLabel("= " + String.valueOf(this.currentTempoValue));
+			this.updateTempoLabel("= " + TGTempo.formatValue(this.currentTempoValue));
 		} else {
 			this.updateTempoLabel("= 120");
 		}
@@ -131,10 +131,10 @@ public class TGMainToolBarSectionTempo extends TGMainToolBarSection implements T
 			this.currentTempoDotted = tempo.isDotted();
 			this.updateTempoIcon();
 		}
-		int tempoValue = tempo.getRawValue() * tempoPercent / 100;
+		double tempoValue = tempo.getPreciseRawValue() * tempoPercent / 100;
 		if (tempoValue != this.currentTempoValue) {
 			this.currentTempoValue = tempoValue;
-			this.updateTempoLabel("= " + String.valueOf(this.currentTempoValue));
+			this.updateTempoLabel("= " + TGTempo.formatValue(this.currentTempoValue));
 		}
 	}
 

@@ -163,6 +163,11 @@ public class TGStream {
 	protected static final String TAG_SPAN = "span";
 	protected static final String TAG_SPAN_START = "start";
 	protected static final String TAG_NAVIGATION = "navigation";
+	protected static final String TAG_TEMPO_PRECISE = "precise";
+	protected static final String TAG_AUTOMATION = "automation";
+	protected static final String TAG_AUTOMATION_TYPE = "type";
+	protected static final String TAG_AUTOMATION_POSITION = "position";
+	protected static final String TAG_AUTOMATION_GRADUAL = "gradual";
 	protected static final String TAG_CAPO = "capo";
 
 	protected Map<String, Integer> tripletsReadMap;

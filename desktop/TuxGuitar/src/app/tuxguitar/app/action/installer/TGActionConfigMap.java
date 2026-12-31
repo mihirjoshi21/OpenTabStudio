@@ -1,5 +1,7 @@
 package app.tuxguitar.app.action.installer;
 
+import app.tuxguitar.app.action.impl.composition.TGOpenAutomationDialogAction;
+import app.tuxguitar.editor.action.composition.TGSetAutomationAction;
 import app.tuxguitar.editor.action.notation.TGToggleArticulationAction;
 import app.tuxguitar.editor.action.notation.TGToggleBeatMarkAction;
 import app.tuxguitar.editor.action.notation.TGToggleCautionaryAccidentalAction;
@@ -647,6 +649,8 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGToggleViewAction.NAME, LOCKABLE | SYNC_THREAD);
 		this.map(TGOpenSongInfoDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGOpenTempoDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);
+		this.map(TGOpenAutomationDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);
+		this.map(TGSetAutomationAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGOpenClefDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGOpenKeySignatureDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGOpenTimeSignatureDialogAction.NAME, LOCKABLE | SYNC_THREAD |DISABLE_ON_PLAY | SHORTCUT);

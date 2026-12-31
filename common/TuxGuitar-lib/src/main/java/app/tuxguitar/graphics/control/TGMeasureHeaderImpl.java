@@ -62,7 +62,11 @@ public class TGMeasureHeaderImpl extends TGMeasureHeader{
 			this.paintFlags |= PAINT_TIME_SIGNATURE;
 		}else{
 			//Tempo
-			if(!this.getTempo().isEqual(previous.getTempo())){
+			boolean changedInPrevious = (Math.abs(previous.getEndTempoValue() - previous.getTempo().getPreciseQuarterValue()) > 0.001);
+			boolean tempoChange = (changedInPrevious
+					? Math.abs(this.getTempo().getPreciseQuarterValue() - previous.getEndTempoValue()) > 0.001
+					: !this.getTempo().isEqual(previous.getTempo()));
+			if(tempoChange){
 				this.paintFlags |= PAINT_TEMPO;
 			}
 			//Triplet Feel
