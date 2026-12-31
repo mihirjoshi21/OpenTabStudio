@@ -1,5 +1,8 @@
 package app.tuxguitar.app.view.dialog.matrix;
 
+import app.tuxguitar.ui.widget.UICheckBox;
+import java.util.Collections;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -94,6 +97,9 @@ public class TGMatrixEditor implements TGEventListener {
 	private UICanvas editor;
 	private UIRectangle clientArea;
 	private UIImage buffer;
+	private List<Integer> sounds = new ArrayList<Integer>();
+	private boolean usedSoundsOnly;
+	private UICheckBox usedSounds;
 	private BufferDisposer bufferDisposer;
 	private UIImageView durationLabel;
 	private UILabel gridsLabel;
@@ -109,8 +115,6 @@ public class TGMatrixEditor implements TGEventListener {
 	private float timeWidth;
 	private float lineHeight;
 	private float leftSpacing;
-	private int minNote;
-	private int maxNote;
 	private int duration;
 	private int selection;
 	private int grids;
@@ -228,6 +232,19 @@ public class TGMatrixEditor implements TGEventListener {
 		});
 		this.createToolItemLayout(divisionsCombo, ++column);
 
+		// percussions
+		this.usedSounds = uiFactory.createCheckBox(this.toolbar);
+		this.usedSounds.setText(TuxGuitar.getProperty("matrix.used-sounds"));
+		this.usedSounds.setSelected(this.usedSoundsOnly);
+		this.usedSounds.addSelectionListener(new UISelectionListener() {
+			public void onSelect(UISelectionEvent event) {
+				TGMatrixEditor.this.usedSoundsOnly = TGMatrixEditor.this.usedSounds.isSelected();
+				disposeBuffer();
+				redraw();
+			}
+		});
+		this.createToolItemLayout(this.usedSounds, ++column, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, false);
+
 		// settings
 		this.settings = uiFactory.createButton(this.toolbar);
 		this.settings.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.SETTINGS));
@@ -327,8 +344,8 @@ public class TGMatrixEditor implements TGEventListener {
 			return -1;
 		}
 		int scroll = this.canvasPanel.getVScroll().getValue();
-		int value = (this.maxNote -  ((int)(  (y + scroll - BORDER_HEIGHT)  / this.lineHeight)) );
-		return value;
+		int line = (int) ((y + scroll - BORDER_HEIGHT) / this.lineHeight);
+		return (line >= 0 && line < this.sounds.size() ? this.sounds.get(line) : -1);
 	}
 
 	private long getStartAt(float x){
@@ -359,36 +376,71 @@ public class TGMatrixEditor implements TGEventListener {
 		}
 	}
 
+	/** @return sounds of all lines, from top to bottom */
+	private List<Integer> getSounds(TGTrack track) {
+		List<Integer> values = new ArrayList<Integer>();
+		if (track.isPercussion()) {
+			boolean[] used = new boolean[128];
+			boolean usedOnly = false;
+			if (this.usedSoundsOnly) {
+				for (int m = 0; m < track.countMeasures(); m++) {
+					for (TGBeat beat : track.getMeasure(m).getBeats()) {
+						for (int v = 0; v < beat.countVoices(); v++) {
+							for (TGNote note : beat.getVoice(v).getNotes()) {
+								if (note.getValue() >= 0 && note.getValue() < used.length) {
+									used[note.getValue()] = true;
+									usedOnly = true;
+								}
+							}
+						}
+					}
+				}
+			}
+			for (MidiPercussionKey key : this.percussions) {
+				if (!usedOnly || used[key.getValue()]) {
+					values.add(key.getValue());
+				}
+			}
+		} else {
+			int minNote = 127;
+			int maxNote = 0;
+			for (TGString string : track.getStrings()) {
+				minNote = Math.min(minNote, string.getValue());
+				maxNote = Math.max(maxNote, string.getValue() + track.getMaxFret());
+			}
+			for (int value = Math.max(minNote, TGMusicKeyUtils.MIN_MIDI_NOTE); value <= Math.min(maxNote, TGMusicKeyUtils.MAX_MIDI_NOTE); value++) {
+				values.add(value);
+			}
+		}
+		Collections.sort(values, Collections.reverseOrder());
+		return values;
+	}
+
+	private String getSoundName(TGMeasure measure, int value) {
+		if (measure.getTrack().isPercussion()) {
+			for (MidiPercussionKey key : this.percussions) {
+				if (key.getValue() == value) {
+					return key.getName();
+				}
+			}
+		}
+		return TGMusicKeyUtils.noteFullName(value, measure.getKeySignature());
+	}
+
 	private UIImage getBuffer(){
+		if (this.buffer != null && !this.buffer.isDisposed() && !getSounds(getMeasure().getTrack()).equals(this.sounds)) {
+			this.disposeBuffer();	// other track, or new sound
+		}
 		if( this.clientArea != null ){
 			this.bufferDisposer.update(this.clientArea.getWidth(), this.clientArea.getHeight());
 			if(this.buffer == null || this.buffer.isDisposed()){
 				UIFactory uiFactory = getUIFactory();
 
-				String[] names = null;
 				TGMeasure measure = getMeasure();
-				this.maxNote = 0;
-				this.minNote = 127;
-				if( TuxGuitar.getInstance().getSongManager().isPercussionChannel(getCaret().getSong(), measure.getTrack().getChannelId()) ){
-					names = new String[this.percussions.length];
-					for(int i = 0; i < names.length;i ++){
-						this.minNote = Math.min(this.minNote,this.percussions[i].getValue());
-						this.maxNote = Math.max(this.maxNote,this.percussions[i].getValue());
-						names[i] = this.percussions[names.length - i -1].getName();
-					}
-				}else{
-					int keySignature = getCaret().getMeasure().getKeySignature();
-					for(int sNumber = 1; sNumber <= measure.getTrack().stringCount();sNumber ++){
-						TGString string = measure.getTrack().getString(sNumber);
-						this.minNote = Math.min(this.minNote,string.getValue());
-						this.maxNote = Math.max(this.maxNote,(string.getValue() + measure.getTrack().getMaxFret()));
-					}
-					this.minNote = Math.max(this.minNote, TGMusicKeyUtils.MIN_MIDI_NOTE);
-					this.maxNote = Math.min(this.maxNote, TGMusicKeyUtils.MAX_MIDI_NOTE);
-					names = new String[this.maxNote - this.minNote + 1];
-					for(int i = 0; i < names.length;i ++){
-						names[i] = TGMusicKeyUtils.noteFullName(this.maxNote-i, keySignature);
-					}
+				this.sounds = getSounds(measure.getTrack());
+				String[] names = new String[this.sounds.size()];
+				for (int i = 0; i < names.length; i++) {
+					names[i] = getSoundName(measure, this.sounds.get(i));
 				}
 
 				float minimumNameWidth = 110;
@@ -410,7 +462,7 @@ public class TGMatrixEditor implements TGEventListener {
 				auxImage.dispose();
 
 				int cols = measure.getTimeSignature().getNumerator();
-				int rows = (this.maxNote - this.minNote);
+				int rows = this.sounds.size() - 1;
 
 				this.leftSpacing = minimumNameWidth + 10;
 				this.lineHeight = Math.max(minimumNameHeight,( (this.clientArea.getHeight() - (BORDER_HEIGHT * 2.0f))/ (rows + 1.0f)));
@@ -477,7 +529,11 @@ public class TGMatrixEditor implements TGEventListener {
 				for( int i = 0 ; i < voice.countNotes() ; i ++){
 					TGNoteImpl note = (TGNoteImpl)voice.getNote(i);
 					float x1 = (fromX + this.leftSpacing + (((beat.getStart() - measure.getStart()) * (this.timeWidth * measure.getTimeSignature().getNumerator())) / measure.getLength()) + 1);
-					float y1 = (fromY + (((this.maxNote - this.minNote) - (songManager.getMeasureManager().getRealNoteValue(note) - this.minNote)) * this.lineHeight) + 1 );
+					int line = this.sounds.indexOf(songManager.getMeasureManager().getRealNoteValue(note));
+					if (line < 0) {
+						continue;
+					}
+					float y1 = (fromY + (line * this.lineHeight) + 1);
 					float x2 = (x1 + ((voice.getDuration().getTime() * this.timeWidth) / measure.getTimeSignature().getDenominator().getTime()) - 2 );
 					float y2 = (y1 + this.lineHeight - 2 );
 
@@ -540,9 +596,9 @@ public class TGMatrixEditor implements TGEventListener {
 
 	private void paintSelection(UIPainter painter, float fromX, float fromY){
 		if( this.clientArea != null && !TuxGuitar.getInstance().getPlayer().isRunning()){
-			if( this.selection >= 0 ){
+			if( this.selection >= 0 && this.sounds.contains(this.selection) ){
 				int x = Math.round( fromX );
-				int y = Math.round( fromY + ((this.maxNote - this.selection) * this.lineHeight)  );
+				int y = Math.round( fromY + (this.sounds.indexOf(this.selection) * this.lineHeight)  );
 				int width = Math.round( this.bufferWidth );
 				int height = Math.round( this.lineHeight );
 
@@ -576,7 +632,7 @@ public class TGMatrixEditor implements TGEventListener {
 			TGSongManager songManager = TGDocumentManager.getInstance(this.context).getSongManager();
 			TGVoice voice = songManager.getMeasureManager().getVoiceIn(measure, start, caret.getVoice());
 
-			if( value >= this.minNote && value <= this.maxNote ){
+			if( value >= 0 ){
 				if( start >= measure.getStart() && voice != null ){
 					if(!removeNote(voice.getBeat(), value)){
 						addNote(voice.getBeat(), start, value);
@@ -731,6 +787,7 @@ public class TGMatrixEditor implements TGEventListener {
 
 	public void redraw(){
 		if(!isDisposed()){
+			this.usedSounds.setEnabled(getMeasure().getTrack().isPercussion());
 			this.editor.redraw();
 			this.loadDurationImage(false);
 		}
@@ -773,6 +830,7 @@ public class TGMatrixEditor implements TGEventListener {
 		if(!this.isDisposed() ){
 			this.dialog.setText(TuxGuitar.getProperty("matrix.editor"));
 			this.gridsLabel.setText(TuxGuitar.getProperty("matrix.grids"));
+			this.usedSounds.setText(TuxGuitar.getProperty("matrix.used-sounds"));
 			this.settings.setToolTipText(TuxGuitar.getProperty("settings"));
 			this.disposeBuffer();
 			this.layout();

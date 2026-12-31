@@ -1,6 +1,8 @@
 package app.tuxguitar.graphics.control;
 
 
+import app.tuxguitar.song.models.TGTrack;
+
 public abstract class TGSpacing {
 
 	public static final int SCORE = 0x01;
@@ -10,10 +12,10 @@ public abstract class TGSpacing {
 	private float[] spacing;
 	private int[][] positions;
 
-	public TGSpacing(TGLayout layout, int[][] positions, int len){
+	public TGSpacing(TGLayout layout, TGTrack track, int[][] positions, int len){
 		this.flags = 0;
-		this.flags |= ((layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0 ? SCORE : 0 );
-		this.flags |= ((layout.getStyle() & TGLayout.DISPLAY_TABLATURE) != 0 ? TABLATURE : 0 );
+		this.flags |= ((layout.getStyle(track) & TGLayout.DISPLAY_SCORE) != 0 ? SCORE : 0 );
+		this.flags |= ((layout.getStyle(track) & TGLayout.DISPLAY_TABLATURE) != 0 ? TABLATURE : 0 );
 		this.positions = positions;
 		this.spacing = new float[len];
 	}

@@ -39,20 +39,20 @@ public class TGNoteImpl extends TGNote {
 		this.accidental = TGMusicKeyUtils.NONE;
 		this.accidentalInParentheses = false;
 		if(!getMeasureImpl().getTrack().isPercussion() && !this.getEffect().isDeadNote() && !this.getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
-			this.accidental = getMeasureImpl().getNoteAccidental( layout.getSongManager().getMeasureManager().getRealNoteValue(this), this.isAltEnharmonic() );
+			this.accidental = getMeasureImpl().getNoteAccidental( layout.getScoreNoteValue(this), this.isAltEnharmonic() );
 			this.accidentalInParentheses = (this.isCautionaryAccidental() && this.accidental == TGMusicKeyUtils.NONE);
 			if (this.accidentalInParentheses) {
 				this.accidental = getCurrentAlteration(layout);
 			}
 		}
 
-		this.tabPosY = ( (getString() * layout.getStringSpacing()) - layout.getStringSpacing() );
+		this.tabPosY = layout.getStringPosY(getMeasureImpl().getTrack(), getString());
 		this.scorePosY = getVoiceImpl().getBeatGroup().getY1(layout,this);
 	}
 
 	// alteration of note, even if it is implicit
 	private int getCurrentAlteration(TGLayout layout) {
-		int value = layout.getSongManager().getMeasureManager().getRealNoteValue(this);
+		int value = layout.getScoreNoteValue(this);
 		int keySignature = getMeasureImpl().getKeySignature();
 		int alteration = TGMusicKeyUtils.noteAccidental(value, keySignature, this.isAltEnharmonic());
 		if (alteration == TGMusicKeyUtils.NONE) {
@@ -109,7 +109,7 @@ public class TGNoteImpl extends TGNote {
 			float y = (bsY + bs.getPosition( TGBeatSpacing.POSITION_FADE_IN_EFFECT ));
 			paintFadeIn(layout, painter, x, y);
 		}
-		if(effect.isHarmonic() && (layout.getStyle() & TGLayout.DISPLAY_SCORE) == 0 ){
+		if(effect.isHarmonic() && (layout.getStyle(getMeasureImpl().getTrack()) & TGLayout.DISPLAY_SCORE) == 0 ){
 			float x = fromX + getPosX() + spacing;
 			float y = (bsY + bs.getPosition( TGBeatSpacing.POSITION_HARMONIC_EFFECT ));
 			String key = new String();
@@ -147,8 +147,14 @@ public class TGNoteImpl extends TGNote {
 		}
 	}
 
+	/** null if notes are not displayed with letters */
+	private String getDrumLabel(TGLayout layout) {
+		boolean enabled = ((layout.getStyle() & TGLayout.DRUM_LABELS) != 0 && getMeasureImpl().getTrack().isPercussion());
+		return (enabled ? layout.getDrumMap().getLabel(getValue()) : null);
+	}
+
 	public void paintTablatureNoteValue(TGLayout layout, UIPainter painter, UIInset margin, float fromX, float fromY, boolean running) {
-		if( layout.isTabNotePathRendererEnabled() ) {
+		if( layout.isTabNotePathRendererEnabled() && getDrumLabel(layout) == null ) {
 			this.paintTablatureNoteValuePathMode(layout, painter, margin, fromX, fromY, running);
 		} else {
 			this.paintTablatureNoteValueTextMode(layout, painter, margin, fromX, fromY, running);
@@ -206,7 +212,8 @@ public class TGNoteImpl extends TGNote {
 	public void paintTablatureNoteValueTextMode(TGLayout layout, UIPainter painter, UIInset margin, float fromX, float fromY, boolean running) {
 		layout.setTabNoteFontStyle(painter, running);
 
-		String label = this.getNoteLabel(this);
+		String drumLabel = getDrumLabel(layout);
+		String label = (drumLabel == null || isTiedNote() ? this.getNoteLabel(this) : getEffect().isGhostNote() ? "(" + drumLabel + ")" : drumLabel);
 		float fmWidth = painter.getFMWidth(label);
 		float fmTopLine = painter.getFMTopLine();
 		float fmMiddleLine = painter.getFMMiddleLine();
@@ -230,7 +237,7 @@ public class TGNoteImpl extends TGNote {
 		// fromXtab,fromYtab = top-left corner of display zone within current measure, in tablature
 		// this includes some spacing on the left (x), and is fully aligned with 1st string (y)
 
-		int style = layout.getStyle();
+		int style = layout.getStyle(getMeasureImpl().getTrack());
 		if((style & TGLayout.DISPLAY_TABLATURE) != 0) {
 			UIInset margin = new UIInset();
 
@@ -307,7 +314,7 @@ public class TGNoteImpl extends TGNote {
 	private void paintScoreNote(TGLayout layout,UIPainter painter, float fromX, float fromY, float spacing) {
 		// fromX,fromY = top left corner of 1st note of measure in score
 
-		if((layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0 ){
+		if((layout.getStyle(getMeasureImpl().getTrack()) & TGLayout.DISPLAY_SCORE) != 0 ){
 			float scale = layout.getScoreLineSpacing();
 			float layoutScale = layout.getScale();
 			int direction = getVoiceImpl().getBeatGroup().getDirection();
@@ -693,7 +700,7 @@ public class TGNoteImpl extends TGNote {
 		if(effect.isGrace()){
 			layout.setTabGraceStyle(painter);
 			String value = Integer.toString(effect.getGrace().getFret());
-			float yGrace = y + (effect.getGrace().getString(this) - getString()) * layout.getStringSpacing();
+			float yGrace = fromYtab + layout.getStringPosY(getMeasureImpl().getTrack(), effect.getGrace().getString(this));
 			painter.drawString(value, (x - margin.getLeft() - painter.getFMWidth(value)), yGrace + painter.getFMMiddleLine());
 		}
 		layout.setTabEffectStyle(painter);

@@ -320,6 +320,7 @@ class MusicXMLPartParser {
 		}
 		int key = 0;
 		int clef = TGMeasure.DEFAULT_CLEF;
+		int clefShift = 0;
 		for (int m = 0; m < this.song.countMeasureHeaders(); m++) {
 			TGMeasure measure = this.factory.newMeasure(this.song.getMeasureHeader(m));
 			for (Event event : this.events) {
@@ -331,13 +332,17 @@ class MusicXMLPartParser {
 					for (Element element : children(event.element, "clef")) {
 						// only one per measure
 						if ((int) number(element.getAttribute("number"), 1) == staff || this.tablatureStaff != 0) {
-							clef = (event.position < measure.getPreciseLength() ? getClef(element, clef) : clef);
+							if (event.position < measure.getPreciseLength()) {
+								clef = getClef(element, clef);
+								clefShift = getClefShift(element, clef);
+							}
 						}
 					}
 				}
 			}
 			measure.setKeySignature(key);
 			measure.setClef(clef);
+			measure.setClefShift(clefShift);
 			track.addMeasure(measure);
 		}
 		this.song.addTrack(track);
@@ -351,6 +356,13 @@ class MusicXMLPartParser {
 		this.addSlurs(track, staff, beats);
 		this.addEvents(track, staff);
 		this.addLyrics(track, staff, beats);
+	}
+
+	/** a clef may be on another line than the usual one */
+	private static int getClefShift(Element element, int clef) {
+		int usualLine = (clef == TGMeasure.CLEF_TREBLE ? 2 : clef == TGMeasure.CLEF_ALTO ? 3 : 4);
+		int shift = 2 * (integer(element, usualLine, "line") - usualLine);
+		return (text(element, "sign").matches("[GFC]") && Math.abs(shift) <= TGMeasure.MAX_CLEF_SHIFT ? shift : 0);
 	}
 
 	private static int getClef(Element clef, int defaultValue) {

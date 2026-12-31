@@ -58,7 +58,7 @@ public class TGNumberedNotationPainter {
 	}
 
 	private int getPitch(TGNote note) {
-		return this.layout.getSongManager().getMeasureManager().getRealNoteValue(note);
+		return this.layout.getScoreNoteValue(note);
 	}
 
 	/** voice which gives the rhythm */

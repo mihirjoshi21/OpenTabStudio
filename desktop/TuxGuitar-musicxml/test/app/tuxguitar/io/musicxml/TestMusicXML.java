@@ -430,4 +430,13 @@ public class TestMusicXML {
 		assertEquals(2, xml.split("new-system=\"yes\"").length);
 		assertTrue(xml.indexOf("new-system") > xml.indexOf("<measure number=\"2\""));
 	}
+
+	@Test
+	public void clefOnAnotherLine() {
+		TGSong song = song();
+		song.getTrack(0).getMeasure(1).setClefShift(-2);
+		TGSong read = read(write(song));
+		assertEquals(0, read.getTrack(0).getMeasure(0).getClefShift());
+		assertEquals(-2, read.getTrack(0).getMeasure(1).getClefShift());
+	}
 }

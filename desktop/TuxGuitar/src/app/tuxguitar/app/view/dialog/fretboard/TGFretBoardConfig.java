@@ -42,6 +42,8 @@ public class TGFretBoardConfig {
 
 	public static final int DISPLAY_TEXT_NOTE = 0x01;
 	public static final int DISPLAY_TEXT_SCALE = 0x02;
+	public static final int DISPLAY_FRET_NUMBER = 0x04;	// instead of the name of the note
+	public static final int DISPLAY_BENDS = 0x08;
 	public static final int DIRECTION_RIGHT = 0;
 	public static final int DIRECTION_LEFT = 1;
 
@@ -283,6 +285,16 @@ public class TGFretBoardConfig {
 		previewNotesCheckBox.setSelected(this.previewNotes);
 		groupLayout.set(previewNotesCheckBox, 3, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
 
+		final UICheckBox displayFretNumber = factory.createCheckBox(group);
+		displayFretNumber.setText(TuxGuitar.getProperty("fretboard.display-fret-number"));
+		displayFretNumber.setSelected((this.style & DISPLAY_FRET_NUMBER) != 0);
+		groupLayout.set(displayFretNumber, 4, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
+		final UICheckBox displayBends = factory.createCheckBox(group);
+		displayBends.setText(TuxGuitar.getProperty("fretboard.display-bends"));
+		displayBends.setSelected((this.style & DISPLAY_BENDS) != 0);
+		groupLayout.set(displayBends, 5, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
 		// ------------------BUTTONS--------------------------
 		UITableLayout buttonsLayout = new UITableLayout(0f);
 		UIPanel buttons = factory.createPanel(window, false);
@@ -308,6 +320,8 @@ public class TGFretBoardConfig {
 				int style = 0;
 				style |= (displayTextNote.isSelected() ? DISPLAY_TEXT_NOTE : 0 );
 				style |= (displayTextScale.isSelected() ? DISPLAY_TEXT_SCALE : 0 );
+				style |= (displayFretNumber.isSelected() ? DISPLAY_FRET_NUMBER : 0 );
+				style |= (displayBends.isSelected() ? DISPLAY_BENDS : 0 );
 
 				Integer direction = directionCombo.getSelectedValue();
 				if( direction == null ) {

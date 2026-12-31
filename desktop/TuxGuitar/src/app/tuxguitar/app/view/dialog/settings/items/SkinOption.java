@@ -19,6 +19,7 @@ import app.tuxguitar.ui.resource.UIImage;
 import app.tuxguitar.ui.resource.UIRectangle;
 import app.tuxguitar.ui.toolbar.UIToolBar;
 import app.tuxguitar.ui.widget.UICanvas;
+import app.tuxguitar.ui.widget.UICheckBox;
 import app.tuxguitar.ui.widget.UIDropDownSelect;
 import app.tuxguitar.ui.widget.UILabel;
 import app.tuxguitar.ui.widget.UILayoutContainer;
@@ -42,6 +43,7 @@ public class SkinOption extends TGSettingsOption{
 	private UILabel descriptionLabel;
 	private UIImage preview;
 	private UICanvas previewArea;
+	private UICheckBox darkSheet;	// only for dark skins
 	private UIPanel skinInfoComposite;
 
 	public SkinOption(TGSettingsEditor configEditor, UIToolBar toolBar, UILayoutContainer parent){
@@ -82,6 +84,11 @@ public class SkinOption extends TGSettingsOption{
 
 		showLabel(skinInfoComposite, TuxGuitar.getProperty("description") + ": ", true, 4, 1);
 		this.descriptionLabel = showLabel(skinInfoComposite, "-", false, 4, 2);
+
+		this.darkSheet = uiFactory.createCheckBox(getPanel());
+		this.darkSheet.setText(TuxGuitar.getProperty("settings.config.skin.dark-sheet"));
+		this.darkSheet.setSelected(getConfig().getBooleanValue(TGConfigKeys.SKIN_DARK_SHEET, false));
+		this.indent(this.darkSheet, 5, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_FILL, true, false);
 
 		UITableLayout skinPreviewLayout = new UITableLayout();
 		UIPanel skinPreviewComposite = uiFactory.createPanel(getPanel(), false);
@@ -160,6 +167,7 @@ public class SkinOption extends TGSettingsOption{
 			public void run() {
 				if(!isDisposed()){
 					disposePreview();
+					SkinOption.this.darkSheet.setVisible(TGSkinManager.isDark(info.getSkin()));
 					SkinOption.this.nameLabel.setText(info.getName());
 					SkinOption.this.authorLabel.setText(info.getAuthor());
 					SkinOption.this.descriptionLabel.setText(info.getDescription());
@@ -185,6 +193,7 @@ public class SkinOption extends TGSettingsOption{
 			SkinInfo skinInfo = this.combo.getSelectedValue();
 			if( skinInfo != null ){
 				getConfig().setValue(TGConfigKeys.SKIN, skinInfo.getSkin());
+				getConfig().setValue(TGConfigKeys.SKIN_DARK_SHEET, this.darkSheet.isSelected());
 			}
 		}
 	}
@@ -192,6 +201,7 @@ public class SkinOption extends TGSettingsOption{
 	public void updateDefaults(){
 		if(this.initialized){
 			getConfig().setValue(TGConfigKeys.SKIN, getDefaults().getValue(TGConfigKeys.SKIN));
+			getConfig().setValue(TGConfigKeys.SKIN_DARK_SHEET, getDefaults().getValue(TGConfigKeys.SKIN_DARK_SHEET));
 		}
 	}
 

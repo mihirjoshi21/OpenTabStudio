@@ -1,6 +1,8 @@
 package app.tuxguitar.graphics.control;
 
 
+import app.tuxguitar.song.models.TGTrack;
+
 public class TGTrackSpacing extends TGSpacing {
 
 	/***     POSITIONS ARRAY INDICES     ***/
@@ -149,7 +151,7 @@ public class TGTrackSpacing extends TGSpacing {
 		return indexes;
 	}
 
-	public TGTrackSpacing(TGLayout layout){
-		super( layout , POSITIONS , POSITION_COUNT);
+	public TGTrackSpacing(TGLayout layout, TGTrack track){
+		super(layout, track, POSITIONS , POSITION_COUNT);
 	}
 }

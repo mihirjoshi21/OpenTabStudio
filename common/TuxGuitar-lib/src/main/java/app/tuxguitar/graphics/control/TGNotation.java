@@ -14,12 +14,13 @@ public class TGNotation {
 		if (note.getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
 			return MIDDLE_LINE;
 		}
-		int noteValue = layout.getSongManager().getMeasureManager().getRealNoteValue(note);
+		int noteValue = layout.getScoreNoteValue(note);
 
 		if (note.getMeasureImpl().getTrack().isPercussion()) {
 			return layout.getDrumMap().getPosition(noteValue);
 		}
-		int clefPosition = SCORE_CLEF_OFFSETS[note.getMeasureImpl().getClef() - 1];
+		// clef may be higher or lower than usual, notes follow it
+		int clefPosition = SCORE_CLEF_OFFSETS[note.getMeasureImpl().getClef() - 1] - note.getMeasureImpl().getClefShift();
 		int keySignature = note.getMeasureImpl().getKeySignature();
 		int noteIndex = TGMusicKeyUtils.noteIndex(noteValue, keySignature, note.isAltEnharmonic());
 		int noteOctave = TGMusicKeyUtils.noteOctave(noteValue, keySignature, note.isAltEnharmonic());

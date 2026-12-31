@@ -271,6 +271,7 @@ public class TGTrackManager {
 	public void addNewMeasureAfter(TGTrack track,TGMeasureHeader header,TGMeasure measure){
 		TGMeasure newMeasure = getSongManager().getFactory().newMeasure(header);
 		newMeasure.setClef(measure.getClef());
+		newMeasure.setClefShift(measure.getClefShift());
 		newMeasure.setKeySignature(measure.getKeySignature());
 		addMeasure(track,newMeasure);
 	}
@@ -281,6 +282,7 @@ public class TGTrackManager {
 		getSongManager().getMeasureManager().autoCompleteSilences(newMeasure);
 		newMeasure.setTrack(track);
 		newMeasure.setClef(previous.getClef());
+		newMeasure.setClefShift(previous.getClefShift());
 		newMeasure.setKeySignature(previous.getKeySignature());
 		addMeasure(track,header.getNumber() - 1,newMeasure);
 	}
@@ -461,8 +463,14 @@ public class TGTrackManager {
 	 * Cambia el Clef
 	 */
 	public void changeClef(TGTrack track,TGMeasure measure,int clef,boolean toEnd){
+		this.changeClef(track, measure, clef, 0, toEnd);
+	}
+
+	/** @param shift see TGMeasure */
+	public void changeClef(TGTrack track,TGMeasure measure,int clef,int shift,boolean toEnd){
 		//asigno el nuevo clef
 		measure.setClef(clef);
+		measure.setClefShift(shift);
 
 		if(toEnd){
 			List<TGMeasure> measures = getMeasuresBeforeEnd(track,measure.getStart() + 1);
@@ -470,6 +478,7 @@ public class TGTrackManager {
 			while(it.hasNext()){
 				TGMeasure nextMeasure = it.next();
 				nextMeasure.setClef(clef);
+				nextMeasure.setClefShift(shift);
 			}
 		}
 	}

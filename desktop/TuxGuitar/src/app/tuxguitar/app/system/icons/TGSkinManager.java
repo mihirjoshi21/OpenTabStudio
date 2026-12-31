@@ -40,6 +40,10 @@ public class TGSkinManager {
 		TGEventManager.getInstance(this.context).fireEvent(new TGSkinEvent());
 	}
 
+	public static boolean isDark(String skin) {
+		return (skin != null && skin.endsWith(SUFFIX_DARK));
+	}
+
 	public void loadSkin() {
 		this.currentSkin = this.getCurrentSkin();
 	}

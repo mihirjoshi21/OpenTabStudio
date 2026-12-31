@@ -1,13 +1,18 @@
 package app.tuxguitar.app.view.component.tab;
 
+import app.tuxguitar.app.system.icons.TGSkinManager;
+import app.tuxguitar.ui.resource.UIColorModel;
 import app.tuxguitar.app.system.config.TGConfigKeys;
 import app.tuxguitar.app.system.config.TGConfigManager;
 import app.tuxguitar.graphics.control.TGLayoutStyles;
 
 public class TablatureStyles extends TGLayoutStyles {
 
+	private static final int DARKEST = 30;
+
 	public TablatureStyles(TGConfigManager config) {
 		this.setBufferEnabled(true);
+		this.setDrumLabels(config.getStringValue(TGConfigKeys.STYLE_DRUM_LABELS));
 		this.setStringSpacing(config.getIntegerValue(TGConfigKeys.STYLE_STRING_SPACING));
 		this.setScoreLineSpacing(config.getIntegerValue(TGConfigKeys.STYLE_SCORE_LINE_SPACING));
 		this.setFirstMeasureSpacing(config.getIntegerValue(TGConfigKeys.STYLE_FIRST_MEASURE_SPACING));
@@ -46,17 +51,40 @@ public class TablatureStyles extends TGLayoutStyles {
 		this.setGraceFont(config.getFontModelConfigValue(TGConfigKeys.FONT_GRACE));
 		this.setChordFont(config.getFontModelConfigValue(TGConfigKeys.FONT_CHORD));
 		this.setChordFretFont(config.getFontModelConfigValue(TGConfigKeys.FONT_CHORD_FRET));
-		this.setForegroundColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_FOREGROUND));
-		this.setBackgroundColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_BACKGROUND));
-		this.setBackgroundColorPlaying(config.getColorModelConfigValue(TGConfigKeys.COLOR_BACKGROUND_PLAYING));
-		this.setLineColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_LINE));
-		this.setLineColorInvalid(config.getColorModelConfigValue(TGConfigKeys.COLOR_LINE_INVALID));
-		this.setScoreNoteColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_SCORE_NOTE));
-		this.setTabNoteColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_TAB_NOTE));
-		this.setPlayNoteColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_PLAY_NOTE));
-		this.setSelectionColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_SELECTION));
-		this.setLoopSMarkerColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_LOOP_S_MARKER));
-		this.setLoopEMarkerColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_LOOP_E_MARKER));
-		this.setMeasureNumberColor(config.getColorModelConfigValue(TGConfigKeys.COLOR_MEASURE_NUMBER));
+		this.setForegroundColor(getColor(config, TGConfigKeys.COLOR_FOREGROUND));
+		this.setBackgroundColor(getColor(config, TGConfigKeys.COLOR_BACKGROUND));
+		this.setBackgroundColorPlaying(getColor(config, TGConfigKeys.COLOR_BACKGROUND_PLAYING));
+		this.setLineColor(getColor(config, TGConfigKeys.COLOR_LINE));
+		this.setLineColorInvalid(getColor(config, TGConfigKeys.COLOR_LINE_INVALID));
+		this.setScoreNoteColor(getColor(config, TGConfigKeys.COLOR_SCORE_NOTE));
+		this.setTabNoteColor(getColor(config, TGConfigKeys.COLOR_TAB_NOTE));
+		this.setPlayNoteColor(getColor(config, TGConfigKeys.COLOR_PLAY_NOTE));
+		this.setSelectionColor(getColor(config, TGConfigKeys.COLOR_SELECTION));
+		this.setLoopSMarkerColor(getColor(config, TGConfigKeys.COLOR_LOOP_S_MARKER));
+		this.setLoopEMarkerColor(getColor(config, TGConfigKeys.COLOR_LOOP_E_MARKER));
+		this.setMeasureNumberColor(getColor(config, TGConfigKeys.COLOR_MEASURE_NUMBER));
+	}
+
+	/** only on the screen: never used when a song is printed or exported */
+	public static UIColorModel getColor(TGConfigManager config, String key) {
+		UIColorModel color = config.getColorModelConfigValue(key);
+		return (isDarkSheet(config) ? invertLightness(color) : color);
+	}
+
+	public static boolean isDarkSheet(TGConfigManager config) {
+		String skin = config.getStringValue(TGConfigKeys.SKIN);
+		return (TGSkinManager.isDark(skin) && config.getBooleanValue(TGConfigKeys.SKIN_DARK_SHEET, false));
+	}
+
+	/** white becomes dark grey, black becomes white. Hue does not change: red is still red */
+	static UIColorModel invertLightness(UIColorModel color) {
+		int max = Math.max(color.getRed(), Math.max(color.getGreen(), color.getBlue()));
+		int min = Math.min(color.getRed(), Math.min(color.getGreen(), color.getBlue()));
+		int offset = 255 - max - min;
+		return new UIColorModel(darken(color.getRed() + offset), darken(color.getGreen() + offset), darken(color.getBlue() + offset));
+	}
+
+	private static int darken(int value) {
+		return DARKEST + value * (255 - DARKEST) / 255;
 	}
 }

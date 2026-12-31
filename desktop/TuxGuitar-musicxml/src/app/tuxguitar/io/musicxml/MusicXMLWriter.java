@@ -321,7 +321,7 @@ public class MusicXMLWriter{
 	private void writeMeasureAttributes(Node parent, TGMeasure measure, TGMeasure previous, boolean isPercussion){
 		boolean divisionChanges = (previous == null);
 		boolean keyChanges = (previous == null || measure.getKeySignature() != previous.getKeySignature());
-		boolean clefChanges = (previous == null || measure.getClef() != previous.getClef());
+		boolean clefChanges = (previous == null || measure.getClef() != previous.getClef() || measure.getClefShift() != previous.getClefShift());
 		boolean timeSignatureChanges = (previous == null || !measure.getTimeSignature().isEqual(previous.getTimeSignature()));
 
 		if (divisionChanges || keyChanges || clefChanges || timeSignatureChanges){
@@ -340,7 +340,7 @@ public class MusicXMLWriter{
 			this.addNode(measureAttributes, "part-symbol", "none");
 
 			if(clefChanges){
-				this.writeClef(measureAttributes,measure.getClef(), previous == null, isPercussion);
+				this.writeClef(measureAttributes,measure.getClef(), measure.getClefShift(), previous == null, isPercussion);
 			}
 
 			if (!isPercussion && (previous==null || measure.getNumber() == 1)){
@@ -391,7 +391,7 @@ public class MusicXMLWriter{
 		this.addNode(key, "fifths",Integer.toString( value ));
 	}
 
-	private void writeClef(Node parent, int clef, boolean isStart, boolean isPercussion){
+	private void writeClef(Node parent, int clef, int clefShift, boolean isStart, boolean isPercussion){
 		// first clef: score
 		Node node = this.addNode(parent, "clef");
 
@@ -409,19 +409,19 @@ public class MusicXMLWriter{
 		else {
 			if(clef == TGMeasure.CLEF_TREBLE){
 				this.addNode(node, "sign", "G");
-				this.addNode(node, "line", "2");
+				this.addNode(node, "line", String.valueOf(2 + clefShift / 2));
 			}
 			else if(clef == TGMeasure.CLEF_BASS){
 				this.addNode(node, "sign", "F");
-				this.addNode(node, "line", "4");
+				this.addNode(node, "line", String.valueOf(4 + clefShift / 2));
 			}
 			else if(clef == TGMeasure.CLEF_TENOR){
 				this.addNode(node, "sign", "C");
-				this.addNode(node, "line", "4");
+				this.addNode(node, "line", String.valueOf(4 + clefShift / 2));
 			}
 			else if(clef == TGMeasure.CLEF_ALTO){
 				this.addNode(node, "sign", "C");
-				this.addNode(node, "line", "3");
+				this.addNode(node, "line", String.valueOf(3 + clefShift / 2));
 			}
 			// this is incorrect, but leave it for now for correct import
 			this.addNode(node, "clef-octave-change", String.valueOf(-1));

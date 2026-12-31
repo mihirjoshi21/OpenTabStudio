@@ -1,5 +1,8 @@
 package app.tuxguitar.graphics.control;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * The goal of this class is to provide a configurable interface to drum
  * rendering mapping of rendering flags and notes.
@@ -8,6 +11,8 @@ package app.tuxguitar.graphics.control;
  *
  */
 public class TGDrumMap {
+
+	public static final String DEFAULT_LABELS = "35=B, 36=B, 37=X, 38=S, 40=S, 39=CP, 41=F, 43=F, 45=T3, 47=T2, 48=T1, 50=T1, 42=H, 44=P, 46=O, 49=C, 57=C2, 55=SP, 52=CH, 51=R, 59=R, 53=RB, 54=TB, 56=CB";
 
 	private static final int MAX_NOTES = 90;
 	private static final int MAP_POSITION = 0;
@@ -33,9 +38,11 @@ public class TGDrumMap {
 
 	// note#, [render position#, render flags]
 	private int[][] mapping;
+	private final Map<Integer, String> labels = new HashMap<Integer, String>();
 
 	public TGDrumMap() {
 		this.createDefaultMapping();
+		this.setLabels(null);
 	}
 
 	private void createDefaultMapping() {
@@ -97,6 +104,32 @@ public class TGDrumMap {
 		this.mapping[key][MAP_POSITION] = position;
 		this.mapping[key][MAP_KIND] = kind;
 		this.mapping[key][MAP_STRING] = string;
+	}
+
+	/** @return short name of a percussion, its number if there is none */
+	public String getLabel(int value) {
+		String label = this.labels.get(value);
+		return (label != null ? label : String.valueOf(value));
+	}
+
+	/** @param text numbers and labels: "36=B, 38=S". Default ones are used for other percussions */
+	public void setLabels(String text) {
+		this.labels.clear();
+		this.readLabels(DEFAULT_LABELS);
+		if (text != null) {
+			this.readLabels(text);
+		}
+	}
+
+	private void readLabels(String text) {
+		for (String item : text.split(",")) {
+			int index = item.indexOf('=');
+			String key = (index < 0 ? "" : item.substring(0, index).trim());
+			String label = item.substring(index + 1).trim();
+			if (key.matches("\\d{1,3}") && !label.isEmpty()) {
+				this.labels.put(Integer.parseInt(key), label);
+			}
+		}
 	}
 
 	public int getPosition(int value) {

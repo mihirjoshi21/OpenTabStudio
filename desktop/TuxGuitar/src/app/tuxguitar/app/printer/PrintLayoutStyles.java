@@ -45,6 +45,7 @@ public class PrintLayoutStyles extends TGLayoutStyles {
 		this.setFirstNoteSpacing(DEFAULT_FIRST_NOTE_SPACING);
 		this.setMeasureLeftSpacing(DEFAULT_HORIZONTAL_SPACING);
 		this.setMeasureRightSpacing(DEFAULT_HORIZONTAL_SPACING);
+		this.setDrumLabels(config.getStringValue(TGConfigKeys.STYLE_DRUM_LABELS));
 		this.setClefSpacing(DEFAULT_CLEF_SPACING);
 		this.setKeySignatureSpacing(DEFAULT_HORIZONTAL_SPACING);
 		this.setTimeSignatureSpacing(DEFAULT_HORIZONTAL_SPACING);

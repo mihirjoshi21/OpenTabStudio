@@ -100,6 +100,8 @@ import app.tuxguitar.app.action.impl.layout.TGSetTablatureEnabledAction;
 import app.tuxguitar.app.action.impl.layout.TGToggleContinuousScrollingAction;
 import app.tuxguitar.app.action.impl.layout.TGToggleHighlightPlayedBeatAction;
 import app.tuxguitar.app.action.impl.layout.TGTogglePlaybackLineAction;
+import app.tuxguitar.app.action.impl.layout.TGToggleLayoutStyleAction;
+import app.tuxguitar.editor.action.track.TGToggleTrackDisplayAction;
 import app.tuxguitar.app.action.impl.marker.TGGoFirstMarkerAction;
 import app.tuxguitar.app.action.impl.marker.TGGoLastMarkerAction;
 import app.tuxguitar.app.action.impl.marker.TGGoNextMarkerAction;
@@ -325,7 +327,6 @@ import app.tuxguitar.editor.undo.impl.channel.TGUndoableChannelGenericController
 import app.tuxguitar.editor.undo.impl.channel.TGUndoableModifyChannelController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableAltRepeatController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableBeatRangeController;
-import app.tuxguitar.editor.undo.impl.custom.TGUndoableClefController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableCloseRepeatController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableKeySignatureController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableNoteRangeController;
@@ -602,7 +603,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGDecrementDurationAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
 		this.map(TGChangeTempoAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, new TGUndoableTempoController());
 		this.map(TGChangeTempoRangeAction.NAME, LOCKABLE | DISABLE_ON_PLAY);
-		this.map(TGChangeClefAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableClefController());
+		this.map(TGChangeClefAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTrackGenericController());
 		this.map(TGChangeTimeSignatureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTimeSignatureController());
 		this.map(TGChangeKeySignatureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableKeySignatureController());
 		this.map(TGChangeTripletFeelAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTripletFeelController());
@@ -656,6 +657,11 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGSetNumberedEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetChordDiagramEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGTogglePlaybackLineAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		for (TGToggleLayoutStyleAction.Option option : TGToggleLayoutStyleAction.Option.values()) {
+			this.map(option.getActionName(), LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		}
+		this.map(TGToggleTrackDisplayAction.NAME_SCORE, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, new TGUndoableTrackGenericController());
+		this.map(TGToggleTrackDisplayAction.NAME_TABLATURE, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, new TGUndoableTrackGenericController());
 		this.map(TGToggleHighlightPlayedBeatAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGToggleContinuousScrollingAction.NAME, LOCKABLE | SHORTCUT);
 

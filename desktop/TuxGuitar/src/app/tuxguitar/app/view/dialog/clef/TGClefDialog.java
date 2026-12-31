@@ -58,6 +58,19 @@ public class TGClefDialog {
 		clefs.setSelectedValue(measure.getClef());
 		clefLayout.set(clefs, 1, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true, 1, 1, 150f, null, null);
 
+		UILabel positionLabel = uiFactory.createLabel(clef);
+		positionLabel.setText(TuxGuitar.getProperty("composition.clef.position") + ":");
+		clefLayout.set(positionLabel, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, true);
+
+		final UIDropDownSelect<Integer> positions = uiFactory.createDropDownSelect(clef);
+		for (int shift = TGMeasure.MAX_CLEF_SHIFT; shift >= -TGMeasure.MAX_CLEF_SHIFT; shift--) {
+			String lines = (shift / 2 == 0 ? "" : String.valueOf(Math.abs(shift) / 2)) + (shift % 2 == 0 ? "" : "\u00BD");
+			String text = (shift == 0 ? TuxGuitar.getProperty("composition.clef.position.usual") : TuxGuitar.getProperty(shift > 0 ? "composition.clef.position.higher" : "composition.clef.position.lower", new String[] {lines}));
+			positions.addItem(new UISelectItem<Integer>(text, shift));
+		}
+		positions.setSelectedValue(measure.getClefShift());
+		clefLayout.set(positions, 2, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true, 1, 1, 150f, null, null);
+
 		//--------------------To End Checkbox-------------------------------
 		UITableLayout checkLayout = new UITableLayout();
 		UILegendPanel check = uiFactory.createLegendPanel(dialog);
@@ -81,7 +94,7 @@ public class TGClefDialog {
 		buttonOK.setDefaultButton();
 		buttonOK.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
-				changeClef(context.getContext(), song, track, measure, clefs.getSelectedValue(), toEnd.isSelected());
+				changeClef(context.getContext(), song, track, measure, clefs.getSelectedValue(), positions.getSelectedValue(), toEnd.isSelected());
 				dialog.dispose();
 			}
 		});
@@ -100,12 +113,13 @@ public class TGClefDialog {
 		TGDialogUtil.openDialog(dialog, TGDialogUtil.OPEN_STYLE_CENTER | TGDialogUtil.OPEN_STYLE_PACK);
 	}
 
-	public void changeClef(TGContext context, TGSong song, TGTrack track, TGMeasure measure, Integer value, Boolean applyToEnd) {
+	public void changeClef(TGContext context, TGSong song, TGTrack track, TGMeasure measure, Integer value, Integer shift, Boolean applyToEnd) {
 		TGActionProcessor tgActionProcessor = new TGActionProcessor(context, TGChangeClefAction.NAME);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG, song);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_TRACK, track);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_MEASURE, measure);
 		tgActionProcessor.setAttribute(TGChangeClefAction.ATTRIBUTE_CLEF, value);
+		tgActionProcessor.setAttribute(TGChangeClefAction.ATTRIBUTE_CLEF_SHIFT, shift);
 		tgActionProcessor.setAttribute(TGChangeClefAction.ATTRIBUTE_APPLY_TO_END, applyToEnd);
 		tgActionProcessor.processOnNewThread();
 	}

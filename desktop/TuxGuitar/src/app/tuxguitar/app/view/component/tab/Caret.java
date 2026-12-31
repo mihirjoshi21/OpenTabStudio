@@ -162,7 +162,7 @@ public class Caret {
 		if(!TuxGuitar.getInstance().getPlayer().isRunning()){
 			if (this.selectedMeasure != null && !this.selectedMeasure.isOutOfBounds() && this.selectedBeat instanceof TGBeatImpl) {
 				TGBeatImpl beat = (TGBeatImpl)this.selectedBeat;
-				if( (layout.getStyle() & TGLayout.DISPLAY_TABLATURE) != 0){
+				if( (layout.getStyle(beat.getMeasure().getTrack()) & TGLayout.DISPLAY_TABLATURE) != 0){
 					boolean expectedVoice = (getSelectedNote() == null || getSelectedNote().getVoice().getIndex() == getVoice());
 					float stringSpacing = this.tablature.getViewLayout().getStringSpacing();
 					float leftSpacing = beat.getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
@@ -171,7 +171,7 @@ public class Caret {
 					float xMargin = ((width / 2.0f) - (2.0f * layout.getScale()));
 					float yMargin = (height / 2.0f);
 					float x = (this.selectedMeasure.getPosX() + beat.getPosX() + beat.getSpacing(layout) + leftSpacing - xMargin);
-					float y = (this.selectedMeasure.getPosY() + this.selectedMeasure.getTs().getPosition(TGTrackSpacing.POSITION_TABLATURE) + ((this.string * stringSpacing) - stringSpacing) - yMargin);
+					float y = (this.selectedMeasure.getPosY() + this.selectedMeasure.getTs().getPosition(TGTrackSpacing.POSITION_TABLATURE) + layout.getStringPosY(beat.getMeasure().getTrack(), this.string) - yMargin);
 					this.setPaintStyle(painter, expectedVoice);
 
 					painter.setAntialias(false);
@@ -182,7 +182,7 @@ public class Caret {
 						painter.closePath();
 					}
 				}
-				else if( (layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0){
+				else if( (layout.getStyle(beat.getMeasure().getTrack()) & TGLayout.DISPLAY_SCORE) != 0){
 					float line = this.tablature.getViewLayout().getScoreLineSpacing();
 					float leftSpacing = beat.getMeasureImpl().getHeaderImpl().getLeftSpacing(layout);
 					float xMargin = (2.0f * layout.getScale());

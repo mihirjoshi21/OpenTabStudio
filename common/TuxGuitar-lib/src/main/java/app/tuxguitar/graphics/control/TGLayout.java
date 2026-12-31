@@ -14,6 +14,8 @@ import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGMeasureHeader;
 import app.tuxguitar.song.models.TGSong;
+import app.tuxguitar.song.models.TGTrack;
+import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.ui.resource.UIColor;
 import app.tuxguitar.ui.resource.UIPainter;
 import app.tuxguitar.ui.resource.UIRectangle;
@@ -36,6 +38,12 @@ public abstract class TGLayout {
 	public static final int HIDE_DYNAMICS = 0x0200;
 	public static final int DISPLAY_NUMBERED = 0x0400;
 	public static final int HIDE_PLAYBACK_LINE = 0x0800;
+	public static final int FLIP_TABLATURE = 0x1000;	// first string at the bottom
+	public static final int STRING_COLORS = 0x2000;
+	public static final int DRUM_LABELS = 0x4000;	// letters instead of numbers in tablature of drums
+	public static final int SOUNDING_SCORE = 0x8000;	// score shows real pitch: capo is not ignored
+
+	private static final int[][] STRING_COLOR_VALUES = {{229, 57, 53}, {251, 140, 0}, {200, 160, 0}, {67, 160, 71}, {30, 136, 229}, {142, 36, 170}, {109, 76, 65}, {84, 110, 122}};
 
 	private int style;
 	private float scale;
@@ -164,6 +172,7 @@ public abstract class TGLayout {
 			this.durationWidths[i] = (styles.getDurationWidths()[i] * getScale());
 		}
 
+		this.drumMap.setLabels(styles.getDrumLabels());
 		this.getResources().load(styles);
 	}
 
@@ -251,6 +260,47 @@ public abstract class TGLayout {
 	/**
 	 * Pinta las lineas
 	 */
+	/** options, with score and tablature of this track. At least one of them is visible */
+	public int getStyle(TGTrack track) {
+		int trackStyle = this.style;
+		if (!track.isScoreVisible()) {
+			trackStyle &= ~DISPLAY_SCORE;
+			if ((trackStyle & DISPLAY_TABLATURE) == 0) {
+				trackStyle |= DISPLAY_TABLATURE;
+			}
+		} else if (!track.isTablatureVisible()) {
+			trackStyle &= ~DISPLAY_TABLATURE;
+			trackStyle |= DISPLAY_SCORE;
+		}
+		return trackStyle;
+	}
+
+	/** semitones between tablature and score */
+	public int getScoreOffset(TGTrack track) {
+		return ((this.style & SOUNDING_SCORE) != 0 && !track.isPercussion() ? track.getPlayedOffset() : 0);
+	}
+
+	public int getScoreNoteValue(TGNote note) {
+		return getSongManager().getMeasureManager().getRealNoteValue(note) + getScoreOffset(note.getVoice().getBeat().getMeasure().getTrack());
+	}
+
+	/** vertical position of a string in the tablature, first line is 0 */
+	public float getStringPosY(TGTrack track, int string) {
+		int line = ((this.style & FLIP_TABLATURE) != 0 ? track.stringCount() - string : string - 1);
+		return line * getStringSpacing();
+	}
+
+	/** @return null if all strings have the same color */
+	public UIColor getStringColor(int string) {
+		return ((this.style & STRING_COLORS) == 0 ? null : getSongColor(getStringColorValue(string)));
+	}
+
+	/** always the same color for a string, on all instruments */
+	public static TGColor getStringColorValue(int string) {
+		int[] value = STRING_COLOR_VALUES[(string - 1) % STRING_COLOR_VALUES.length];
+		return TGColor.newColor(value[0], value[1], value[2]);
+	}
+
 	public void paintLines(TGTrackImpl track,TGTrackSpacing ts,UIPainter painter,float x,float y,float width) {
 		this.paintLines(track, ts, painter, x, y, width, true);
 	}
@@ -261,7 +311,7 @@ public abstract class TGLayout {
 			float tempY = y;
 
 			//partitura
-			if( (this.style & DISPLAY_SCORE) != 0 ){
+			if( (getStyle(track) & DISPLAY_SCORE) != 0 ){
 				float posY = tempY + ts.getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES);
 
 				painter.initPath();
@@ -274,17 +324,21 @@ public abstract class TGLayout {
 				painter.closePath();
 			}
 			//tablatura
-			if((this.style & DISPLAY_TABLATURE) != 0){
+			if((getStyle(track) & DISPLAY_TABLATURE) != 0){
 				tempY += ts.getPosition(TGTrackSpacing.POSITION_TABLATURE);
 
-				painter.initPath();
-				painter.setAntialias(false);
-				for(int i = 0; i < track.stringCount();i++){
-					painter.moveTo(tempX,tempY);
-					painter.lineTo(tempX + width,tempY);
-					tempY += getStringSpacing();
+				for (int string = 1; string <= track.stringCount(); string++) {
+					UIColor color = (measureIsValid && !track.isPercussion() ? getStringColor(string) : null);
+					if (color != null) {
+						painter.setForeground(color);
+					}
+					float stringY = tempY + getStringPosY(track, string);
+					painter.initPath();
+					painter.setAntialias(false);
+					painter.moveTo(tempX, stringY);
+					painter.lineTo(tempX + width, stringY);
+					painter.closePath();
 				}
-				painter.closePath();
 			}
 		}
 	}
@@ -372,17 +426,17 @@ public abstract class TGLayout {
 		return scale;
 	}
 
-	protected void checkDefaultSpacing(TGTrackSpacing ts){
+	protected void checkDefaultSpacing(TGTrackSpacing ts, TGTrack track){
 		float checkPosition = -1;
 		float minBufferSeparator = getMinBufferSeparator();
-		if( (this.style & DISPLAY_SCORE) != 0 ){
+		if( (getStyle(track) & DISPLAY_SCORE) != 0 ){
 			float bufferSeparator = (ts.getPosition(TGTrackSpacing.POSITION_SCORE_UP_LINES) - ts.getPosition(TGTrackSpacing.POSITION_BUFFER_SEPARATOR));
 			if( bufferSeparator < minBufferSeparator ) {
 				ts.setSize(TGTrackSpacing.POSITION_BUFFER_SEPARATOR,minBufferSeparator - bufferSeparator);
 			}
 			checkPosition = ts.getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES);
 		}
-		else if((this.style & DISPLAY_TABLATURE) != 0){
+		else if((getStyle(track) & DISPLAY_TABLATURE) != 0){
 			float bufferSeparator = (ts.getPosition(TGTrackSpacing.POSITION_TABLATURE) - ts.getPosition(TGTrackSpacing.POSITION_BUFFER_SEPARATOR));
 			if( bufferSeparator < minBufferSeparator ) {
 				ts.setSize(TGTrackSpacing.POSITION_BUFFER_SEPARATOR,minBufferSeparator - bufferSeparator);

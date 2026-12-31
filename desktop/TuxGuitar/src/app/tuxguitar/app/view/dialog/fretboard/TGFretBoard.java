@@ -1,5 +1,8 @@
 package app.tuxguitar.app.view.dialog.fretboard;
 
+import app.tuxguitar.song.models.TGColor;
+import app.tuxguitar.song.models.effects.TGEffectBend;
+import app.tuxguitar.graphics.control.TGLayout;
 import java.util.Iterator;
 import java.util.ArrayList;
 
@@ -95,6 +98,7 @@ public class TGFretBoard {
 	private UISize lastSize;
 	private int stringSpacing;
 	private int lastStringSpacing;
+	private int lastLayoutStyle;
 	private int duration;
 	protected UIDropDownSelect<Integer> handSelector;
 	protected UICanvas fretBoardComposite;
@@ -325,17 +329,30 @@ public class TGFretBoard {
 		return direction;
 	}
 
+	/** same options as in the tablature */
+	private boolean isLayoutOption(int option) {
+		return ((TablatureEditor.getInstance(this.context).getTablature().getViewLayout().getStyle() & option) != 0);
+	}
+
 	private void initStrings(int count) {
 		int fromY = TOP_SPACING;
 		this.strings = new int[count];
 
 		for (int i = 0; i < this.strings.length; i++) {
-			this.strings[i] = fromY + (this.stringSpacing * i);
+			int line = (isLayoutOption(TGLayout.FLIP_TABLATURE) ? count - 1 - i : i);
+			this.strings[i] = fromY + (this.stringSpacing * line);
 		}
 	}
 
 	private void updateEditor(UIPainter painter){
 		if( isVisible() ){
+			int layoutStyle = TablatureEditor.getInstance(this.context).getTablature().getViewLayout().getStyle() & (TGLayout.FLIP_TABLATURE | TGLayout.STRING_COLORS);
+			if (layoutStyle != this.lastLayoutStyle) {
+				this.lastLayoutStyle = layoutStyle;
+				this.disposeFretBoardImage();
+				this.initStrings(getStringCount());
+			}
+
 			if( MidiPlayer.getInstance(this.context).isRunning()){
 				this.beat = TGTransport.getInstance(this.context).getCache().getPlayBeat();
 			}else if(this.externalBeat != null){
@@ -432,25 +449,31 @@ public class TGFretBoard {
 			UIImage fretImage = iconManager.getFretboardFret();
 			UIImage firstFretImage = iconManager.getFretboardFirstFret();
 
-			painterBuffer.drawImage(firstFretImage, 0, 0, firstFretImage.getWidth(), firstFretImage.getHeight(), this.frets[0] - 5,this.strings[0] - 5, firstFretImage.getWidth(),this.strings[this.strings.length - 1] );
+			painterBuffer.drawImage(firstFretImage, 0, 0, firstFretImage.getWidth(), firstFretImage.getHeight(), this.frets[0] - 5,TOP_SPACING - 5, firstFretImage.getWidth(),getBottomString() );
 
 			paintFretPoints(painterBuffer,0);
 			for (int i = 1; i < this.frets.length; i++) {
-				painterBuffer.drawImage(fretImage, 0, 0, fretImage.getWidth(), fretImage.getHeight(), this.frets[i], this.strings[0] - 5,fretImage.getWidth(),this.strings[this.strings.length - 1] );
+				painterBuffer.drawImage(fretImage, 0, 0, fretImage.getWidth(), fretImage.getHeight(), this.frets[i], TOP_SPACING - 5,fretImage.getWidth(),getBottomString() );
 				paintFretPoints(painterBuffer, i);
 			}
 
 			// pinto las cuerdas
 			for (int i = 0; i < this.strings.length; i++) {
-				painterBuffer.setForeground(this.config.getColorString());
-				if(i > 2){
-					painterBuffer.setLineWidth(2);
+				UIColor stringColor = null;
+				if (isLayoutOption(TGLayout.STRING_COLORS) && !getTrack().isPercussion()) {
+					TGColor color = TGLayout.getStringColorValue(i + 1);
+					stringColor = factory.createColor(color.getR(), color.getG(), color.getB());
 				}
+				painterBuffer.setForeground(stringColor != null ? stringColor : this.config.getColorString());
+				painterBuffer.setLineWidth(i > 2 ? 2 : 1);
 				painterBuffer.initPath();
 				painterBuffer.setAntialias(false);
 				painterBuffer.moveTo(this.frets[0], this.strings[i]);
 				painterBuffer.lineTo(this.frets[this.frets.length - 1], this.strings[i]);
 				painterBuffer.closePath();
+				if (stringColor != null) {
+					stringColor.dispose();
+				}
 			}
 
 			// pinto la escala
@@ -461,6 +484,10 @@ public class TGFretBoard {
 		painter.drawImage(this.fretBoard,0,0);
 	}
 
+	private int getBottomString() {
+		return TOP_SPACING + this.stringSpacing * (this.strings.length - 1);
+	}
+
 	private void paintFretPoints(UIPainter painter, int fretIndex) {
 		painter.setBackground(this.config.getColorFretPoint());
 		if ((fretIndex + 1) < this.frets.length) {
@@ -469,8 +496,8 @@ public class TGFretBoard {
 			if (fret == 0) {
 				int size = getOvalSize();
 				int x = this.frets[fretIndex] + ((this.frets[fretIndex + 1] - this.frets[fretIndex]) / 2);
-				int y1 = this.strings[0] + ((this.strings[this.strings.length - 1] - this.strings[0]) / 2) - this.stringSpacing;
-				int y2 = this.strings[0] + ((this.strings[this.strings.length - 1] - this.strings[0]) / 2) + this.stringSpacing;
+				int y1 = TOP_SPACING + ((getBottomString() - TOP_SPACING) / 2) - this.stringSpacing;
+				int y2 = TOP_SPACING + ((getBottomString() - TOP_SPACING) / 2) + this.stringSpacing;
 				painter.initPath(UIPainter.PATH_FILL);
 				painter.addCircle(x, y1, size);
 				painter.addCircle(x, y2, size);
@@ -478,7 +505,7 @@ public class TGFretBoard {
 			} else if (fret == 3 || fret == 5 || fret == 7 || fret == 9) {
 				int size = getOvalSize();
 				int x = this.frets[fretIndex] + ((this.frets[fretIndex + 1] - this.frets[fretIndex]) / 2);
-				int y = this.strings[0] + ((this.strings[this.strings.length - 1] - this.strings[0]) / 2);
+				int y = TOP_SPACING + ((getBottomString() - TOP_SPACING) / 2);
 				painter.initPath(UIPainter.PATH_FILL);
 				painter.addCircle(x, y, size);
 				painter.closePath();
@@ -542,12 +569,18 @@ public class TGFretBoard {
 						}
 						int y = this.strings[stringIndex];
 
-						if( (this.config.getStyle() & TGFretBoardConfig.DISPLAY_TEXT_NOTE) != 0 ){
+						if ((this.config.getStyle() & TGFretBoardConfig.DISPLAY_FRET_NUMBER) != 0 && !track.isPercussion()) {
+							paintKeyText(painter, foregroundColor, color, x, y, String.valueOf(fretIndex));
+						}
+						else if( (this.config.getStyle() & TGFretBoardConfig.DISPLAY_TEXT_NOTE) != 0 ){
 							int realValue = track.getString(note.getString()).getValue() + note.getValue();
 							paintKeyText(painter, foregroundColor, color, x, y, TGMusicKeyUtils.noteName(realValue, keySignature, note.isAltEnharmonic()));
 						}
 						else{
 							paintKeyOval(painter,color, x, y);
+						}
+						if (note.getEffect().isBend() && (this.config.getStyle() & TGFretBoardConfig.DISPLAY_BENDS) != 0) {
+							paintBend(painter, note.getEffect().getBend(), foregroundColor, x, stringIndex);
 						}
 					}
 				}
@@ -562,6 +595,40 @@ public class TGFretBoard {
 				paintBeatNotes(painter, beat, color, foregroundColor);
 			}
 		}
+	}
+
+	/** string is pushed to its highest position, with the amplitude of the bend */
+	private void paintBend(UIPainter painter, TGEffectBend bend, UIColor color, int x, int stringIndex) {
+		int highest = 0;
+		for (TGEffectBend.BendPoint point : bend.getPoints()) {
+			highest = Math.max(highest, point.getValue());
+		}
+		if (highest == 0) {
+			return;
+		}
+		// 3 highest strings are pushed towards the lowest ones, the other ones are pulled
+		int direction = (stringIndex < this.strings.length / 2 ? 1 : -1) * (this.strings[0] < getBottomString() || this.strings.length == 1 ? 1 : -1);
+		float y1 = this.strings[stringIndex] + direction * getOvalSize() / 2f;
+		float y2 = y1 + direction * Math.min(this.stringSpacing * 1.5f, this.stringSpacing * (0.5f + highest / 4f));
+		float left = x - this.fretSpacing / 3f;
+
+		painter.setForeground(color);
+		painter.setBackground(color);
+		painter.setLineWidth(2);
+		painter.initPath();
+		painter.moveTo(x, y1);
+		painter.lineTo(x, y2);
+		painter.moveTo(x - 4, y2 - direction * 4);
+		painter.lineTo(x, y2);
+		painter.lineTo(x + 4, y2 - direction * 4);
+		painter.moveTo(left, this.strings[stringIndex]);
+		painter.cubicTo(x - 6, this.strings[stringIndex], x - 6, y2, x, y2);
+		painter.closePath();
+		painter.setLineWidth(1);
+		painter.setFont(this.config.getFont());
+		int quarters = highest % 4;
+		String label = (highest >= 4 ? String.valueOf(highest / 4) : "") + (quarters == 0 ? "" : quarters == 1 ? "\u00BC" : quarters == 2 ? "\u00BD" : "\u00BE");
+		painter.drawString(label, x + 6, (y1 + y2) / 2f + painter.getFMMiddleLine());
 	}
 
 	private void paintKeyOval(UIPainter painter, UIColor background,int x, int y) {

@@ -94,8 +94,9 @@ public class TGSongSegmentHelper {
 					TGTrackManager tm = this.sm.getTrackManager();
 					TGMeasure measure = (fromNumber > 1 ? tm.getMeasure(currTrack , (fromNumber - 1) ) : tm.getMeasure(currTrack, headerNumber ));
 					int clef = ( measure != null ? measure.getClef() : TGMeasure.DEFAULT_CLEF );
+		int clefShift = ( measure != null ? measure.getClefShift() : 0 );
 					int keySignature = ( measure != null ? measure.getKeySignature() : TGMeasure.DEFAULT_KEY_SIGNATURE );
-					measures = getEmptyMeasures(segment.getHeaders().size(), clef, keySignature);
+					measures = getEmptyMeasures(segment.getHeaders().size(), clef, clefShift, keySignature);
 				}
 				else {
 					this.sm.getTrackManager().allocateMeasureNotesToStrings(tSegment.getStringValues(), measures, currTrack.getStrings(), currTrack.getMaxFret());
@@ -161,11 +162,12 @@ public class TGSongSegmentHelper {
 		}
 	}
 
-	private List<TGMeasure> getEmptyMeasures(int count, int clef, int keySignature) {
+	private List<TGMeasure> getEmptyMeasures(int count, int clef, int clefShift, int keySignature) {
 		List<TGMeasure> measures = new ArrayList<TGMeasure>();
 		for(int i = 0 ; i < count ; i ++ ){
 			TGMeasure measure = this.sm.getFactory().newMeasure(null);
 			measure.setClef(clef);
+			measure.setClefShift(clefShift);
 			measure.setKeySignature(keySignature);
 			measures.add(measure);
 		}

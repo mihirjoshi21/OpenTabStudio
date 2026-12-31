@@ -37,6 +37,8 @@ public abstract class TGTrack {
 	private TGLyric lyrics;
 	private TGSong song;
 	private int maxFret;
+	private boolean scoreVisible = true;
+	private boolean tablatureVisible = true;
 	private int capo;	// fret of the capo, 0 if none. Fret numbers in tablature are relative to the capo
 
 	public TGTrack(TGFactory factory) {
@@ -199,6 +201,29 @@ public abstract class TGTrack {
 		return this.capo;
 	}
 
+	public boolean isScoreVisible() {
+		return this.scoreVisible;
+	}
+
+	/** score and tablature can't be both hidden */
+	public void setScoreVisible(boolean scoreVisible) {
+		this.scoreVisible = scoreVisible;
+		if (!scoreVisible) {
+			this.tablatureVisible = true;
+		}
+	}
+
+	public boolean isTablatureVisible() {
+		return this.tablatureVisible;
+	}
+
+	public void setTablatureVisible(boolean tablatureVisible) {
+		this.tablatureVisible = tablatureVisible;
+		if (!tablatureVisible) {
+			this.scoreVisible = true;
+		}
+	}
+
 	public void setCapo(int capo) {
 		if (capo < 0 || capo > MAX_CAPO) {
 			throw new IllegalArgumentException("invalid capo: " + capo);
@@ -264,6 +289,8 @@ public abstract class TGTrack {
 		this.setChannelId(track.getChannelId());
 		this.setMaxFret(track.getMaxFret());
 		this.setCapo(track.getCapo());
+		this.scoreVisible = track.scoreVisible;
+		this.tablatureVisible = track.tablatureVisible;
 		this.getColor().copyFrom(track.getColor());
 		this.getLyrics().copyFrom(track.getLyrics());
 		for (int i = 0; i < track.getStrings().size(); i++) {

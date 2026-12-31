@@ -1,6 +1,9 @@
 package app.tuxguitar.app.view.menu.impl;
 
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
 import app.tuxguitar.app.action.impl.layout.TGSetNumberedEnabledAction;
 import app.tuxguitar.app.TuxGuitar;
@@ -15,6 +18,7 @@ import app.tuxguitar.app.action.impl.layout.TGSetMultitrackViewAction;
 import app.tuxguitar.app.action.impl.layout.TGSetPageLayoutAction;
 import app.tuxguitar.app.action.impl.layout.TGSetScoreEnabledAction;
 import app.tuxguitar.app.action.impl.layout.TGSetTablatureEnabledAction;
+import app.tuxguitar.app.action.impl.layout.TGToggleLayoutStyleAction;
 import app.tuxguitar.app.action.impl.view.TGOpenMainToolBarSettingsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGToggleChannelsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGToggleEditToolbarAction;
@@ -66,6 +70,7 @@ public class ViewMenuItem extends TGMenuItem {
 	private UIMenuCheckableItem chordName;
 	private UIMenuCheckableItem dynamics;
 	private UIMenuCheckableItem numbered;
+	private Map<TGToggleLayoutStyleAction.Option, UIMenuCheckableItem> options;
 	private UIMenuCheckableItem chordDiagram;
 
 	public ViewMenuItem(UIMenu parent) {
@@ -143,6 +148,14 @@ public class ViewMenuItem extends TGMenuItem {
 		this.dynamics.addSelectionListener(this.createActionProcessor(TGSetDynamicsEnabledAction.NAME));
 		this.numbered.addSelectionListener(this.createActionProcessor(TGSetNumberedEnabledAction.NAME));
 
+		//--TABLATURE AND SCORE OPTIONS--
+		this.options = new EnumMap<TGToggleLayoutStyleAction.Option, UIMenuCheckableItem>(TGToggleLayoutStyleAction.Option.class);
+		for (TGToggleLayoutStyleAction.Option option : TGToggleLayoutStyleAction.Option.values()) {
+			UIMenuCheckableItem item = this.layoutMenuItem.getMenu().createCheckItem();
+			item.addSelectionListener(this.createActionProcessor(option.getActionName()));
+			this.options.put(option, item);
+		}
+
 		//--CHORD STYLE--
 		this.chordMenuItem = this.layoutMenuItem.getMenu().createSubMenuItem();
 
@@ -189,6 +202,9 @@ public class ViewMenuItem extends TGMenuItem {
 		this.compact.setEnabled((style & TGLayout.DISPLAY_MULTITRACK) == 0 || tablature.getViewLayout().getSong().countTracks() == 1);
 		this.compact.setChecked( this.compact.isEnabled() && ((style & TGLayout.DISPLAY_COMPACT) != 0) );
 		this.dynamics.setChecked( (style & TGLayout.HIDE_DYNAMICS) == 0 );
+		for (Map.Entry<TGToggleLayoutStyleAction.Option, UIMenuCheckableItem> option : this.options.entrySet()) {
+			option.getValue().setChecked(option.getKey().isEnabled(style));
+		}
 		this.numbered.setChecked( (style & TGLayout.DISPLAY_NUMBERED) != 0 );
 		this.chordName.setChecked( (style & TGLayout.DISPLAY_CHORD_NAME) != 0 );
 		this.chordDiagram.setChecked( (style & TGLayout.DISPLAY_CHORD_DIAGRAM) != 0 );
@@ -214,6 +230,9 @@ public class ViewMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.compact, "view.layout.compact", TGSetCompactViewAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordMenuItem, "view.layout.chord-style", null);
 		setMenuItemTextAndAccelerator(this.dynamics, "view.layout.dynamics", TGSetDynamicsEnabledAction.NAME);
+		for (Map.Entry<TGToggleLayoutStyleAction.Option, UIMenuCheckableItem> option : this.options.entrySet()) {
+			setMenuItemTextAndAccelerator(option.getValue(), option.getKey().getActionName(), option.getKey().getActionName());
+		}
 		setMenuItemTextAndAccelerator(this.numbered, "view.layout.numbered", TGSetNumberedEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordName, "view.layout.chord-name", TGSetChordNameEnabledAction.NAME);
 		setMenuItemTextAndAccelerator(this.chordDiagram, "view.layout.chord-diagram", TGSetChordDiagramEnabledAction.NAME);

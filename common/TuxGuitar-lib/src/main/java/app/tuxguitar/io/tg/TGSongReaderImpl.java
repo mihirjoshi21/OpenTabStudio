@@ -289,6 +289,12 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			if (node != null) {
 				track.setCapo(readInt(node));
 			}
+			if (this.hasChild(nodeTrack, TAG_HIDDEN_SCORE)) {
+				track.setScoreVisible(false);
+			}
+			if (this.hasChild(nodeTrack, TAG_HIDDEN_TABLATURE)) {
+				track.setTablatureVisible(false);
+			}
 			this.readMeasures(track, nodeTrack);
 			song.addTrack(track);
 			number++;
@@ -323,6 +329,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 		Node nodeMeasure = getChildNode(nodeTrack, TAG_TGMEASURE);
 		int index = 1;
 		int clef = TGMeasure.CLEF_TREBLE;	// default
+		int clefShift = 0;	// usual position
 		int keySignature = 0;	// default
 		while (nodeMeasure != null) {
 			TGMeasure measure = this.factory.newMeasure(track.getSong().getMeasureHeader(index-1));
@@ -330,8 +337,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			Node node = getChildNode(nodeMeasure, TAG_CLEF);
 			if (node != null) {
 				clef = this.mapReadClefs.get(node.getTextContent());
+				clefShift = (node.getAttributes().getNamedItem(TAG_CLEF_SHIFT) == null ? 0 : readAttributeInt(node, TAG_CLEF_SHIFT));
 			}
 			measure.setClef(clef);
+			measure.setClefShift(clefShift);
 			// keySignature
 			node = getChildNode(nodeMeasure, TAG_KEYSIGNATURE);
 			if (node != null) {

@@ -1,6 +1,7 @@
 package app.tuxguitar.graphics.control;
 
 import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGTrack;
 import app.tuxguitar.song.models.TGBeatMark;
 
 
@@ -47,7 +48,7 @@ public class TGBeatSpacing extends TGSpacing {
 		EFFECT_POSITIONS ,
 	};
 
-	public TGBeatSpacing(TGLayout layout) {
-		super(layout, POSITIONS, EFFECT_POSITIONS.length );
+	public TGBeatSpacing(TGLayout layout, TGTrack track) {
+		super(layout, track, POSITIONS, EFFECT_POSITIONS.length );
 	}
 }

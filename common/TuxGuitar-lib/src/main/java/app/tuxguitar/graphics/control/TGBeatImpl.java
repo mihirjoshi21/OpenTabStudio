@@ -200,7 +200,7 @@ public class TGBeatImpl extends TGBeat{
 	}
 
 	public void resetEffectsSpacing( TGLayout layout ){
-		this.bs = new TGBeatSpacing( layout );
+		this.bs = new TGBeatSpacing(layout, getMeasure().getTrack());
 		this.accentuated = false;
 		this.heavyAccentuated = false;
 		this.harmonic = false;
@@ -221,7 +221,7 @@ public class TGBeatImpl extends TGBeat{
 		if(effect.isHeavyAccentuatedNote()){
 			this.heavyAccentuated = true;
 		}
-		if(effect.isHarmonic() && (layout.getStyle() & TGLayout.DISPLAY_SCORE) == 0 ){
+		if(effect.isHarmonic() && (layout.getStyle(getMeasure().getTrack()) & TGLayout.DISPLAY_SCORE) == 0 ){
 			this.harmonic = true;
 		}
 		if(effect.isTapping()){
@@ -302,7 +302,7 @@ public class TGBeatImpl extends TGBeat{
 	}
 
 	public void paint(TGLayout layout,UIPainter painter, float fromX, float fromY, boolean highlightPlayedBeat) {
-		if(!layout.isPlayModeEnabled() && (layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0 ){
+		if(!layout.isPlayModeEnabled() && (layout.getStyle(getMeasure().getTrack()) & TGLayout.DISPLAY_SCORE) != 0 ){
 			paintExtraLines(painter, layout,fromX, fromY);
 		}
 		for(int v = 0; v < TGBeat.MAX_VOICES; v ++){
@@ -328,7 +328,7 @@ public class TGBeatImpl extends TGBeat{
 			float leftSpacing = 8f* scale;
 			float rightSpacing = 15f* scale;
 			float width = this.effectWidth + leftSpacing + rightSpacing;
-			int style = layout.getStyle();
+			int style = layout.getStyle(getMeasure().getTrack());
 			float yHighestNote = 0;
 			float yLowestNote = 0;
 			if ( (style & TGLayout.DISPLAY_SCORE) != 0) {
@@ -347,11 +347,11 @@ public class TGBeatImpl extends TGBeat{
 			float y1 = playedMeasure.getY();
 			float y2 = y1 + playedMeasure.getHeight();
 			// adapt to lowest note, only if tablature is not displayed
-			if ((layout.getStyle() & TGLayout.DISPLAY_TABLATURE) == 0) {
+			if ((layout.getStyle(getMeasure().getTrack()) & TGLayout.DISPLAY_TABLATURE) == 0) {
 				y2 = Math.max(y2, y1 + yLowestNote + 3*layout.getScoreLineSpacing());
 			}
 			// adapt to highest note, only if score is displayed
-			if ((layout.getStyle() & TGLayout.DISPLAY_SCORE) != 0) {
+			if ((layout.getStyle(getMeasure().getTrack()) & TGLayout.DISPLAY_SCORE) != 0) {
 				y1 += yHighestNote;
 			}
 			painter.setLineWidth(layout.getLineWidth(1));
@@ -428,7 +428,7 @@ public class TGBeatImpl extends TGBeat{
 	}
 
 	public void paintStroke(TGLayout layout, UIPainter painter, float fromX, float fromY){
-		int style = layout.getStyle();
+		int style = layout.getStyle(getMeasure().getTrack());
 		float scale = layout.getScale();
 		float x = (fromX + getPosX() + getSpacing(layout) + ( 12f * scale ));
 		float y1 = 0;

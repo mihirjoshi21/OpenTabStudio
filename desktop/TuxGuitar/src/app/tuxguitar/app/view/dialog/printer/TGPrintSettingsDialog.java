@@ -1,5 +1,6 @@
 package app.tuxguitar.app.view.dialog.printer;
 
+import app.tuxguitar.app.view.component.tab.TablatureEditor;
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.ui.TGApplication;
 import app.tuxguitar.app.view.controller.TGViewContext;
@@ -212,6 +213,10 @@ public class TGPrintSettingsDialog {
 				style |= (blackAndWhite.isSelected() ? TGLayout.DISPLAY_MODE_BLACK_WHITE : 0);
 				style |= (compactMode.isSelected() ? TGLayout.DISPLAY_COMPACT : 0);
 				style |= (numberedEnabled.isSelected() ? TGLayout.DISPLAY_NUMBERED : 0);
+
+				// same tablature as on the screen
+				int viewStyle = TablatureEditor.getInstance(context.getContext()).getTablature().getViewLayout().getStyle();
+				style |= (viewStyle & (TGLayout.FLIP_TABLATURE | TGLayout.STRING_COLORS | TGLayout.DRUM_LABELS | TGLayout.SOUNDING_SCORE));
 
 				Integer selectedTrack = (!trackAllCheck.isSelected() ? trackCombo.getSelectedValue() : null);
 

@@ -180,6 +180,9 @@ public class TGStream {
 	protected static final String TAG_AUTOMATION_TYPE = "type";
 	protected static final String TAG_AUTOMATION_POSITION = "position";
 	protected static final String TAG_AUTOMATION_GRADUAL = "gradual";
+	protected static final String TAG_HIDDEN_SCORE = "hiddenScore";
+	protected static final String TAG_HIDDEN_TABLATURE = "hiddenTablature";
+	protected static final String TAG_CLEF_SHIFT = "shift";
 	protected static final String TAG_CAPO = "capo";
 
 	protected Map<String, Integer> tripletsReadMap;

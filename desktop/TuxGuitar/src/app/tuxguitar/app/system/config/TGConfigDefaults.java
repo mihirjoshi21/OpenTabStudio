@@ -1,5 +1,6 @@
 package app.tuxguitar.app.system.config;
 
+import app.tuxguitar.graphics.control.TGDrumMap;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +35,8 @@ public class TGConfigDefaults{
 	public static void loadProperties(TGProperties properties){
 		loadProperty(properties, TGConfigKeys.SKIN, DEFAULT_SKIN);
 		loadProperty(properties, TGConfigKeys.SKIN_DARK_AUTO, true);
+		loadProperty(properties, TGConfigKeys.SKIN_DARK_SHEET, false);
+		loadProperty(properties, TGConfigKeys.STYLE_DRUM_LABELS, TGDrumMap.DEFAULT_LABELS);
 		loadProperty(properties, TGConfigKeys.WINDOW_TITLE, "${appname} - ${filename}");
 		loadProperty(properties, TGConfigKeys.SHOW_SPLASH, true);
 		loadProperty(properties, TGConfigKeys.MAXIMIZED, false);

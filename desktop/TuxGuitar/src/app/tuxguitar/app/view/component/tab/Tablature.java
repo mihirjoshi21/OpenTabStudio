@@ -201,8 +201,8 @@ public class Tablature implements TGController {
 	public void loadCaretStyles() {
 		TGConfigManager config = TGConfigManager.getInstance(this.context);
 
-		getCaret().setColorCurrentVoice(config.getColorModelConfigValue(TGConfigKeys.COLOR_CARET_CURRENT_VOICE));
-		getCaret().setColorOtherVoice(config.getColorModelConfigValue(TGConfigKeys.COLOR_CARET_OTHER_VOICE));
+		getCaret().setColorCurrentVoice(TablatureStyles.getColor(config, TGConfigKeys.COLOR_CARET_CURRENT_VOICE));
+		getCaret().setColorOtherVoice(TablatureStyles.getColor(config, TGConfigKeys.COLOR_CARET_OTHER_VOICE));
 		getCaret().setAlpha(config.getIntegerValue(TGConfigKeys.COLOR_CARET_ALPHA));
 	}
 

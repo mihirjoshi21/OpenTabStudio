@@ -19,6 +19,7 @@ public class TGLayoutStyles {
 	private float measureLeftSpacing;
 	private float measureRightSpacing;
 	private float clefSpacing;
+	private String drumLabels;
 	private float keySignatureSpacing;
 	private float timeSignatureSpacing;
 	private float chordFretIndexSpacing;
@@ -167,6 +168,15 @@ public class TGLayoutStyles {
 
 	public void setMeasureRightSpacing(float measureRightSpacing) {
 		this.measureRightSpacing = measureRightSpacing;
+	}
+
+	/** letters for drums, see TGDrumMap. null: default ones */
+	public String getDrumLabels() {
+		return this.drumLabels;
+	}
+
+	public void setDrumLabels(String drumLabels) {
+		this.drumLabels = drumLabels;
 	}
 
 	public float getClefSpacing() {

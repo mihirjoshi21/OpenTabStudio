@@ -25,11 +25,13 @@ public abstract class TGMeasure {
 	public static final int CLEF_ALTO = 4;
 
 	public static final int DEFAULT_CLEF = CLEF_TREBLE;
+	public static final int MAX_CLEF_SHIFT = 4;
 	public static final int DEFAULT_KEY_SIGNATURE= 0;
 
 	private TGMeasureHeader header;
 	private TGTrack track;
 	private int clef;
+	private int clefShift;
 	private int keySignature;
 
 	private List<TGBeat> beats;
@@ -56,6 +58,18 @@ public abstract class TGMeasure {
 
 	public void setClef(int clef) {
 		this.clef = clef;
+	}
+
+	/** @return steps between the usual position of the clef and the current one, positive if it is higher. 2 steps for one line */
+	public int getClefShift() {
+		return this.clefShift;
+	}
+
+	public void setClefShift(int clefShift) {
+		if (Math.abs(clefShift) > MAX_CLEF_SHIFT) {
+			throw new IllegalArgumentException("invalid clef position: " + clefShift);
+		}
+		this.clefShift = clefShift;
 	}
 
 	public int getKeySignature() {
@@ -179,6 +193,7 @@ public abstract class TGMeasure {
 	public void copyFrom(TGFactory factory, TGMeasure measure){
 		this.automations.copyFrom(measure.automations);
 		this.clef = measure.getClef();
+		this.clefShift = measure.clefShift;
 		this.keySignature = measure.getKeySignature();
 		this.beats.clear();
 		for(int i = 0; i < measure.countBeats(); i ++){

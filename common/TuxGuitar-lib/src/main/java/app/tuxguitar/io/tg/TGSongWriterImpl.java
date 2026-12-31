@@ -263,6 +263,12 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (track.getCapo() != 0) {
 			this.addNodeInt(nodeTrack, TAG_CAPO, track.getCapo());
 		}
+		if (!track.isScoreVisible()) {
+			this.addNode(nodeTrack, TAG_HIDDEN_SCORE);
+		}
+		if (!track.isTablatureVisible()) {
+			this.addNode(nodeTrack, TAG_HIDDEN_TABLATURE);
+		}
 		this.writeMeasures(track.getMeasures(), nodeTrack);
 
 	}
@@ -272,8 +278,11 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		while (measures.hasNext()) {
 			TGMeasure measure = measures.next();
 			Node nodeMeasure = this.addNode(nodeTrack, TAG_TGMEASURE);
-			if ((precedingMeasure == null) || (precedingMeasure.getClef() != measure.getClef())) {
-				this.addNode(nodeMeasure, TAG_CLEF, this.mapWriteClefs.get(measure.getClef()));
+			if ((precedingMeasure == null) || (precedingMeasure.getClef() != measure.getClef()) || (precedingMeasure.getClefShift() != measure.getClefShift())) {
+				Node nodeClef = this.addNode(nodeMeasure, TAG_CLEF, this.mapWriteClefs.get(measure.getClef()));
+				if (measure.getClefShift() != 0) {
+					this.addAttributeInt(nodeClef, TAG_CLEF_SHIFT, measure.getClefShift());
+				}
 			}
 			if ((precedingMeasure==null) || (precedingMeasure.getKeySignature() != measure.getKeySignature())) {
 				this.addNodeInt(nodeMeasure, TAG_KEYSIGNATURE, measure.getKeySignature());

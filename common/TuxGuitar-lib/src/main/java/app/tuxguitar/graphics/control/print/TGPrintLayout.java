@@ -57,7 +57,6 @@ public class TGPrintLayout extends TGLayout {
 		this.setWidth(0);
 		this.setHeight(0);
 
-		int style = getStyle();
 		float posY = 0f;
 		float height = getFirstTrackSpacing();
 		float lineHeight = 0;
@@ -65,6 +64,7 @@ public class TGPrintLayout extends TGLayout {
 		Iterator<TGTrack> tracks = getSong().getTracks();
 		while(tracks.hasNext()) {
 			TGTrackImpl track = (TGTrackImpl) tracks.next();
+			int style = getStyle(track);
 			if( this.settings.getTrackNumber() < 0 || track.getNumber() == this.settings.getTrackNumber() ) {
 				this.openPage();
 
@@ -73,7 +73,7 @@ public class TGPrintLayout extends TGLayout {
 
 				((TGLyricImpl)track.getLyrics()).start(getSkippedBeats(track));
 
-				TGTrackSpacing ts = new TGTrackSpacing(this) ;
+				TGTrackSpacing ts = new TGTrackSpacing(this, track) ;
 				TempLine line = getTempLines(track,( this.settings.getFromMeasure() - 1 ),ts);
 				while(!line.measures.isEmpty()){
 
@@ -89,7 +89,7 @@ public class TGPrintLayout extends TGLayout {
 						ts.setSize(TGTrackSpacing.POSITION_TABLATURE, ((style & DISPLAY_SCORE) != 0 ?  track.getTabHeight() + getStringSpacing() + 1 : Math.max( line.maxY, track.getTabHeight() + getStringSpacing() + 1) ));
 					}
 					ts.setSize(TGTrackSpacing.POSITION_LYRIC,10);
-					checkDefaultSpacing(ts);
+					checkDefaultSpacing(ts, track);
 
 					lineHeight = ts.getSize();
 					//Verifico si entra en la pagina actual
@@ -108,7 +108,7 @@ public class TGPrintLayout extends TGLayout {
 					posY += lineHeightWithSpacing;
 					height += lineHeightWithSpacing;
 
-					ts = new TGTrackSpacing(this) ;
+					ts = new TGTrackSpacing(this, track) ;
 					line = getTempLines(track,( line.lastIndex + 1 ),ts);
 				}
 
@@ -230,7 +230,7 @@ public class TGPrintLayout extends TGLayout {
 				headerOffset += 20.0f * getScale();
 			}
 
-			if (!track.isPercussion() && ((getStyle() & DISPLAY_TABLATURE) != 0)) {
+			if (!track.isPercussion() && ((getStyle(track) & DISPLAY_TABLATURE) != 0)) {
 				String tuningLabel = getStringsTuningLabel(track);
 				if (tuningLabel != null && !tuningLabel.isEmpty()) {
 					String tuningLine = TGMessagesManager.getProperty("tuning") + ": " + tuningLabel;

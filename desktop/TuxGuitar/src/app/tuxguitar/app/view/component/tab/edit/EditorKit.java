@@ -108,8 +108,18 @@ public class EditorKit {
 		return this.mouseKit;
 	}
 
+	/** note on the first line, it depends on the clef and on its position */
+	private static int getFirstLineNoteIndex(TGMeasure measure) {
+		return TGMusicKeyUtils.noteIndexAddInterval(FIRST_LINE_NOTE_INDEX[measure.getClef() - 1], -measure.getClefShift());
+	}
+
+	private static int getFirstLineNoteOctave(TGMeasure measure) {
+		int clef = measure.getClef() - 1;
+		return TGMusicKeyUtils.noteOctaveAddInterval(FIRST_LINE_NOTE_INDEX[clef], FIRST_LINE_NOTE_OCTAVE[clef], -measure.getClefShift());
+	}
+
 	public boolean isScoreEnabled(){
-		return ((getTablature().getViewLayout().getStyle() & TGLayout.DISPLAY_SCORE) != 0);
+		return ((getTablature().getViewLayout().getStyle(getTablature().getCaret().getTrack()) & TGLayout.DISPLAY_SCORE) != 0);
 	}
 
 	public boolean isMouseEditionAvailable(){
@@ -217,14 +227,13 @@ public class EditorKit {
 
 	private TGString findSelectedString(TGMeasureImpl measure, float y) {
 		TGString string = null;
-		float stringSpacing = getTablature().getViewLayout().getStringSpacing();
 		float minorDistance = 0;
 		float firstStringY = measure.getPosY() + measure.getTs().getPosition(TGTrackSpacing.POSITION_TABLATURE);
 
 		Iterator<TGString> it = measure.getTrack().getStrings().iterator();
 		while(it.hasNext()){
 			TGString currString = it.next();
-			float distanceX = Math.abs(y - (firstStringY + ((currString.getNumber() * stringSpacing) - stringSpacing)));
+			float distanceX = Math.abs(y - (firstStringY + getTablature().getViewLayout().getStringPosY(measure.getTrack(), currString.getNumber())));
 			if(string == null || distanceX < minorDistance){
 				string = currString;
 				minorDistance = distanceX;
@@ -320,8 +329,8 @@ public class EditorKit {
 				if(y >= (yFirstLine - topHeight) && y  < (yLastLine + bottomHeight)){
 					int keySignature = measure.getKeySignature();
 					// find note pitch, by comparison with first line note
-					int noteIndexFirstLine = FIRST_LINE_NOTE_INDEX[measure.getClef()-1];
-					int octaveFirstLine = FIRST_LINE_NOTE_OCTAVE[measure.getClef()-1];
+					int noteIndexFirstLine = getFirstLineNoteIndex(measure);
+					int octaveFirstLine = getFirstLineNoteOctave(measure);
 					// distance of selected note to first line note, in number of notes (1 note = lineSpacing/2)
 					int noteIndexOffset = Math.round(2 * (yFirstLine - y) / lineSpacing);
 					// get selected note index and octave
@@ -345,6 +354,8 @@ public class EditorKit {
 							noteValue--;
 						}
 					}
+					// score may show the real pitch
+					noteValue -= getTablature().getViewLayout().getScoreOffset(track);
 					if(noteValue >= minValue && noteValue <= maxValue){
 						TGVoiceImpl voice = findBestVoice(measure, x);
 						if( voice != null ){
@@ -471,8 +482,8 @@ public class EditorKit {
 
 						painter.setForeground(layout.getResources().getLineColor());
 						// reference: first line of score, move up line per line (2 notes) until too high
-						int noteIndex=FIRST_LINE_NOTE_INDEX[measure.getClef()-1];
-						int noteOctave=FIRST_LINE_NOTE_OCTAVE[measure.getClef() -1];
+						int noteIndex=getFirstLineNoteIndex(measure);
+						int noteOctave=getFirstLineNoteOctave(measure);
 						for(float y = (yFirstLine - lineSpacing); y >= (yFirstLine - topHeight); y -= lineSpacing){
 							noteOctave = TGMusicKeyUtils.noteOctaveAddInterval(noteIndex, noteOctave, 2);
 							noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndex, 2);
@@ -487,9 +498,9 @@ public class EditorKit {
 							painter.closePath();
 						}
 						// reference: last line of score, move down line per line (2 notes) until too low
-						noteIndex=TGMusicKeyUtils.noteIndexAddInterval(FIRST_LINE_NOTE_INDEX[measure.getClef()-1], -8);
+						noteIndex=TGMusicKeyUtils.noteIndexAddInterval(getFirstLineNoteIndex(measure), -8);
 						noteOctave=TGMusicKeyUtils.noteOctaveAddInterval(
-								FIRST_LINE_NOTE_INDEX[measure.getClef()-1], FIRST_LINE_NOTE_OCTAVE[measure.getClef()-1], -8);
+								getFirstLineNoteIndex(measure), getFirstLineNoteOctave(measure), -8);
 						for(float y = yLastLine + lineSpacing; y <= (yLastLine + bottomHeight); y += lineSpacing){
 							noteOctave = TGMusicKeyUtils.noteOctaveAddInterval(noteIndex, noteOctave, -2);
 							noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndex, -2);
