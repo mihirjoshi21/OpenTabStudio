@@ -1,0 +1,8 @@
+package org.w3c.dom;
+
+public interface NamedNodeMap {
+	int getLength();
+	Node item(int index);
+	Node getNamedItem(String name);
+	Node setNamedItem(Node node);
+}

@@ -1,3 +1,9 @@
+OpenTabStudio, next version, changes:
+
+* The code of the application can be used in a browser: it is translated to JavaScript, see web/README.md
+* Guitar Pro 3, 4 and 5: damaged files do not block the application any more
+* Guitar Pro 7 and 8: empty files in a song can be written
+
 OpenTabStudio 1.0.1 (2026-12-31) changes:
 
 * New icon and images, name of the application in all languages, help and packages

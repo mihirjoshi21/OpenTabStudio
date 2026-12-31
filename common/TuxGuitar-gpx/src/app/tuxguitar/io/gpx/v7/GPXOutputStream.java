@@ -45,7 +45,9 @@ public class GPXOutputStream implements TGSongWriter {
 
 	private static void write(ZipOutputStream zip, String name, byte[] content) throws IOException {
 		zip.putNextEntry(new ZipEntry(name));
-		zip.write(content);
+		if (content.length > 0) {	// the web version can't write an empty content
+			zip.write(content);
+		}
 		zip.closeEntry();
 	}
 

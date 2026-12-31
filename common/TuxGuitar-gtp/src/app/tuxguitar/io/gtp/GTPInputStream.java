@@ -12,9 +12,12 @@ import app.tuxguitar.song.models.TGSong;
 
 public abstract class GTPInputStream extends GTPFileFormat implements TGSongReader{
 
+	private static final int MAX_MISSING = 10000;
+
 	private GTPFileFormatVersion version;
 	private GTPFileFormatVersion[] versions;
 	private InputStream stream;
+	private int missing;
 
 	public GTPInputStream(GTPSettings settings, GTPFileFormatVersion[] versions){
 		super(settings);
@@ -27,6 +30,7 @@ public abstract class GTPInputStream extends GTPFileFormat implements TGSongRead
 		try {
 			this.version = null;
 			this.stream = handle.getInputStream();
+			this.missing = 0;
 			this.init(handle.getFactory());
 
 			handle.setSong(this.readSong());
@@ -52,50 +56,60 @@ public abstract class GTPInputStream extends GTPFileFormat implements TGSongRead
 		}
 	}
 
+	/** Damaged files can ask for millions of measures: stops when much more is read than what the file has. A few missing bytes are zeros. */
+	private int check(int count, int size) throws IOException {
+		if (count < size && (this.missing += 1) > MAX_MISSING) {
+			throw new IOException("Unexpected end of file");
+		}
+		return count;
+	}
+
 	protected int read() throws IOException {
-		return this.stream.read();
+		int value = this.stream.read();
+		check(value < 0 ? 0 : 1, 1);
+		return value;
 	}
 
 	protected int read(byte[] bytes) throws IOException {
-		return this.stream.read(bytes);
+		return check(this.stream.read(bytes), bytes.length);
 	}
 
 	protected int read(byte[] bytes,int off,int len) throws IOException {
-		return this.stream.read(bytes,off,len);
+		return check(this.stream.read(bytes,off,len), len);
 	}
 
 	protected void skip(int bytes) throws IOException{
-		this.stream.read(new byte[bytes]);
+		read(new byte[bytes]);
 	}
 
 	protected int readUnsignedByte() throws IOException {
-		return (this.stream.read() & 0xff);
+		return (read() & 0xff);
 	}
 
 	protected byte readByte() throws IOException {
-		return ((byte)this.stream.read());
+		return ((byte)read());
 	}
 
 	protected boolean readBoolean() throws IOException {
-		return (this.stream.read() == 1);
+		return (read() == 1);
 	}
 
 	protected int readInt() throws IOException {
 		byte[] bytes = new byte[4];
-		this.stream.read(bytes);
+		read(bytes);
 		return ((bytes[3] & 0xff) << 24) | ((bytes[2] & 0xff) << 16) | ((bytes[1] & 0xff) << 8) | (bytes[0] & 0xff);
 	}
 
 	protected long readLong() throws IOException {
 		byte[] bytes = new byte[8];
-		this.stream.read(bytes);
+		read(bytes);
 		return ((long) (bytes[7] & 0xff) << 56) | ((long) (bytes[6] & 0xff) << 48) | ((long) (bytes[5] & 0xff) << 40) | ((long) (bytes[4] & 0xff) << 32) |
 			   ((long) (bytes[3] & 0xff) << 24) | ((long) (bytes[2] & 0xff) << 16) | ((long) (bytes[1] & 0xff) << 8) | (bytes[0] & 0xff);
 	}
 
 	protected String readString(int size, int len, String charset) throws IOException{
 		byte[] bytes = new byte[ (size > 0 ? size : len ) ];
-		this.stream.read(bytes);
+		read(bytes);
 		return newString(bytes,(len >= 0 && len <= bytes.length ? len : size ), charset);
 	}
 
