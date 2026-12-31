@@ -6,6 +6,8 @@ import app.tuxguitar.app.action.impl.transport.TGTransportPlayPauseAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopEHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopSHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportStopAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportSpeedAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportToggleLoopAction;
 import app.tuxguitar.app.system.icons.TGIconManager;
 import app.tuxguitar.app.view.component.tab.Tablature;
 import app.tuxguitar.app.view.component.tab.TablatureEditor;
@@ -31,6 +33,9 @@ public class TransportMenuItem extends TGMenuItem {
 	private UIMenuCheckableItem metronome;
 	private UIMenuCheckableItem countDown;
 	private UIMenuActionItem mode;
+	private UIMenuActionItem speedIncrease;
+	private UIMenuActionItem speedDecrease;
+	private UIMenuCheckableItem loop;
 	private UIMenuCheckableItem loopSHeader;
 	private UIMenuCheckableItem loopEHeader;
 	private UIMenuCheckableItem highlightPlayedBeat;
@@ -69,6 +74,19 @@ public class TransportMenuItem extends TGMenuItem {
 		//--SEPARATOR--
 		this.transportMenuItem.getMenu().createSeparator();
 
+		//--SPEED--
+		this.speedIncrease = this.transportMenuItem.getMenu().createActionItem();
+		this.speedIncrease.addSelectionListener(this.createActionProcessor(TGTransportSpeedAction.Increase.NAME));
+		this.speedDecrease = this.transportMenuItem.getMenu().createActionItem();
+		this.speedDecrease.addSelectionListener(this.createActionProcessor(TGTransportSpeedAction.Decrease.NAME));
+
+		//--SEPARATOR--
+		this.transportMenuItem.getMenu().createSeparator();
+
+		//--LOOP--
+		this.loop = this.transportMenuItem.getMenu().createCheckItem();
+		this.loop.addSelectionListener(this.createActionProcessor(TGTransportToggleLoopAction.NAME));
+
 		//--LOOP START--
 		this.loopSHeader = this.transportMenuItem.getMenu().createCheckItem();
 		this.loopSHeader.addSelectionListener(this.createActionProcessor(TGTransportSetLoopSHeaderAction.NAME));
@@ -98,6 +116,7 @@ public class TransportMenuItem extends TGMenuItem {
 		this.stop.setEnabled(running);
 		this.metronome.setChecked(TuxGuitar.getInstance().getPlayer().isMetronomeEnabled());
 		this.countDown.setChecked(TuxGuitar.getInstance().getPlayer().getCountDown().isEnabled());
+		this.loop.setChecked( pm.isLoop() );
 		this.loopSHeader.setEnabled( pm.isLoop() );
 		this.loopSHeader.setChecked( measure != null && measure.getNumber() == pm.getLoopSHeader() );
 		this.loopEHeader.setEnabled( pm.isLoop() );
@@ -118,6 +137,9 @@ public class TransportMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.mode, "transport.mode", TGOpenTransportModeDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.metronome, "transport.metronome", TGTransportMetronomeAction.NAME);
 		setMenuItemTextAndAccelerator(this.countDown, "transport.count-down", TGTransportCountDownAction.NAME);
+		setMenuItemTextAndAccelerator(this.speedIncrease, "transport.speed-increase", TGTransportSpeedAction.Increase.NAME);
+		setMenuItemTextAndAccelerator(this.speedDecrease, "transport.speed-decrease", TGTransportSpeedAction.Decrease.NAME);
+		setMenuItemTextAndAccelerator(this.loop, "transport.loop", TGTransportToggleLoopAction.NAME);
 		setMenuItemTextAndAccelerator(this.loopSHeader, "transport.set-loop-start", TGTransportSetLoopSHeaderAction.NAME);
 		setMenuItemTextAndAccelerator(this.loopEHeader, "transport.set-loop-end", TGTransportSetLoopEHeaderAction.NAME);
 		setMenuItemTextAndAccelerator(this.highlightPlayedBeat, "transport.highlight-played-beat", TGToggleHighlightPlayedBeatAction.NAME);
@@ -129,6 +151,7 @@ public class TransportMenuItem extends TGMenuItem {
 		this.metronome.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_METRONOME));
 		this.countDown.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_COUNT_IN));
 		this.mode.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_MODE));
+		this.loop.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_LOOP));
 		this.loopSHeader.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_LOOP_START));
 		this.loopEHeader.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_LOOP_END));
 		this.highlightPlayedBeat.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.TRANSPORT_HIGHLIGHT_PLAYED_BEAT));

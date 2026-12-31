@@ -23,6 +23,7 @@ import app.tuxguitar.ui.widget.UIRadioButton;
 import app.tuxguitar.ui.widget.UISpinner;
 import app.tuxguitar.ui.widget.UIWindow;
 import app.tuxguitar.util.TGContext;
+import app.tuxguitar.util.TGTapTempo;
 
 public class TGTempoDialog {
 
@@ -88,6 +89,22 @@ public class TGTempoDialog {
 		tempo.setIncrement(precision);
 		tempo.setValue((int) Math.round(currentTempo.getPreciseRawValue() * precision));
 		tempoValueLayout.set(tempo, 1, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, false, true, 1, 1, 150f, null, null);
+
+		final TGTapTempo tapTempo = new TGTapTempo();
+		UIButton tap = uiFactory.createButton(tempoValuePanel);
+		tap.setText(TuxGuitar.getProperty("composition.tempo.tap"));
+		tap.setToolTipText(TuxGuitar.getProperty("composition.tempo.tap.tip"));
+		tap.addSelectionListener(new UISelectionListener() {
+			public void onSelect(UISelectionEvent event) {
+				Double value = tapTempo.tap(System.nanoTime() / 1000000);
+				if (value != null) {
+					// one decimal is enough, nobody is more accurate
+					double rounded = Math.round(value * 10) / 10d;
+					tempo.setValue((int) Math.round(Math.max(TGChangeTempoRangeAction.MIN_TEMPO, Math.min(TGChangeTempoRangeAction.MAX_TEMPO, rounded)) * precision));
+				}
+			}
+		});
+		tempoValueLayout.set(tap, 1, 3, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, false, true, 1, 1, 80f, null, null);
 
 		groupLayout.set(tempoValuePanel, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
 

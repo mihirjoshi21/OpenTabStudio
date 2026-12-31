@@ -18,6 +18,7 @@ import app.tuxguitar.io.midi.base.MidiMessage;
 import app.tuxguitar.io.midi.base.MidiSequence;
 import app.tuxguitar.io.midi.base.MidiTrack;
 import app.tuxguitar.player.base.MidiControllers;
+import app.tuxguitar.util.TGMessagesManager;
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.helpers.TGMeasureError;
 import app.tuxguitar.song.helpers.tuning.TuningManager;
@@ -76,7 +77,9 @@ public class MidiSongReader extends MidiFileFormat implements TGSongReader {
 		try {
 			this.factory = handle.getFactory();
 
-			MidiSequence sequence = new MidiFileReader().getSequence(handle.getInputStream());
+			MidiSequence fileSequence = new MidiFileReader().getSequence(handle.getInputStream());
+			MidiSequence sequence = MidiChannelSplitter.split(fileSequence);
+			boolean split = (sequence != fileSequence);
 			initFields(sequence);
 			for(int seqTrackNb = 0; seqTrackNb < sequence.countTracks(); seqTrackNb++){
 				this.lastBeatEnd = TGDuration.QUARTER_TIME;
@@ -103,6 +106,9 @@ public class MidiSongReader extends MidiFileFormat implements TGSongReader {
 			tgSong.setName(sequenceName);
 
 			this.checkAll(tgSongManager);
+			if (split) {
+				this.setTrackNames();
+			}
 
 			Iterator<TGChannel> channels = this.channels.iterator();
 			while(channels.hasNext()){
@@ -609,6 +615,17 @@ public class MidiSongReader extends MidiFileFormat implements TGSongReader {
 					tgChannel.addParameter(gmChannel2Param);
 
 					this.channels.add( tgChannel );
+				}
+			}
+		}
+	}
+
+	/** tracks which were not in the file are named after their instrument */
+	private void setTrackNames() {
+		for (TGTrack track : this.tracks) {
+			for (TGChannel channel : this.channels) {
+				if (channel.getChannelId() == track.getChannelId()) {
+					track.setName(channel.isPercussionChannel() ? "Drums" : TGMessagesManager.getProperty("midi.instrument-" + channel.getProgram()));
 				}
 			}
 		}

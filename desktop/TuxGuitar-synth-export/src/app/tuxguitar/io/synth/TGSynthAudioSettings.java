@@ -10,6 +10,8 @@ public class TGSynthAudioSettings {
 
 	private AudioFileFormat.Type type;
 	private AudioFormat format;
+	private boolean metronome;
+	private boolean countIn;
 
 	public TGSynthAudioSettings() {
 		this.setType(DEFAULT_TYPE);
@@ -22,6 +24,23 @@ public class TGSynthAudioSettings {
 
 	public void setType(AudioFileFormat.Type type) {
 		this.type = type;
+	}
+
+	public boolean isMetronome() {
+		return this.metronome;
+	}
+
+	public void setMetronome(boolean metronome) {
+		this.metronome = metronome;
+	}
+
+	/** one measure of metronome before the song */
+	public boolean isCountIn() {
+		return this.countIn;
+	}
+
+	public void setCountIn(boolean countIn) {
+		this.countIn = countIn;
 	}
 
 	public AudioFormat getFormat() {

@@ -3,7 +3,6 @@ package app.tuxguitar.player.base;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasureHeader;
 import app.tuxguitar.song.models.TGSong;
-import app.tuxguitar.song.models.TGVelocities;
 
 public class MidiPlayerCountDown {
 
@@ -47,11 +46,11 @@ public class MidiPlayerCountDown {
 								tickStart += tickLength;
 								tickIndex ++;
 								if( tickIndex <= localTickCount ){
-									this.player.getOutputTransmitter().sendNoteOn(channelId, 37, TGVelocities.DEFAULT, -1, false);
+									this.player.getOutputTransmitter().sendNoteOn(channelId, 37, this.player.getMetronomeVelocity(), -1, false);
 									synchronized (timerLock) {
 										timerLock.wait( 1 );
 									}
-									this.player.getOutputTransmitter().sendNoteOff(channelId, 37, TGVelocities.DEFAULT, -1, false);
+									this.player.getOutputTransmitter().sendNoteOff(channelId, 37, this.player.getMetronomeVelocity(), -1, false);
 								}
 							}
 						synchronized (timerLock) {

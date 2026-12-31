@@ -18,7 +18,9 @@ import app.tuxguitar.midi.synth.TGAudioLine;
 import app.tuxguitar.midi.synth.TGSynthModel;
 import app.tuxguitar.midi.synth.TGSynthSettings;
 import app.tuxguitar.player.base.MidiChannel;
+import app.tuxguitar.player.base.MidiControllers;
 import app.tuxguitar.player.base.MidiParameters;
+import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.player.base.MidiPlayerException;
 import app.tuxguitar.player.base.MidiSequenceParser;
 import app.tuxguitar.song.managers.TGSongManager;
@@ -52,8 +54,23 @@ public class TGSynthSongWriter implements TGSongWriter {
 			TGSong tgSong = handle.getSong();
 			TGSongManager tgSongManager = new TGSongManager();
 
-			MidiSequenceParser midiSequenceParser = new MidiSequenceParser(tgSong, tgSongManager, MidiSequenceParser.DEFAULT_EXPORT_FLAGS | MidiSequenceParser.ADD_BANK_SELECT);
-			TGSynthSequenceHandler midiSequenceHandler = new TGSynthSequenceHandler(tgSong.countTracks());
+			int flags = (MidiSequenceParser.DEFAULT_EXPORT_FLAGS | MidiSequenceParser.ADD_BANK_SELECT);
+			if (settings.isMetronome()) {
+				flags |= MidiSequenceParser.ADD_METRONOME;
+			}
+			MidiSequenceParser midiSequenceParser = new MidiSequenceParser(tgSong, tgSongManager, flags);
+			TGSynthSequenceHandler midiSequenceHandler = new TGSynthSequenceHandler(tgSong.countTracks() + 2);
+			TGChannel metronomeChannel = null;
+			if (settings.isMetronome() || settings.isCountIn()) {
+				metronomeChannel = this.createMetronomeChannel(tgSongManager);
+				midiSequenceHandler.addControlChange(0, 0, metronomeChannel.getChannelId(), MidiControllers.VOLUME, metronomeChannel.getVolume());
+				midiSequenceHandler.addControlChange(0, 0, metronomeChannel.getChannelId(), MidiControllers.EXPRESSION, 127);
+				midiSequenceHandler.addControlChange(0, 0, metronomeChannel.getChannelId(), MidiControllers.BANK_SELECT, metronomeChannel.getBank());
+				midiSequenceHandler.addProgramChange(0, 0, metronomeChannel.getChannelId(), metronomeChannel.getProgram());
+				midiSequenceParser.setMetronomeChannelId(metronomeChannel.getChannelId());
+				midiSequenceParser.setMetronomeVelocity(MidiPlayer.getInstance(this.context).getMetronomeVelocity());
+				midiSequenceParser.setCountIn(settings.isCountIn());
+			}
 			midiSequenceParser.parse(midiSequenceHandler);
 			if(!midiSequenceHandler.getEvents().isEmpty()) {
 				TGSynthModel synthModel = new TGSynthModel(this.context);
@@ -62,6 +79,9 @@ public class TGSynthSongWriter implements TGSongWriter {
 				TGSynthSequencer sequence = new TGSynthSequencer(synthModel, midiSequenceHandler.getEvents());
 
 				this.loadSynthPrograms(synthModel, tgSong);
+				if (metronomeChannel != null) {
+					synthModel.openChannel(metronomeChannel.getChannelId());
+				}
 
 				sequence.start();
 				long duration = 0;
@@ -82,6 +102,15 @@ public class TGSynthSongWriter implements TGSongWriter {
 		} catch(Throwable throwable) {
 			throw new TGFileFormatException(throwable);
 		}
+	}
+
+	/** metronome has its own channel, volume of percussions has no effect on it */
+	private TGChannel createMetronomeChannel(TGSongManager songManager) {
+		TGChannel channel = songManager.getFactory().newChannel();
+		channel.setChannelId(MidiPlayer.METRONOME_CHANNEL_ID);
+		channel.setBank(TGChannel.DEFAULT_PERCUSSION_BANK);
+		channel.setProgram(TGChannel.DEFAULT_PERCUSSION_PROGRAM);
+		return channel;
 	}
 
 	private void loadSynthPrograms(TGSynthModel tgSynthModel, TGSong tgSong) throws MidiPlayerException {

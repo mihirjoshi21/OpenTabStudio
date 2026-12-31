@@ -110,6 +110,7 @@ public class TGIconManager {
 	public static final String TRANSPORT_METRONOME = "transport_metronome.png";
 	public static final String TRANSPORT_COUNT_IN = "transport_count_in.png";
 	public static final String TRANSPORT_MODE = "transport_mode.png";
+	public static final String TRANSPORT_LOOP = "transport_loop.png";
 	public static final String TRANSPORT_LOOP_START = "transport_loop_start.png";
 	public static final String TRANSPORT_LOOP_END = "transport_loop_end.png";
 	public static final String TRANSPORT_HIGHLIGHT_PLAYED_BEAT = "highlight_played_beat.png";
@@ -370,6 +371,7 @@ public class TGIconManager {
 		loadIcon(TRANSPORT_METRONOME);
 		loadIcon(TRANSPORT_COUNT_IN);
 		loadIcon(TRANSPORT_MODE);
+		loadIcon(TRANSPORT_LOOP);
 		loadIcon(TRANSPORT_LOOP_START);
 		loadIcon(TRANSPORT_LOOP_END);
 		loadIcon(MARKER_LIST);

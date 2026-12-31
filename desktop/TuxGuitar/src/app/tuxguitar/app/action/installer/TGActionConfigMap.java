@@ -155,6 +155,8 @@ import app.tuxguitar.app.action.impl.transport.TGTransportPlayStopAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopEHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopSHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportStopAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportSpeedAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportToggleLoopAction;
 import app.tuxguitar.app.action.impl.view.TGHideExternalBeatAction;
 import app.tuxguitar.app.action.impl.view.TGOpenMainToolBarSettingsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGOpenViewAction;
@@ -620,6 +622,10 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGTransportModeAction.NAME, LOCKABLE, UPDATE_SONG_CTL);
 		this.map(TGTransportSetLoopSHeaderAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGTransportSetLoopEHeaderAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		this.map(TGTransportToggleLoopAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		this.map(TGTransportSpeedAction.NAME, LOCKABLE, UPDATE_ITEMS_CTL);
+		this.map(TGTransportSpeedAction.Increase.NAME, LOCKABLE | SHORTCUT, UPDATE_ITEMS_CTL);
+		this.map(TGTransportSpeedAction.Decrease.NAME, LOCKABLE | SHORTCUT, UPDATE_ITEMS_CTL);
 
 		//marker actions
 		this.map(TGUpdateMarkerAction.NAME, LOCKABLE, new TGUpdateModifiedMarkerController(), new TGUndoableMarkerGenericController());

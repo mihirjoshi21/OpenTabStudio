@@ -17,6 +17,7 @@ import app.tuxguitar.ui.event.UISelectionEvent;
 import app.tuxguitar.ui.event.UISelectionListener;
 import app.tuxguitar.ui.layout.UITableLayout;
 import app.tuxguitar.ui.widget.UIButton;
+import app.tuxguitar.ui.widget.UICheckBox;
 import app.tuxguitar.ui.widget.UIDropDownSelect;
 import app.tuxguitar.ui.widget.UILabel;
 import app.tuxguitar.ui.widget.UILegendPanel;
@@ -84,11 +85,28 @@ public class TGSynthSettingsDialog {
 			}
 		});
 
+		//------------------METRONOME------------------
+		UITableLayout optionsLayout = new UITableLayout();
+		UILegendPanel options = uiFactory.createLegendPanel(dialog);
+		options.setLayout(optionsLayout);
+		options.setText(TuxGuitar.getProperty("options"));
+		dialogLayout.set(options, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
+		final UICheckBox metronome = uiFactory.createCheckBox(options);
+		metronome.setText(TuxGuitar.getProperty("transport.metronome"));
+		metronome.setSelected(settings.isMetronome());
+		optionsLayout.set(metronome, 1, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
+		final UICheckBox countIn = uiFactory.createCheckBox(options);
+		countIn.setText(TuxGuitar.getProperty("transport.count-down"));
+		countIn.setSelected(settings.isCountIn());
+		optionsLayout.set(countIn, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
 		//------------------BUTTONS--------------------------
 		UITableLayout buttonsLayout = new UITableLayout(0f);
 		UIPanel buttons = uiFactory.createPanel(dialog, false);
 		buttons.setLayout(buttonsLayout);
-		dialogLayout.set(buttons, 2, 1, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_FILL, true, true);
+		dialogLayout.set(buttons, 3, 1, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_FILL, true, true);
 
 		UIButton buttonOK = uiFactory.createButton(buttons);
 		buttonOK.setText(TuxGuitar.getProperty("ok"));
@@ -97,6 +115,8 @@ public class TGSynthSettingsDialog {
 			public void onSelect(UISelectionEvent event) {
 				AudioFileFormat.Type type = tCombo.getSelectedValue();
 				MidiToAudioFormat format = eCombo.getSelectedValue();
+				settings.setMetronome(metronome.isSelected());
+				settings.setCountIn(countIn.isSelected());
 
 				dialog.dispose();
 

@@ -28,6 +28,9 @@ public class MidiSongWriter extends MidiFileFormat implements TGSongWriter {
 			if( settings == null ) {
 				settings = MidiSettings.getDefaults();
 			}
+			if (settings.isSplitArticulations() || settings.isSplitDrums()) {
+				tgSong = new MidiTrackSplitter(settings.isSplitArticulations(), settings.isSplitDrums()).split(tgSong);
+			}
 			MidiSequenceParser midiSequenceParser = new MidiSequenceParser(tgSong, tgSongManager, settings.getFlags());
 			midiSequenceParser.setTranspose(settings.getTranspose());
 			midiSequenceParser.parse(new MidiSequenceHandlerImpl((tgSong.countTracks() + 1), gmChannelRouter, handle.getOutputStream()));

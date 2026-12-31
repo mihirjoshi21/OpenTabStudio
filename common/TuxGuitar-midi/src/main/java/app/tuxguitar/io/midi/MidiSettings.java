@@ -14,6 +14,8 @@ public class MidiSettings {
 	private boolean quantization;
 	private int maxDurationValue;	// min duration
 	private int maxDivision;
+	private boolean splitArticulations;
+	private boolean splitDrums;
 
 	public MidiSettings(){
 		this.transpose = 0;
@@ -61,6 +63,24 @@ public class MidiSettings {
 
 	public void setMaxDivision(int maxDivision) {
 		this.maxDivision = maxDivision;
+	}
+
+	/** export one track for each articulation (palm mute, vibrato...) */
+	public boolean isSplitArticulations() {
+		return this.splitArticulations;
+	}
+
+	public void setSplitArticulations(boolean splitArticulations) {
+		this.splitArticulations = splitArticulations;
+	}
+
+	/** export one track for each part of the drum kit */
+	public boolean isSplitDrums() {
+		return this.splitDrums;
+	}
+
+	public void setSplitDrums(boolean splitDrums) {
+		this.splitDrums = splitDrums;
 	}
 
 	public static MidiSettings getDefaults(){

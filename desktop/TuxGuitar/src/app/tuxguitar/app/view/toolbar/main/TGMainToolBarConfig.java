@@ -17,7 +17,7 @@ public class TGMainToolBarConfig {
 			"toolbar.separator", "track.add", "track.remove", "toolbar.separator", "marker" };
 	private static final String[] DEFAULT_CENTER_CONTENT = new String[] { "transport.first", "transport.previous",
 			"transport.start", "transport.stop", "transport.next", "transport.last", "toolbar.separator", "toolbar.timeCounter",
-			"toolbar.tempoIndicator", "toolbar.separator", "transport.metronome", "transport.count-down", "transport.mode" };
+			"toolbar.tempoIndicator", "toolbar.separator", "transport.metronome", "transport.count-down", "transport.loop", "toolbar.speed" };
 	// WARNING, last item of right area shall ALWAYS be the tool bar settings button
 	private static final String[] DEFAULT_RIGHT_CONTENT = new String[] {"toolbar.settings"};
 

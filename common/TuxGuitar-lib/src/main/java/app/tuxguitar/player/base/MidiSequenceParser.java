@@ -28,6 +28,7 @@ import app.tuxguitar.song.models.TGVelocities;
 import app.tuxguitar.song.models.TGVoice;
 import app.tuxguitar.song.models.effects.TGEffectBend;
 import app.tuxguitar.song.models.effects.TGEffectBend.BendPoint;
+import app.tuxguitar.song.models.effects.TGEffectGrace;
 import app.tuxguitar.song.models.effects.TGEffectHarmonic;
 import app.tuxguitar.song.models.effects.TGEffectTremoloBar;
 import app.tuxguitar.song.models.effects.TGEffectTremoloBar.TremoloBarPoint;
@@ -52,6 +53,8 @@ public class MidiSequenceParser {
 	private static final long PEDAL_DELAY = 10;		// ticks: release notes of previous beat before pressing pedal
 	private static final long ORNAMENT_DURATION = TGDuration.QUARTER_TIME / 8;
 	private static final float DEFAULT_BEND_SEMI_TONE = 2.75f;
+	private static final int MAX_BEND_SEMITONES = 11;
+	private static final int GRACE_BEND_STEPS = 6;
 	private static final float VIBRATO_DEPTH = 0.5f;
 	private static final float WIDE_VIBRATO_DEPTH = 1.5f;
 	private static final int SLIDE_IN_OUT_FRETS = 3;
@@ -68,6 +71,11 @@ public class MidiSequenceParser {
 	private int transpose;
 	private int sHeader;
 	private int eHeader;
+	private long rangeStart;	// first tick to play in the first measure, negative if not used
+	private long rangeEnd;		// first tick not to play in the last measure, negative if not used
+	private int metronomeVelocity;
+	private boolean countIn;
+	private long countInLength;
 	private TGAutomationCurve tempoCurve;
 	private MidiAudioSync audioSync;
 	private final List<long[]> playedMeasures = new ArrayList<long[]>();
@@ -82,6 +90,9 @@ public class MidiSequenceParser {
 		this.transpose = 0;
 		this.sHeader = -1;
 		this.eHeader = -1;
+		this.rangeStart = -1;
+		this.rangeEnd = -1;
+		this.metronomeVelocity = TGVelocities.DEFAULT;
 		this.firstTickMove = (int) ((flags & ADD_FIRST_TICK_MOVE) != 0 ? -TGDuration.QUARTER_TIME : 0);
 		this.tempoMap = new TreeMap<Long, TGTempo>();
 		this.timestampMap = new TreeMap<Long, Long>();
@@ -114,7 +125,7 @@ public class MidiSequenceParser {
 	}
 
 	private long getTick(long tick){
-		return (tick + this.firstTickMove);
+		return (tick + this.firstTickMove + this.countInLength);
 	}
 
 	public void setSHeader(int header) {
@@ -123,6 +134,28 @@ public class MidiSequenceParser {
 
 	public void setEHeader(int header) {
 		this.eHeader = header;
+	}
+
+	/** restrict range defined by first and last headers. Unit: ticks of the song (repeats are not considered) */
+	public void setRange(long start, long end) {
+		this.rangeStart = start;
+		this.rangeEnd = end;
+	}
+
+	public void setMetronomeVelocity(int metronomeVelocity) {
+		this.metronomeVelocity = metronomeVelocity;
+	}
+
+	/** play a measure of metronome before the song. Everything is delayed: this is for exports only */
+	public void setCountIn(boolean countIn) {
+		this.countIn = countIn;
+	}
+
+	private boolean isInRange(TGMeasureHeader header, long tick) {
+		if (this.rangeStart >= 0 && header.getNumber() == this.sHeader && tick < this.rangeStart) {
+			return false;
+		}
+		return !(this.rangeEnd >= 0 && header.getNumber() == this.eHeader && tick >= this.rangeEnd);
 	}
 
 	public void setMetronomeChannelId(int metronomeChannelId) {
@@ -154,6 +187,10 @@ public class MidiSequenceParser {
 			}
 		}
 
+		this.countInLength = 0;
+		if (this.countIn && !helper.getMeasureHelpers().isEmpty()) {
+			this.addCountIn(helper, this.song.getMeasureHeader(helper.getMeasureHelper(0).getIndex()));
+		}
 		this.addDefaultMessages(helper, this.song);
 
 		boolean existsSoloTrack = false;
@@ -164,7 +201,26 @@ public class MidiSequenceParser {
 			TGTrack track = this.song.getTrack(i);
 			addTrack(helper, track, !track.isMute() && (!existsSoloTrack || track.isSolo()));
 		}
+		if (this.rangeEnd >= 0 && !this.playedMeasures.isEmpty() && this.song.countTracks() > 0) {
+			// selected area may end with a rest
+			long[] last = this.playedMeasures.get(this.playedMeasures.size() - 1);
+			long move = last[1] - this.song.getMeasureHeader((int) last[0]).getStart();
+			sequence.addControlChange(getTick(this.rangeEnd + move), getInfoTrack(), this.song.getTrack(0).getChannelId(), MidiControllers.EXPRESSION, 127);
+		}
 		sequence.notifyFinish();
+	}
+
+	private void addCountIn(MidiSequenceHelper sh, TGMeasureHeader header) {
+		long start = header.getStart();
+		long length = header.getTimeSignature().getDenominator().getTime();
+		int usq = (int) (header.getTempo().getInUSQ() * 100.00 / this.tempoPercent);
+		sh.getSequence().addTempoInUSQ(getTick(start), getInfoTrack(), usq);
+		if (this.metronomeChannelId >= 0) {
+			for (int i = 0; i < header.getTimeSignature().getNumerator(); i++) {
+				addNote(sh, getMetronomeTrack(), DEFAULT_METRONOME_KEY, start + i * length, length, this.metronomeVelocity, this.metronomeChannelId, -1, false);
+			}
+		}
+		this.countInLength = header.getLength();
 	}
 
 	private void addDefaultMessages(MidiSequenceHelper sh, TGSong tgSong) {
@@ -218,6 +274,9 @@ public class MidiSequenceParser {
 		TGBeat previous = null;
 		for (int bIndex = 0; bIndex < measure.countBeats(); bIndex++) {
 			TGBeat beat = measure.getBeat(bIndex);
+			if (!isInRange(measure.getHeader(), beat.getStart())) {
+				continue;
+			}
 			addNotes( sh, channel, track, beat, measure.getTempo(), mIndex, bIndex, startMove, getStroke(beat, previous, stroke) );
 			previous = beat;
 		}
@@ -235,6 +294,9 @@ public class MidiSequenceParser {
 
 					long start = applyStrokeStart(note, (th.getStart() + startMove) , stroke);
 					long duration = applyStrokeDuration(note, getRealNoteDuration(sh, track, note, tempo, th.getDuration(), mIndex,bIndex), stroke);
+					if (this.rangeEnd >= 0 && beat.getMeasure().getNumber() == this.eHeader) {
+						duration = Math.max(1, Math.min(duration, this.rangeEnd + startMove - start));
+					}
 
 					int velocity = getRealVelocity(sh, note, track, tgChannel, mIndex, bIndex);
 					int channel = tgChannel.getChannelId();
@@ -267,6 +329,15 @@ public class MidiSequenceParser {
 							duration -= graceLength;
 						}
 						addNote(sh,track.getNumber(), graceKey,start - graceLength,graceDuration,graceVelocity,channel,midiVoice, bendMode);
+						if (!percussionChannel && !note.getEffect().getGrace().isDead()) {
+							int transition = note.getEffect().getGrace().getTransition();
+							if (transition == TGEffectGrace.TRANSITION_SLIDE || transition == TGEffectGrace.TRANSITION_BEND) {
+								addGraceTransition(sh, track.getNumber(), start - graceLength, start, transition, key - graceKey, channel, midiVoice, bendMode);
+							} else if (transition == TGEffectGrace.TRANSITION_HAMMER) {
+								// this note is not picked
+								velocity = Math.max(TGVelocities.MIN_VELOCITY, velocity - TGVelocities.VELOCITY_INCREMENT);
+							}
+						}
 
 					}
 					//---Trill---
@@ -407,7 +478,9 @@ public class MidiSequenceParser {
 				long start = (startMove + header.getStart());
 				long length = header.getTimeSignature().getDenominator().getTime();
 				for(int i = 1; i <= header.getTimeSignature().getNumerator();i ++){
-					addNote(sh,getMetronomeTrack(),DEFAULT_METRONOME_KEY,start,length,TGVelocities.DEFAULT,this.metronomeChannelId,-1,false);
+					if (isInRange(header, start - startMove)) {
+						addNote(sh,getMetronomeTrack(),DEFAULT_METRONOME_KEY,start,length,this.metronomeVelocity,this.metronomeChannelId,-1,false);
+					}
 					start += length;
 				}
 			}
@@ -548,6 +621,22 @@ public class MidiSequenceParser {
 			// Normalize the Bend
 			this.addBend(sh,track.getNumber(), tick2 ,DEFAULT_BEND, channel, midiVoice, bendMode);
 		}
+	}
+
+	/** go from pitch of the grace note to pitch of the main one. Slide: fret by fret, in the second half. Bend: continuous */
+	private void addGraceTransition(MidiSequenceHelper sh, int track, long start, long end, int transition, int semitones, int channel, int midiVoice, boolean bendMode) {
+		if (semitones == 0 || Math.abs(semitones) > MAX_BEND_SEMITONES) {
+			return;
+		}
+		boolean slide = (transition == TGEffectGrace.TRANSITION_SLIDE);
+		long from = (slide ? (start + end) / 2 : start);
+		int points = (slide ? Math.abs(semitones) : GRACE_BEND_STEPS);
+		for (int i = 1; i <= points; i++) {
+			// main note starts at end: pitch has to be normal again
+			long tick = from + (end - from) * i / (points + 1);
+			addBend(sh, track, tick, DEFAULT_BEND + Math.round(semitones * i * DEFAULT_BEND_SEMI_TONE * 2 / points), channel, midiVoice, bendMode);
+		}
+		addBend(sh, track, end, DEFAULT_BEND, channel, midiVoice, bendMode);
 	}
 
 	public void addSlide(MidiSequenceHelper sh,int track,long tick1,int value1,long tick2,int value2,int channel, int midiVoice, boolean bendMode){

@@ -175,6 +175,8 @@ public class MidiSettingsDialog {
 		//------------------ write options (export only) ------------------
 		UILegendPanel groupOptions = uiFactory.createLegendPanel(dialog);
 		final UICheckBox strip_CC_PC = uiFactory.createCheckBox(groupOptions);
+		final UICheckBox splitArticulations = uiFactory.createCheckBox(groupOptions);
+		final UICheckBox splitDrums = uiFactory.createCheckBox(groupOptions);
 		if (mode == TGPersistenceSettingsMode.WRITE) {
 			UITableLayout groupOptionsLayout = new UITableLayout();
 			groupOptions.setLayout(groupOptionsLayout);
@@ -185,6 +187,12 @@ public class MidiSettingsDialog {
 			strip_CC_PC.setText(TuxGuitar.getProperty("export.midi.strip-cc-pc"));
 			strip_CC_PC.setSelected(false);
 			groupOptionsLayout.set(strip_CC_PC, 2, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, true, false);
+
+			splitArticulations.setText(TuxGuitar.getProperty("export.midi.split-articulations"));
+			groupOptionsLayout.set(splitArticulations, 3, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, true, false);
+
+			splitDrums.setText(TuxGuitar.getProperty("export.midi.split-drums"));
+			groupOptionsLayout.set(splitDrums, 4, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, true, false);
 		}
 
 		//------------------BUTTONS--------------------------
@@ -203,6 +211,10 @@ public class MidiSettingsDialog {
 				settings.setTranspose(transposition != null ? transposition : 0);
 				if ((mode == TGPersistenceSettingsMode.WRITE) && strip_CC_PC.isSelected()) {
 					settings.setFlags(MidiSequenceParser.NO_CONTROL_CHANGE_PROGRAM_CHANGE);
+				}
+				if (mode == TGPersistenceSettingsMode.WRITE) {
+					settings.setSplitArticulations(splitArticulations.isSelected());
+					settings.setSplitDrums(splitDrums.isSelected());
 				}
 				if (mode == TGPersistenceSettingsMode.READ) {
 					settings.setQuantization(quantization);

@@ -156,6 +156,8 @@ import app.tuxguitar.app.action.impl.transport.TGTransportPlayStopAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopEHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopSHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportStopAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportSpeedAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportToggleLoopAction;
 import app.tuxguitar.app.action.impl.view.TGHideExternalBeatAction;
 import app.tuxguitar.app.action.impl.view.TGOpenMainToolBarSettingsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGOpenViewAction;
@@ -548,6 +550,10 @@ public class TGActionInstaller {
 		installAction(new TGTransportModeAction(context));
 		installAction(new TGTransportSetLoopSHeaderAction(context));
 		installAction(new TGTransportSetLoopEHeaderAction(context));
+		installAction(new TGTransportToggleLoopAction(context));
+		installAction(new TGTransportSpeedAction(context));
+		installAction(new TGTransportSpeedAction.Increase(context));
+		installAction(new TGTransportSpeedAction.Decrease(context));
 
 		//marker actions
 		installAction(new TGUpdateMarkerAction(context));

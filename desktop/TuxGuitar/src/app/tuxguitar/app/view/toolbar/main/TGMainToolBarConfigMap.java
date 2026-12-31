@@ -96,6 +96,7 @@ import app.tuxguitar.app.action.impl.transport.TGTransportPlayPauseAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopEHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportSetLoopSHeaderAction;
 import app.tuxguitar.app.action.impl.transport.TGTransportStopAction;
+import app.tuxguitar.app.action.impl.transport.TGTransportToggleLoopAction;
 import app.tuxguitar.app.action.impl.view.TGOpenMainToolBarSettingsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGToggleChannelsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGToggleEditToolbarAction;
@@ -784,6 +785,14 @@ public class TGMainToolBarConfigMap {
 					}
 				});
 		registerButton("transport.mode", TGOpenTransportModeDialogAction.NAME, TGIconManager.TRANSPORT_MODE);
+		registerCheckable("transport.loop", TGTransportToggleLoopAction.NAME, TGIconManager.TRANSPORT_LOOP, new TGMainToolBarItemUpdater() {
+			@Override
+			public boolean checked(TGContext context, boolean isRunning) {
+				return (MidiPlayer.getInstance(context).getMode().isLoop());
+			}
+		});
+		// SPEED
+		registerItem("toolbar.speed", TGMainToolBarItem.SPEED, TGMainToolBarSection.TYPE_GENERIC, TGIconManager.TRANSPORT_MODE);
 		registerCheckable("transport.set-loop-start", TGTransportSetLoopSHeaderAction.NAME, TGIconManager.TRANSPORT_LOOP_START, new TGMainToolBarItemUpdater() {
 			@Override
 			public boolean enabled(TGContext context, boolean isRunning) {

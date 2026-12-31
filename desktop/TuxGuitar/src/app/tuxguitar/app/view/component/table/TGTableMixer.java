@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.tuxguitar.app.TuxGuitar;
+import app.tuxguitar.app.system.config.TGConfigKeys;
+import app.tuxguitar.app.system.config.TGConfigManager;
 import app.tuxguitar.app.util.TGContinousControlSelectionListener;
 import app.tuxguitar.app.util.TGContinuousControl;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionProcessor;
 import app.tuxguitar.editor.action.channel.TGUpdateChannelAction;
+import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGSong;
@@ -30,6 +33,8 @@ public class TGTableMixer {
 	private UITableLayout layout;
 	private UIFactory uiFactory;
 	private List<VolumeControl> volumeControls;
+	private PlayerVolumeControl masterControl;
+	private PlayerVolumeControl metronomeControl;
 
 	public TGTableMixer(UIScrollBarPanel parent, UIFactory uiFactory, TGContext context) {
 		this.uiFactory = uiFactory;
@@ -78,6 +83,7 @@ public class TGTableMixer {
 				nRow++;
 				this.volumeControls.add(volumeControl);
 			}
+			this.createPlayerControls();
 			this.panel.layout();
 		}
 		else {
@@ -86,11 +92,99 @@ public class TGTableMixer {
 				control.updateVolume();
 			}
 		}
+		if (this.masterControl != null) {
+			this.masterControl.update();
+			this.metronomeControl.update();
+		}
+	}
+
+	/** volumes which are not part of the song */
+	private void createPlayerControls() {
+		final MidiPlayer player = MidiPlayer.getInstance(this.context);
+		this.masterControl = new PlayerVolumeControl(1, "mixer.master-volume", MidiPlayer.MAX_VOLUME, 100 / MidiPlayer.MAX_VOLUME, TGConfigKeys.PLAYER_VOLUME) {
+			int get() {
+				return player.getVolume();
+			}
+			void set(int value) {
+				player.setVolume(value);
+			}
+		};
+		this.metronomeControl = new PlayerVolumeControl(2, "mixer.metronome-volume", 100, 1, TGConfigKeys.PLAYER_METRONOME_VOLUME) {
+			int get() {
+				return player.getMetronomeVolume();
+			}
+			void set(int value) {
+				player.setMetronomeVolume(value);
+			}
+		};
 	}
 
 	public void updateInstrumentsNames() {
 		for (VolumeControl control : this.volumeControls) {
 			control.instrumentLabel.setText(control.getChannel().getName());
+		}
+		if (this.masterControl != null) {
+			this.masterControl.loadProperties();
+			this.metronomeControl.loadProperties();
+		}
+	}
+
+	private abstract class PlayerVolumeControl implements TGContinuousControl {
+		private final UILabel label;
+		private final UIScale scale;
+		private final String textKey;
+		private final int percentPerUnit;
+
+		PlayerVolumeControl(int row, String textKey, int maximum, int percentPerUnit, final String configKey) {
+			this.textKey = textKey;
+			this.percentPerUnit = percentPerUnit;
+			this.label = uiFactory.createLabel(panel);
+			this.scale = uiFactory.createHorizontalScale(panel);
+			this.scale.setMinimum(0);
+			this.scale.setMaximum(maximum);
+			this.update();
+			this.loadProperties();
+			final TGContinousControlSelectionListener listener = new TGContinousControlSelectionListener(this, 150);
+			this.scale.addSelectionListener(new UISelectionListener() {
+				@Override
+				public void onSelect(UISelectionEvent event) {
+					updateToolTip();
+					TGConfigManager.getInstance(context).setValue(configKey, scale.getValue());
+					listener.onSelect(event);
+				}
+			});
+			layout.set(this.label, row, 3, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
+			layout.set(this.scale, UITableLayout.MAXIMUM_PACKED_WIDTH, 80f);
+			layout.set(this.scale, row, 4, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
+		}
+
+		abstract int get();
+
+		abstract void set(int value);
+
+		void update() {
+			if (this.scale.getValue() != this.get()) {
+				this.scale.setValue(this.get());
+			}
+			this.updateToolTip();
+		}
+
+		void loadProperties() {
+			this.label.setText(TuxGuitar.getProperty(this.textKey));
+		}
+
+		private void updateToolTip() {
+			this.scale.setToolTipText(this.scale.getValue() * this.percentPerUnit + "%");
+		}
+
+		@Override
+		public void doActionWhenStable() {
+			this.set(this.scale.getValue());
+		}
+
+		@Override
+		public TGContext getContext() {
+			return context;
 		}
 	}
 

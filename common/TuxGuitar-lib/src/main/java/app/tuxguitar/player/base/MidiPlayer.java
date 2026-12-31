@@ -30,6 +30,8 @@ import app.tuxguitar.util.singleton.TGSingletonUtil;
 public class MidiPlayer{
 
 	public static final int MAX_VOLUME = 10;
+	public static final int DEFAULT_METRONOME_VOLUME = 75;
+	public static final int METRONOME_CHANNEL_ID = 127;	// not used by channels of a song. Sequencers store it in one byte
 	private static final long TIMER_DELAY = 10;
 
 	private TGContext context;
@@ -45,6 +47,9 @@ public class MidiPlayer{
 	private List<MidiOutputPortProvider> outputPortProviders;
 	private List<MidiSequencerProvider> sequencerProviders;
 	private int volume;
+	private int metronomeVolume;	// percent
+	private TGChannel metronomeChannel;	// only used when the song has no percussion channel
+	private final List<int[]> previewNotes = new ArrayList<int[]>();	// notes (channel, key) played while editing
 	private boolean running;
 	private boolean paused;
 	private boolean changeTickPosition;
@@ -73,6 +78,7 @@ public class MidiPlayer{
 		this.context = context;
 		this.lock = new TGLock(context);
 		this.volume = MAX_VOLUME;
+		this.metronomeVolume = DEFAULT_METRONOME_VOLUME;
 		this.outputPortProviders = new ArrayList<MidiOutputPortProvider>();
 		this.sequencerProviders = new ArrayList<MidiSequencerProvider>();
 		this.tryOpenFistDevice = false;
@@ -169,6 +175,11 @@ public class MidiPlayer{
 			this.setRunning(true);
 			this.stopSequencer();
 			this.checkDevices();
+			this.stopPreview();
+			if (this.selectionStartBeat != null && !this.isPaused()) {
+				this.isNewSelection = true;
+			}
+			this.setPaused(false);
 			this.updateLoop(true);
 			this.addSequence();
 			this.updateTracks();
@@ -271,23 +282,20 @@ public class MidiPlayer{
 	public boolean runPlayLoopProcess() {
 		try {
 			// Play loop
-			if( this.getSequencer().isRunning() && this.isRunning()) {
-				try {
-					this.lock();
+			try {
+				this.lock();	// sequencer may be restarted by another thread
 
+				if( this.getSequencer().isRunning() && this.isRunning()) {
 					if( this.isChangeTickPosition()) {
 						this.changeTickPosition();
 					}
 					this.tickPosition = getSequencer().getTickPosition();
-				} finally {
-					this.unlock();
+					return true;
 				}
-				return true;
+			} finally {
+				this.unlock();
 			}
-
-			else {
-				runPlayEndProcess();
-			}
+			runPlayEndProcess();
 		}catch (Throwable throwable) {
 			this.reset();
 
@@ -326,7 +334,8 @@ public class MidiPlayer{
 		try {
 			this.lock();
 
-			if( this.getMode().isLoop() && (this.selectionEndBeat==null)){
+			if( this.getMode().isLoop() ){
+				this.isNewSelection = false;
 				this.stopSequencer();
 				this.setTickPosition(TGDuration.QUARTER_TIME);
 				this.getMode().notifyLoop();
@@ -361,6 +370,9 @@ public class MidiPlayer{
 					TGMeasureHeader header = this.getSongManager().getMeasureHeader( getSong(), this.loopSHeader );
 					if( header != null ){
 						this.loopSPosition = header.getStart();
+						if (this.selectionStartBeat != null && this.selectionEndBeat != null) {
+							this.loopSPosition = this.selectionStartBeat.getStart();
+						}
 					}
 				}
 			}
@@ -541,7 +553,7 @@ public class MidiPlayer{
 			this.lock();
 			if( this.isRunning()){
 				if (this.isNewSelection && this.selectionStartBeat!=null && this.selectionEndBeat!=null) {
-					this.tickPosition = this.selectionStartBeat.getMeasure().getStart();
+					this.tickPosition = this.selectionStartBeat.getStart();
 					this.isNewSelection = false;
 				}
 				else if( this.tickPosition < this.getLoopSPosition() ){
@@ -566,6 +578,7 @@ public class MidiPlayer{
 			if (this.selectionEndBeat!=null) {
 				midiSequenceParser.setSHeader( selectionStartBeat.getMeasure().getNumber() );
 				midiSequenceParser.setEHeader( selectionEndBeat.getMeasure().getNumber() );
+				midiSequenceParser.setRange( selectionStartBeat.getStart(), getEnd(selectionEndBeat) );
 			} else {
 				midiSequenceParser.setSHeader( getLoopSHeader() );
 				midiSequenceParser.setEHeader( getLoopEHeader() );
@@ -574,6 +587,7 @@ public class MidiPlayer{
 			this.audioSync = (audioEnabled ? new MidiAudioSync(this.getSong(), this.getSongManager()) : null);
 			midiSequenceParser.setAudioSync(this.audioSync);
 			midiSequenceParser.setMetronomeChannelId(getPercussionChannelId());
+			midiSequenceParser.setMetronomeVelocity(getMetronomeVelocity());
 			midiSequenceParser.parse(getSequencer().createSequence(this.getSong().countTracks() + 2));
 			this.playedMeasures.clear();
 			int[] occurrences = new int[this.getSong().countMeasureHeaders()];
@@ -625,13 +639,24 @@ public class MidiPlayer{
 		try {
 			this.lock();
 
+			// channels of the song, and channel of the metronome if there is no percussion
+			Map<Integer, TGChannel> channels = new java.util.LinkedHashMap<Integer, TGChannel>();
+			Iterator<TGChannel> songChannels = this.getSong().getChannels();
+			while( songChannels.hasNext() ){
+				TGChannel songChannel = songChannels.next();
+				channels.put(songChannel.getChannelId(), songChannel);
+			}
+			if( this.getPercussionChannelId() == METRONOME_CHANNEL_ID ){
+				channels.put(METRONOME_CHANNEL_ID, this.getMetronomeChannel());
+			}
+
 			// Remove unused channels.
 			List<Integer> oldChannelIds = getChannelRouter().getMidiChannelIds();
 			Iterator<Integer> iterator = oldChannelIds.iterator();
 			while( iterator.hasNext() ){
 				int channelId = iterator.next().intValue();
 
-				boolean removableChannel = ( this.getSongManager().getChannel(getSong(), channelId) == null );
+				boolean removableChannel = !channels.containsKey(channelId);
 				if(!removableChannel ){
 					MidiChannel midiChannel = getChannelRouter().getMidiChannel(channelId);
 					if( midiChannel != null ){
@@ -647,7 +672,7 @@ public class MidiPlayer{
 
 			// Add channels
 			List<Integer> newChannelIds = getChannelRouter().getMidiChannelIds();
-			Iterator<TGChannel> tgChannels = this.getSong().getChannels();
+			Iterator<TGChannel> tgChannels = channels.values().iterator();
 			while( tgChannels.hasNext() ){
 				TGChannel tgChannel = tgChannels.next();
 				if(!newChannelIds.contains(Integer.valueOf(tgChannel.getChannelId())) ){
@@ -659,7 +684,7 @@ public class MidiPlayer{
 			}
 
 			// Update channels
-			tgChannels = this.getSong().getChannels();
+			tgChannels = channels.values().iterator();
 			while( tgChannels.hasNext() ){
 				this.updateChannel(tgChannels.next());
 			}
@@ -908,8 +933,13 @@ public class MidiPlayer{
 
 			Object sync = new Object();
 
+			int[][] notes = new int[beat.length][];
 			for(int i = 0; i < beat.length; i ++){
-				this.getOutputTransmitter().sendNoteOn(channelId,beat[i][0], beat[i][1], -1, false);
+				notes[i] = new int[] {channelId, beat[i][0]};
+				synchronized (this.previewNotes) {
+					this.getOutputTransmitter().sendNoteOn(channelId,beat[i][0], beat[i][1], -1, false);
+					this.previewNotes.add(notes[i]);
+				}
 
 				if( interval > 0 ){
 					synchronized (sync) {
@@ -923,13 +953,98 @@ public class MidiPlayer{
 			}
 
 			for(int i = 0; i < beat.length; i ++){
-				this.getOutputTransmitter().sendNoteOff(channelId,beat[i][0], beat[i][1], -1, false);
+				this.stopPreview(notes[i]);
 			}
 		} catch (Throwable throwable) {
 			throwable.printStackTrace();
 		}
 	}
 
+	/** stop one note, unless it was already done because the song started: the same note may be playing in the song */
+	private void stopPreview(int[] note) throws MidiPlayerException {
+		synchronized (this.previewNotes) {
+			for (int i = 0; i < this.previewNotes.size(); i++) {
+				if (this.previewNotes.get(i) == note) {
+					this.previewNotes.remove(i);
+					this.getOutputTransmitter().sendNoteOff(note[0], note[1], 0, -1, false);
+					return;
+				}
+			}
+		}
+	}
+
+	private void stopPreview() throws MidiPlayerException {
+		synchronized (this.previewNotes) {
+			for (int[] note : new ArrayList<int[]>(this.previewNotes)) {
+				this.stopPreview(note);
+			}
+		}
+	}
+
+	/** take changes (speed, loop, volume of metronome) into account while playing */
+	public void refresh() {
+		try {
+			this.lock();
+
+			if (this.running && this.getSequencer().isRunning()) {
+				long position = (this.isChangeTickPosition() ? this.tickPosition : this.getSequencer().getTickPosition());
+				this.getSequencer().stop();
+				this.updateLoop(true);
+				this.addSequence();
+				this.updateTracks();
+				this.setMetronomeEnabled(this.isMetronomeEnabled());
+				this.tickPosition = Math.max(position, this.getLoopSPosition());
+				this.getSequencer().setTickPosition(this.tickPosition);
+				this.setChangeTickPosition(false);
+				this.getSequencer().start();
+				this.tickLength = this.getSequencer().getTickLength();
+			}
+		} catch (MidiPlayerException e) {
+			e.printStackTrace();
+		} finally {
+			this.unlock();
+		}
+	}
+
+	private static long getEnd(TGBeat beat) {
+		TGBeat next = null;
+		for (TGBeat other : beat.getMeasure().getBeats()) {
+			if (other.getStart() > beat.getStart() && (next == null || other.getStart() < next.getStart())) {
+				next = other;
+			}
+		}
+		return (next == null ? beat.getMeasure().getStart() + beat.getMeasure().getLength() : next.getStart());
+	}
+
+	public int getMetronomeVolume() {
+		return this.metronomeVolume;
+	}
+
+	/** @param percent 0 to 100 */
+	public void setMetronomeVolume(int percent) {
+		int volume = Math.max(0, Math.min(100, percent));
+		if (volume != this.metronomeVolume) {
+			this.metronomeVolume = volume;
+			this.refresh();
+		}
+	}
+
+	public int getMetronomeVelocity() {
+		return Math.round(this.metronomeVolume * 127 / 100f);
+	}
+
+	private TGChannel getMetronomeChannel() {
+		if (this.metronomeChannel == null) {
+			this.metronomeChannel = this.getSongManager().getFactory().newChannel();
+			this.metronomeChannel.setChannelId(METRONOME_CHANNEL_ID);
+			this.metronomeChannel.setBank(TGChannel.DEFAULT_PERCUSSION_BANK);
+			this.metronomeChannel.setProgram(TGChannel.DEFAULT_PERCUSSION_PROGRAM);
+			this.metronomeChannel.setVolume(TGChannel.MAX_VOLUME);
+		}
+		return this.metronomeChannel;
+	}
+
+	/** channel of percussions. If there is none, it is a channel which is not part of the song */
 	public int getPercussionChannelId(){
 		try {
 			this.lock();
@@ -941,7 +1056,7 @@ public class MidiPlayer{
 					return tgChannel.getChannelId();
 				}
 			}
-			return -1;
+			return METRONOME_CHANNEL_ID;
 		} finally {
 			this.unlock();
 		}

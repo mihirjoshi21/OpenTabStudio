@@ -82,6 +82,11 @@
 	<shortcut keys="Ctrl Shift Down" action="action.track.go-next"/>
 	<shortcut keys="Ctrl Shift Del" action="action.track.remove"/>
 	<shortcut keys="F9" action="action.gui.open-transport-mode-dialog"/>
+	<shortcut keys="F8" action="action.transport.toggle-loop"/>
+	<shortcut keys="Alt +" action="action.transport.speed-increase"/>
+	<shortcut keys="Alt -" action="action.transport.speed-decrease"/>
+	<shortcut keys="Home" action="action.measure.go-first"/>
+	<shortcut keys="End" action="action.measure.go-last"/>
 	<shortcut keys="Space" action="action.transport.play"/>
 	<shortcut keys="Ctrl t" action="action.gui.toggle-transport-dialog"/>
 </shortcuts>

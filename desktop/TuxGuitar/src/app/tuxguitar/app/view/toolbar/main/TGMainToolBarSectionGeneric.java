@@ -25,6 +25,11 @@ public class TGMainToolBarSectionGeneric extends TGMainToolBarSection {
 			this.toolBarItems.add(counter);
 			this.controls.add(counter.getControl());
 		}
+		else if (toolBarItemConfig.getType() == TGMainToolBarItem.SPEED) {
+			TGMainToolBarItemSpeed speed = new TGMainToolBarItemSpeed(toolBarItemConfig, getContext(), parentPanel);
+			this.toolBarItems.add(speed);
+			this.controls.add(speed.getControl());
+		}
 		// add here new types of TGToolBarItem to extend toolBar
 		else {
 			throw new IllegalArgumentException("unmanaged type of mainToolBarItem");

@@ -342,6 +342,9 @@ public class TuxGuitar {
 	}
 
 	public void restorePlayerConfig(){
+		getPlayer().setVolume(getConfig().getIntegerValue(TGConfigKeys.PLAYER_VOLUME, MidiPlayer.MAX_VOLUME));
+		getPlayer().setMetronomeVolume(getConfig().getIntegerValue(TGConfigKeys.PLAYER_METRONOME_VOLUME, MidiPlayer.DEFAULT_METRONOME_VOLUME));
+
 		//try to open first device when the configured port not found.
 		getPlayer().setTryOpenFistDevice( true );
 

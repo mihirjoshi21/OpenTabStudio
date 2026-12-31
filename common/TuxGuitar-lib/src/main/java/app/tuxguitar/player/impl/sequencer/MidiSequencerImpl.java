@@ -16,6 +16,7 @@ public class MidiSequencerImpl implements MidiSequencer {
 	private boolean running;
 	private boolean stopped;
 	private Object lock;
+	private MidiTimer timer;	// a previous one may not be finished yet when sequencer is restarted
 	private TGContext context;
 	private MidiTransmitter transmitter;
 	private MidiTickPlayer midiTickPlayer;
@@ -115,7 +116,8 @@ public class MidiSequencerImpl implements MidiSequencer {
 			if (this.running) {
 				this.setTempo(120);
 				this.setTickPosition(this.getTickPosition());
-				new MidiTimer(this).start();
+				this.timer = new MidiTimer(this);
+				this.timer.start();
 			} else {
 				this.process();
 			}
@@ -207,7 +209,7 @@ public class MidiSequencerImpl implements MidiSequencer {
 
 		public boolean processLoop() {
 			try {
-				return this.sequencer.process();
+				return (this.sequencer.timer == this && this.sequencer.process());
 			} catch (Throwable throwable) {
 				throwable.printStackTrace();
 			}

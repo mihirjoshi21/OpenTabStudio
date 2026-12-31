@@ -20,6 +20,7 @@ public abstract class TGMainToolBarItem {
 	public static final int MENU = 3;
 	public static final int TIME_COUNTER = 4;
 	public static final int TEMPO_INDICATOR = 5;
+	public static final int SPEED = 6;
 
 	protected String actionName;
 	protected String iconFileName;
