@@ -126,7 +126,8 @@ public class MidiSequenceParser {
 		return this.timestampMap;
 	}
 
-	private long getTick(long tick){
+	/** @return tick of the sequence, from a tick of the song (moved by repeats) */
+	public long getTick(long tick){
 		return (tick + this.firstTickMove + this.countInLength);
 	}
 

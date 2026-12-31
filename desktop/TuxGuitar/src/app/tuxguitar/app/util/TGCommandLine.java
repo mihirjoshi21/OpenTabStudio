@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.tuxguitar.app.system.properties.TGPropertiesAdapter;
 import app.tuxguitar.io.base.TGFileFormat;
 import app.tuxguitar.io.base.TGFileFormatManager;
 import app.tuxguitar.io.base.TGFileFormatUtils;
@@ -46,12 +47,18 @@ public class TGCommandLine {
 		"	--tuning <notes>           Change tuning, from the lowest string. For example: D2,A2,D3,G3,B3,E4",
 		"	--keep-frets               With --tuning: keep fret numbers instead of the sound",
 		"	--tempo <percent>          Change tempo. For example: 80",
-		"	--track <number>           Only transpose, or change tuning of this track",
+		"	--track <number>           Only transpose, or change tuning of this track. Track of videos",
+		"	Options of videos (mp4), followed by true or false:",
+		"	   --show-score, --show-tablature, --show-fretboard, --multi-track, --compact, --chord-name, --chord-diagram, --metronome, --count-in",
+		"	--layout <page|linear>     Layout of videos",
+		"	--zoom <number>            Zoom of videos. For example: 1.5",
+		"	--size <width>x<height>    Size of videos. For example: 1920x1080",
 		"	--force                    Overwrite existing files",
 		"	--list-formats             Show formats which can be read and written",
 	};
 
 	private static final List<String> OPTIONS_WITH_VALUE = Arrays.asList("--output", "--output-format", "--transpose", "--tuning", "--tempo", "--track");
+	private static final List<String> VIDEO_OPTIONS = Arrays.asList("--show-score", "--show-tablature", "--show-fretboard", "--multi-track", "--compact", "--chord-name", "--chord-diagram", "--metronome", "--count-in", "--layout", "--zoom", "--size");
 	private static final List<String> OPTIONS_WITHOUT_VALUE = Arrays.asList("--keep-frets", "--force", "--list-formats");
 	// options which are enough to run without window
 	private static final List<String> STARTING_OPTIONS = Arrays.asList("--output", "--output-format", "--list-formats");
@@ -74,6 +81,7 @@ public class TGCommandLine {
 	private Integer track;
 	private boolean force;
 	private boolean listFormats;
+	private Map<String, String> videoOptions;
 
 	public TGCommandLine(TGContext context, PrintStream out, PrintStream err) {
 		this.context = context;
@@ -81,6 +89,7 @@ public class TGCommandLine {
 		this.err = err;
 		this.inputs = new ArrayList<String>();
 		this.outputs = new ArrayList<String>();
+		this.videoOptions = new LinkedHashMap<String, String>();
 	}
 
 	public static boolean isRequested(String[] arguments) {
@@ -119,6 +128,13 @@ public class TGCommandLine {
 	void parse(String[] arguments) {
 		for (int i = 0; i < arguments.length; i++) {
 			String option = getOption(arguments[i]);
+			// --zoom=2 is the same as --zoom 2
+			int equal = option.indexOf('=');
+			String value = null;
+			if (equal > 0 && (OPTIONS_WITH_VALUE.contains(option.substring(0, equal)) || VIDEO_OPTIONS.contains(option.substring(0, equal)))) {
+				value = option.substring(equal + 1);
+				option = option.substring(0, equal);
+			}
 			if (option.startsWith("-D")) {
 				continue;
 			}
@@ -126,11 +142,11 @@ public class TGCommandLine {
 				this.keepFrets |= option.equals("--keep-frets");
 				this.force |= option.equals("--force");
 				this.listFormats |= option.equals("--list-formats");
-			} else if (OPTIONS_WITH_VALUE.contains(option)) {
-				if (i + 1 >= arguments.length) {
+			} else if (OPTIONS_WITH_VALUE.contains(option) || VIDEO_OPTIONS.contains(option)) {
+				if (value == null && i + 1 >= arguments.length) {
 					throw new IllegalArgumentException("Missing value after " + option);
 				}
-				this.setOption(option, arguments[++i]);
+				this.setOption(option, value != null ? value : arguments[++i]);
 			} else if (option.startsWith("-") && !new File(option).exists()) {
 				throw new IllegalArgumentException("Unknown option: " + option);
 			} else {
@@ -153,6 +169,8 @@ public class TGCommandLine {
 			this.outputs.add(value);
 		} else if (option.equals("--output-format")) {
 			this.outputFormat = (value.startsWith(".") ? value.substring(1) : value);
+		} else if (VIDEO_OPTIONS.contains(option)) {
+			this.videoOptions.put(option.substring(2), value);
 		} else if (option.equals("--tuning")) {
 			this.tuning = parseTuning(value);
 		} else {
@@ -193,6 +211,7 @@ public class TGCommandLine {
 
 	private void initialize() {
 		System.setProperty("java.awt.headless", "true");
+		TGPropertiesAdapter.initialize(this.context);	// settings of plugins, for example sounds
 		TGResourceManager.getInstance(this.context).setResourceLoader(TGClassLoader.getInstance(this.context));
 		TGFileUtils.loadLibraries(this.context);
 		TGFileUtils.loadClasspath(this.context);
@@ -298,6 +317,12 @@ public class TGCommandLine {
 		handle.setFormat(format);
 		handle.setOutputStream(stream);
 		handle.setContext(new TGSongStreamContext());
+		for (Map.Entry<String, String> option : this.videoOptions.entrySet()) {
+			handle.getContext().setAttribute("video." + option.getKey(), option.getValue());
+		}
+		if (this.track != null) {
+			handle.getContext().setAttribute("video.track", String.valueOf(this.track));
+		}
 		TGFileFormatManager.getInstance(this.context).write(handle);
 		if (file.getParentFile() != null) {
 			file.getParentFile().mkdirs();

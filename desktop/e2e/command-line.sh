@@ -20,12 +20,19 @@ check "help" run --help
 check "help describes the options" grep -q -- --transpose "$OUT/log.txt"
 check "list of formats" run --list-formats
 check "formats" grep -q "^gp5 .*read write" "$OUT/log.txt"
-for FORMAT in pdf svg mid musicxml gp gp5 ly wav tab abc krn mei mscz mscx pae jianpu $EXTRA_FORMATS; do
+for FORMAT in pdf svg mid musicxml gp gp5 ly mp4 wav tab abc krn mei mscz mscx pae jianpu $EXTRA_FORMATS; do
 	check "export $FORMAT" run "$SONG" -o "$OUT/song.$FORMAT"
 	check "$FORMAT is not empty" test -s "$OUT/song.$FORMAT"
 done
 check "PDF" sh -c "head -c 4 '$OUT/song.pdf' | grep -q %PDF"
 check "MIDI" sh -c "head -c 4 '$OUT/song.mid' | grep -q MThd"
+# without instruments, sound would only contain zeros
+check "WAV is not silent" sh -c "test $(tail -c 200000 "$OUT/song.wav" | LC_ALL=C tr -d '\000' | wc -c) -gt 50000"
+check "MP4" sh -c "head -c 8 '$OUT/song.mp4' | grep -q ftyp"
+check "linear video of one track, with options" run "$SONG" -o "$OUT/linear.mp4" --layout=linear --track 1 --zoom=1.5 --size 640x360 --show-score=false --chord-diagram false --count-in true
+check "invalid video option is refused" refused "$SONG" -o "$OUT/a.pdf" -o "$OUT/a.mp4" --layout=round --force
+check "video is not written after an error" test ! -e "$OUT/a.mp4"
+rm -f "$OUT/a.pdf"
 check "several files" run "$SONG" "$OUT/song.gp5" --output-format ly --force
 check "existing file is not overwritten" refused "$SONG" -o "$OUT/song.pdf"
 check "unknown format is refused" refused "$SONG" -o "$OUT/song.unknown"

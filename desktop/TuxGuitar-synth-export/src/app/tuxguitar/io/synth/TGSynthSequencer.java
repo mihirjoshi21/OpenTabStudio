@@ -44,6 +44,10 @@ public class TGSynthSequencer {
 		return length;
 	}
 
+	public long getTick() {
+		return this.tick.longValue();
+	}
+
 	public boolean isEnded() {
 		return (this.tick.longValue() >= this.length);
 	}

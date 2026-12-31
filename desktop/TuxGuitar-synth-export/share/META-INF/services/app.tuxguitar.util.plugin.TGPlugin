@@ -1,2 +1,4 @@
 app.tuxguitar.io.synth.TGSynthSongWriterPlugin
 app.tuxguitar.io.synth.TGSynthSettingsHandlerPlugin
+app.tuxguitar.io.video.TGVideoSongWriterPlugin
+app.tuxguitar.io.video.TGVideoSettingsHandlerPlugin
