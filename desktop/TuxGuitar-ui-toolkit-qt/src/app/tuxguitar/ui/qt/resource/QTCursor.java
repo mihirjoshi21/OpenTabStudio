@@ -21,6 +21,7 @@ public class QTCursor {
 		cursorMap.put(UICursor.WAIT, new QCursor(CursorShape.WaitCursor));
 		cursorMap.put(UICursor.HAND, new QCursor(CursorShape.OpenHandCursor));
 		cursorMap.put(UICursor.SIZEWE, new QCursor(CursorShape.SizeHorCursor));
+		cursorMap.put(UICursor.SIZEALL, new QCursor(CursorShape.SizeAllCursor));
 		cursorMap.put(UICursor.SIZENS, new QCursor(CursorShape.SizeVerCursor));
 		return cursorMap;
 	}

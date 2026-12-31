@@ -15,4 +15,9 @@ public interface UIResourceFactory {
 	UIImage createImage(float width, float height);
 
 	UIImage createImage(InputStream inputStream);
+
+	/** @param highResolution same picture with 2 times more pixels, for screens which can display it. Size is not modified */
+	default UIImage createImage(InputStream inputStream, InputStream highResolution) {
+		return this.createImage(inputStream);
+	}
 }

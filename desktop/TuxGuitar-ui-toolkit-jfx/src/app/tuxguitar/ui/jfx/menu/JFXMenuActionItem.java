@@ -5,6 +5,7 @@ import javafx.scene.control.MenuItem;
 
 import app.tuxguitar.ui.event.UISelectionListener;
 import app.tuxguitar.ui.jfx.event.JFXSelectionListenerManager;
+import app.tuxguitar.ui.jfx.event.JFXShortcutFilter;
 import app.tuxguitar.ui.menu.UIMenuActionItem;
 
 public class JFXMenuActionItem extends JFXMenuItem<MenuItem> implements UIMenuActionItem {
@@ -14,7 +15,13 @@ public class JFXMenuActionItem extends JFXMenuItem<MenuItem> implements UIMenuAc
 	public JFXMenuActionItem(MenuItem item, JFXMenuItemContainer parent) {
 		super(item, parent);
 
-		this.selectionListener = new JFXSelectionListenerManager<ActionEvent>(this);
+		this.selectionListener = new JFXSelectionListenerManager<ActionEvent>(this) {
+			public void handle(ActionEvent event) {
+				if( JFXShortcutFilter.getInstance().accept(getKeyCombination(), JFXShortcutFilter.Source.MENU, System.currentTimeMillis()) ) {
+					super.handle(event);
+				}
+			}
+		};
 	}
 
 	public JFXMenuActionItem(JFXMenuItemContainer parent) {

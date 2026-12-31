@@ -1,10 +1,13 @@
 package app.tuxguitar.app;
 
+import java.io.File;
+import java.net.MalformedURLException;
 import java.net.URL;
 
 import app.tuxguitar.action.TGActionManager;
 import app.tuxguitar.app.action.TGActionAdapterManager;
 import app.tuxguitar.app.action.impl.file.TGReadURLAction;
+import app.tuxguitar.app.action.impl.settings.TGOpenSettingsEditorAction;
 import app.tuxguitar.app.action.impl.marker.TGToggleMarkerListAction;
 import app.tuxguitar.app.action.impl.view.TGToggleChannelsDialogAction;
 import app.tuxguitar.app.action.impl.view.TGToggleMatrixEditorAction;
@@ -154,6 +157,10 @@ public class TuxGuitar {
 
 		this.startSong(url);
 		this.setInitialized(true);
+
+		TGApplication.getInstance(this.context).getApplication().addApplicationMenuItem(getProperty("tools.settings"), () -> {
+			new TGActionProcessor(this.context, TGOpenSettingsEditorAction.NAME).process();
+		});
 	}
 
 	private void startSong(URL url){
@@ -168,6 +175,7 @@ public class TuxGuitar {
 					TGErrorManager.getInstance(getContext()).handleError(throwable);
 				}
 			});
+			tgActionProcessor.setOnFinish(this::startSystemIntegration);
 			tgActionProcessor.process();
 		} else {
 			this.startDefaultSong();
@@ -177,7 +185,25 @@ public class TuxGuitar {
 	private void startDefaultSong() {
 		TGActionProcessor tgActionProcessor = new TGActionProcessor(this.context, TGLoadTemplateAction.NAME);
 		tgActionProcessor.setAttribute(TGDocumentListAttributes.ATTRIBUTE_UNWANTED, true);
+		tgActionProcessor.setOnFinish(this::startSystemIntegration);
 		tgActionProcessor.process();
+	}
+
+	/** files opened from the system: only after the default song, which they replace */
+	private void startSystemIntegration() {
+		TGSynchronizer.getInstance(this.context).executeLater(() -> {
+			TGApplication.getInstance(this.context).getApplication().setOpenFilesListener(files -> {
+				for (File file : files) {
+					try {
+						TGActionProcessor tgActionProcessor = new TGActionProcessor(this.context, TGReadURLAction.NAME);
+						tgActionProcessor.setAttribute(TGReadURLAction.ATTRIBUTE_URL, file.toURI().toURL());
+						tgActionProcessor.process();
+					} catch (MalformedURLException e) {
+						TGErrorManager.getInstance(this.context).handleError(e);
+					}
+				}
+			});
+		});
 	}
 
 	public void restoreControlsConfig(){

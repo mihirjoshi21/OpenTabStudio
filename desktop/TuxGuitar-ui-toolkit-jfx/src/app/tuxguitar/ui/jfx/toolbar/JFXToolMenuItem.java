@@ -8,16 +8,19 @@ import app.tuxguitar.ui.jfx.menu.JFXPopupMenu;
 import app.tuxguitar.ui.jfx.widget.JFXButton;
 import app.tuxguitar.ui.menu.UIMenu;
 import app.tuxguitar.ui.menu.UIPopupMenu;
+import app.tuxguitar.ui.resource.UIImage;
 import app.tuxguitar.ui.resource.UIPosition;
 import app.tuxguitar.ui.toolbar.UIToolMenuItem;
 
 public class JFXToolMenuItem extends JFXButton implements UIToolMenuItem {
 
+	private JFXToolBar toolBar;
 	private UIPopupMenu menu;
 
 	public JFXToolMenuItem(JFXToolBar parent) {
 		super(parent);
 
+		this.toolBar = parent;
 		this.menu = new JFXPopupMenu(parent.getControl().getScene().getWindow());
 		this.getControl().setFocusTraversable(false);
 		this.getControl().setOnAction(new EventHandler<ActionEvent>() {
@@ -25,6 +28,18 @@ public class JFXToolMenuItem extends JFXButton implements UIToolMenuItem {
 				JFXToolMenuItem.this.openMenu();
 			}
 		});
+	}
+
+	@Override
+	public void setImage(UIImage image) {
+		boolean firstImage = (this.getImage() == null && image != null);
+		super.setImage(image);
+
+		this.getControl().setGraphic(JFXToolMenuArrow.createGraphic(image));
+		if( firstImage && this.toolBar.getBounds().getWidth() > 0 ) {
+			// width of the item is modified
+			this.toolBar.layout();
+		}
 	}
 
 	public UIMenu getMenu() {

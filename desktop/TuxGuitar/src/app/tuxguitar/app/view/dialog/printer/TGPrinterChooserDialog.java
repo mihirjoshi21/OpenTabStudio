@@ -7,6 +7,7 @@ import app.tuxguitar.ui.chooser.UIPrinterChooser;
 import app.tuxguitar.ui.chooser.UIPrinterChooserHandler;
 import app.tuxguitar.ui.printer.UIPrinter;
 import app.tuxguitar.ui.widget.UIWindow;
+import app.tuxguitar.util.error.TGErrorManager;
 
 public class TGPrinterChooserDialog {
 
@@ -17,6 +18,14 @@ public class TGPrinterChooserDialog {
 		final UIFactory factory = TGApplication.getInstance(context.getContext()).getFactory();
 		final UIWindow parent = context.getAttribute(TGViewContext.ATTRIBUTE_PARENT);
 
+		try {
+			this.choosePrinter(factory, parent, handler);
+		} catch (Throwable e) {
+			TGErrorManager.getInstance(context.getContext()).handleError(e);
+		}
+	}
+
+	private void choosePrinter(UIFactory factory, UIWindow parent, final TGPrinterChooserHandler handler) {
 		UIPrinterChooser uiPrinterChooser = factory.createPrinterChooser(parent);
 		uiPrinterChooser.choose(new UIPrinterChooserHandler() {
 			public void onSelectPrinter(UIPrinter printer) {

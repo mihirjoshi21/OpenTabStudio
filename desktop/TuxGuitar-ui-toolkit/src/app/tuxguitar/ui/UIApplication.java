@@ -17,4 +17,14 @@ public interface UIApplication extends UIComponent {
 	void runInUiThread(Runnable runnable);
 
 	boolean isInUiThread();
+
+	/** to be called from UI thread. If files were already requested, listener is called immediately */
+	default void setOpenFilesListener(UIOpenFilesListener listener) {
+		// not supported by default
+	}
+
+	/** adds an item in the menu of the application, if the operating system has one (macOS) */
+	default void addApplicationMenuItem(String text, Runnable action) {
+		// not supported by default
+	}
 }

@@ -368,6 +368,11 @@ public class SWTFactory implements UIFactory {
 		return this.resourceFactory.createImage(width, height);
 	}
 
+	@Override
+	public UIImage createImage(InputStream inputStream, InputStream highResolution) {
+		return this.resourceFactory.createImage(inputStream, highResolution);
+	}
+
 	public UIImage createImage(InputStream inputStream) {
 		return this.resourceFactory.createImage(inputStream);
 	}

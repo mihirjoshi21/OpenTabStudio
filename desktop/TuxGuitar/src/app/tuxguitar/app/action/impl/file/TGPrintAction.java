@@ -1,7 +1,9 @@
 package app.tuxguitar.app.action.impl.file;
 
 import app.tuxguitar.action.TGActionContext;
+import app.tuxguitar.action.TGActionException;
 import app.tuxguitar.action.TGActionManager;
+import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.view.TGOpenViewAction;
 import app.tuxguitar.app.printer.PrintController;
 import app.tuxguitar.app.ui.TGApplication;
@@ -30,6 +32,7 @@ import app.tuxguitar.ui.resource.UIRectangle;
 import app.tuxguitar.ui.resource.UISize;
 import app.tuxguitar.util.TGContext;
 import app.tuxguitar.util.TGSynchronizer;
+import app.tuxguitar.util.error.TGErrorManager;
 
 public class TGPrintAction extends TGActionBase{
 
@@ -100,7 +103,12 @@ public class TGPrintAction extends TGActionBase{
 	public void executeActionInNewThread(final String id, final TGActionContext context) {
 		new Thread(new Runnable() {
 			public void run() {
-				TGActionManager.getInstance(getContext()).execute(id, context);
+				try {
+					TGActionManager.getInstance(getContext()).execute(id, context);
+				} catch (Throwable e) {
+					// without this, user does not know that nothing was printed
+					TGErrorManager.getInstance(getContext()).handleError(e);
+				}
 			}
 		}).start();
 	}
@@ -159,6 +167,9 @@ public class TGPrintAction extends TGActionBase{
 
 		public void start() {
 			this.printerJob = this.printer.createJob(getJobName());
+			if( this.printerJob.isDisposed() ) {
+				throw new TGActionException(TuxGuitar.getProperty("file.print-error"));
+			}
 		}
 
 		public void finish() {

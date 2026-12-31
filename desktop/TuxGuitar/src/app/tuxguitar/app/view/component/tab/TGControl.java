@@ -411,6 +411,25 @@ public class TGControl {
 		}
 	}
 
+	/** scrolls by a number of pixels */
+	public void scroll(int x, int y) {
+		int newX = Math.max(0, Math.min(this.hScroll.isVisible() ? this.hScroll.getMaximum() : 0, this.hScroll.getValue() + x));
+		int newY = Math.max(0, Math.min(this.vScroll.isVisible() ? this.vScroll.getMaximum() : 0, this.vScroll.getValue() + y));
+		if (newX != this.hScroll.getValue() || newY != this.vScroll.getValue()) {
+			this.hScroll.setValue(newX);
+			this.vScroll.setValue(newY);
+			this.redraw();
+		}
+	}
+
+	public int getScrollX() {
+		return this.hScroll.getValue();
+	}
+
+	public int getScrollY() {
+		return this.vScroll.getValue();
+	}
+
 	public void redraw(){
 		if(!this.isDisposed() ){
 			this.painting = true;

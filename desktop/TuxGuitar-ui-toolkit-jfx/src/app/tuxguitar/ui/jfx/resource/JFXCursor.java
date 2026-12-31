@@ -21,6 +21,7 @@ public class JFXCursor {
 		cursorMap.put(UICursor.WAIT, Cursor.WAIT);
 		cursorMap.put(UICursor.HAND, Cursor.HAND);
 		cursorMap.put(UICursor.SIZEWE, Cursor.H_RESIZE);
+		cursorMap.put(UICursor.SIZEALL, Cursor.MOVE);
 		cursorMap.put(UICursor.SIZENS, Cursor.V_RESIZE);
 		return cursorMap;
 	}

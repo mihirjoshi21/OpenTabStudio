@@ -120,7 +120,8 @@ public class TGFileUtils {
 		try{
 			InputStream stream = TGResourceManager.getInstance(context).getResourceAsStream("skins/" + skin + "/" + name);
 			if( stream != null ){
-				return uiFactory.createImage(stream);
+				InputStream highResolution = TGResourceManager.getInstance(context).getResourceAsStream("skins/" + skin + "/2x/" + name);
+				return (highResolution != null ? uiFactory.createImage(stream, highResolution) : uiFactory.createImage(stream));
 			}
 			System.err.println("Icon " + name + " not found in skin " + skin);
 		}catch(Throwable throwable){

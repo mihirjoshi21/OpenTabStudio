@@ -38,6 +38,11 @@ public class SWTResourceFactory implements UIResourceFactory {
 		return new SWTImage(this.device, width, height);
 	}
 
+	@Override
+	public UIImage createImage(InputStream inputStream, InputStream highResolution) {
+		return new SWTImage(this.device, inputStream, highResolution);
+	}
+
 	public UIImage createImage(InputStream inputStream) {
 		return new SWTImage(this.device, inputStream);
 	}

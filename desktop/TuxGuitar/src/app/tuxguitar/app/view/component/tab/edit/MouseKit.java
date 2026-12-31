@@ -26,11 +26,17 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	private UIPosition startPosition;
 	private boolean menuOpen;
 	private TGMeasureImpl resizedMeasure;
+	private AutoScroll autoScroll;
 
 	public MouseKit(EditorKit kit){
 		this.kit = kit;
 		this.position = new UIPosition(0,0);
 		this.menuOpen = false;
+		this.autoScroll = new AutoScroll(kit.getTablature().getContext());
+	}
+
+	public AutoScroll getAutoScroll() {
+		return this.autoScroll;
 	}
 
 	public Float getStartPositionX() {
@@ -51,7 +57,12 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	}
 
 	public void onMouseDown(UIMouseEvent event) {
-		if (event.getButton() == 1) {
+		if (event.getButton() == 2) {
+			this.autoScroll.press(event.getPosition());
+		} else if (this.autoScroll.isActive()) {
+			// this click only stops scrolling
+			this.autoScroll.stop();
+		} else if (event.getButton() == 1) {
 			this.position.set(event.getPosition());
 			this.startPosition = this.position.clone();
 			this.resizedMeasure = (this.kit.isDesignMode() && !this.isBusy() ? this.kit.findMeasureByEnd(this.position.getX(), this.position.getY()) : null);
@@ -67,7 +78,11 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	}
 
 	public void onMouseUp(UIMouseEvent event) {
-		if (event.getButton() == 1 && this.resizedMeasure != null) {
+		if (event.getButton() == 2) {
+			this.autoScroll.release();
+		} else if (event.getButton() == 1 && this.startPosition == null) {
+			return;
+		} else if (event.getButton() == 1 && this.resizedMeasure != null) {
 			this.resizeMeasure();
 			this.startPosition = null;
 			this.resizedMeasure = null;
@@ -88,6 +103,7 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	}
 
 	public void onMouseDrag(UIMouseEvent event) {
+		this.autoScroll.drag(event.getPosition());
 		if (this.startPosition != null) {
 			this.position.set(this.startPosition);
 			this.position.add(event.getPosition());
@@ -99,6 +115,10 @@ public class MouseKit implements UIMouseDownListener, UIMouseUpListener, UIMouse
 	}
 
 	public void onMouseMove(UIMouseEvent event) {
+		if (this.autoScroll.isActive()) {
+			this.autoScroll.move(event.getPosition());
+			return;
+		}
 		if(!this.menuOpen && this.kit.isMouseEditionAvailable() && !this.isBusy()){
 			this.executeAction(TGMouseMoveAction.NAME, event.getPosition().clone(), event, true);
 		}

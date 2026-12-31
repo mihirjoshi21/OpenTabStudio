@@ -5,6 +5,7 @@ import java.io.InputStream;
 import org.eclipse.swt.graphics.Device;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
+import org.eclipse.swt.graphics.ImageDataProvider;
 import app.tuxguitar.ui.resource.UIImage;
 import app.tuxguitar.ui.resource.UIPainter;
 import app.tuxguitar.ui.swt.SWTComponent;
@@ -21,6 +22,18 @@ public class SWTImage extends SWTComponent<Image> implements UIImage {
 
 	public SWTImage(Device device, InputStream inputStream){
 		this(new Image(device, new ImageData(inputStream)));
+	}
+
+	public SWTImage(Device device, InputStream inputStream, InputStream highResolution) {
+		this(createImage(device, new ImageData(inputStream), new ImageData(highResolution)));
+	}
+
+	private static Image createImage(Device device, ImageData normal, ImageData high) {
+		if (high.width != 2 * normal.width || high.height != 2 * normal.height) {
+			return new Image(device, normal);
+		}
+		// null: SWT computes the other sizes
+		return new Image(device, (ImageDataProvider) zoom -> (zoom == 100 ? normal : zoom == 200 ? high : null));
 	}
 
 	public UIPainter createPainter() {

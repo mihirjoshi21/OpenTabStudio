@@ -24,6 +24,18 @@
 		<string>9.99-SNAPSHOT</string>
 		<key>NSPrincipalClass</key>
 		<string>NSApplication</string>
+		<key>NSDocumentsFolderUsageDescription</key>
+		<string>OpenTabStudio reads and saves your tablatures in this folder.</string>
+		<key>NSDownloadsFolderUsageDescription</key>
+		<string>OpenTabStudio reads and saves your tablatures in this folder.</string>
+		<key>NSDesktopFolderUsageDescription</key>
+		<string>OpenTabStudio reads and saves your tablatures in this folder.</string>
+		<key>NSRemovableVolumesUsageDescription</key>
+		<string>OpenTabStudio reads and saves your tablatures in this folder.</string>
+		<key>NSNetworkVolumesUsageDescription</key>
+		<string>OpenTabStudio reads and saves your tablatures in this folder.</string>
+		<key>NSHighResolutionCapable</key>
+		<true />
 		<key>CFBundleDocumentTypes</key>
 		<array>
 			<dict>

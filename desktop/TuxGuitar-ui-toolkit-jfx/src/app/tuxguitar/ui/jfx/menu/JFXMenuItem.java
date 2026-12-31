@@ -76,7 +76,8 @@ public class JFXMenuItem<T extends MenuItem> extends JFXEventReceiver<T> impleme
 						} else if( UIKey.COMMAND.equals(uiKey) ) {
 							sb.append(KeyCode.META.getName());
 						} else {
-							sb.append(uiKey.toString());
+							// "+" is also the separator
+							sb.append("+".equals(uiKey.toString()) ? "'+'" : uiKey.toString());
 						}
 					}
 					jfxKeyConvination = KeyCombination.keyCombination(sb.toString());

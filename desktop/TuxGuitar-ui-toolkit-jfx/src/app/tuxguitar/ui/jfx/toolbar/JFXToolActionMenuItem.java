@@ -11,19 +11,21 @@ import app.tuxguitar.ui.jfx.menu.JFXPopupMenu;
 import app.tuxguitar.ui.jfx.widget.JFXButton;
 import app.tuxguitar.ui.menu.UIMenu;
 import app.tuxguitar.ui.menu.UIPopupMenu;
+import app.tuxguitar.ui.resource.UIImage;
 import app.tuxguitar.ui.resource.UIPosition;
-import app.tuxguitar.ui.resource.UIRectangle;
 import app.tuxguitar.ui.toolbar.UIToolActionMenuItem;
 
 public class JFXToolActionMenuItem extends JFXButton implements UIToolActionMenuItem {
 
 	private Double mouseX;
+	private JFXToolBar toolBar;
 	private UIPopupMenu menu;
 	private JFXSelectionListenerManager<ActionEvent> selectionListener;
 
 	public JFXToolActionMenuItem(JFXToolBar parent) {
 		super(parent);
 
+		this.toolBar = parent;
 		this.menu = new JFXPopupMenu(parent.getControl().getScene().getWindow());
 		this.selectionListener = new JFXSelectionListenerManager<ActionEvent>(this);
 
@@ -48,6 +50,18 @@ public class JFXToolActionMenuItem extends JFXButton implements UIToolActionMenu
 		this.selectionListener.removeListener(listener);
 	}
 
+	@Override
+	public void setImage(UIImage image) {
+		boolean firstImage = (this.getImage() == null && image != null);
+		super.setImage(image);
+
+		this.getControl().setGraphic(JFXToolMenuArrow.createGraphic(image));
+		if( firstImage && this.toolBar.getBounds().getWidth() > 0 ) {
+			// width of the item is modified
+			this.toolBar.layout();
+		}
+	}
+
 	public UIMenu getMenu() {
 		return this.menu;
 	}
@@ -60,8 +74,7 @@ public class JFXToolActionMenuItem extends JFXButton implements UIToolActionMenu
 	}
 
 	public void handleActionEvent(ActionEvent event) {
-		UIRectangle bounds = this.getBounds();
-		if( this.mouseX == null || this.mouseX < (bounds.getWidth() - 10)) {
+		if( this.mouseX == null || !JFXToolMenuArrow.isOnArrow(this.getControl(), this.mouseX) ) {
 			this.selectionListener.handle(event);
 		} else {
 			this.openMenu();

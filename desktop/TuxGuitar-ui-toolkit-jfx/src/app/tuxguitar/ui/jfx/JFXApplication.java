@@ -4,6 +4,7 @@ import java.net.URL;
 
 import app.tuxguitar.ui.UIApplication;
 import app.tuxguitar.ui.UIFactory;
+import app.tuxguitar.ui.UIOpenFilesListener;
 import app.tuxguitar.ui.appearance.UIAppearance;
 import app.tuxguitar.ui.jfx.appearance.JFXAppearance;
 
@@ -43,6 +44,16 @@ public class JFXApplication extends JFXComponent<JFXApplicationHandle> implement
 
 	public boolean isInUiThread() {
 		return Platform.isFxApplicationThread();
+	}
+
+	@Override
+	public void setOpenFilesListener(UIOpenFilesListener listener) {
+		JFXSystemIntegration.setOpenFilesListener(listener);
+	}
+
+	@Override
+	public void addApplicationMenuItem(String text, Runnable action) {
+		JFXSystemIntegration.addApplicationMenuItem(text, action);
 	}
 
 	public void start(Runnable runnable) {

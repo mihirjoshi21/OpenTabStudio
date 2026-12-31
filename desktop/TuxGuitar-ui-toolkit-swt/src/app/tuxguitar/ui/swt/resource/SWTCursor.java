@@ -22,6 +22,7 @@ public class SWTCursor {
 		cursorMap.put(UICursor.WAIT, SWT.CURSOR_WAIT);
 		cursorMap.put(UICursor.HAND, SWT.CURSOR_HAND);
 		cursorMap.put(UICursor.SIZEWE, SWT.CURSOR_SIZEWE);
+		cursorMap.put(UICursor.SIZEALL, SWT.CURSOR_SIZEALL);
 		cursorMap.put(UICursor.SIZENS, SWT.CURSOR_SIZENS);
 		return cursorMap;
 	}
