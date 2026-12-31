@@ -33,6 +33,10 @@ public class ASCIIOutputStream {
 			} else {
 				noteString.append(fret);
 			}
+			if (note.isTiedNote() && !note.getEffect().isDeadNote() && noteString.charAt(0) != 'H') {
+				noteString.insert(0, "(");
+				noteString.append(")");
+			}
 			if (note.getEffect().isHammer() && (nextNote !=null)) {
 				if (nextNote.getValue()>fret) {
 					noteString.append("h");
@@ -104,6 +108,11 @@ public class ASCIIOutputStream {
 	public void drawStringLine(String s){
 		movePoint(0,getPosY() + 1);
 		this.writer.println(s);
+	}
+
+	public void drawText(String text){
+		movePoint(getPosX() + text.length(),getPosY());
+		this.writer.print(text);
 	}
 
 	public void drawSpace(int numSpaces){

@@ -94,5 +94,57 @@ public class FileScenario {
 			}
 			app.capture("02-" + extension);
 		}
+
+		// text tablature
+		File exported = new File(output, "exported.tab");
+		exported.delete();
+		TGActionProcessor write = action(TGWriteFileAction.NAME);
+		write.setAttribute(TGWriteFileAction.ATTRIBUTE_FILE_NAME, exported.getAbsolutePath());
+		write.process();
+		app.check("tab: file is written", app.eventually(() -> exported.length() > 0));
+		app.pause(500);
+		String notes = describeNotes(app.song());
+		openText(app, exported, "tab");
+		app.check("tab: same notes", notes.equals(describeNotes(app.song())));
+		if (!notes.equals(describeNotes(app.song()))) {
+			System.out.println(notes + "------\n" + describeNotes(app.song()));
+		}
+		app.capture("03-tab");
+
+		File text = new File(output, "internet.txt");
+		java.nio.file.Files.write(text.toPath(), String.join("\n", "Title: Text tablature", "Capo: 2", "", "[Intro]", "   Am              C",
+				"e|-0---------------0---3p1---0-----|", "B|-1-----1---------1-------3---1/3-|", "G|-2---2---2-------0---------------|",
+				"D|-2-2-------2-----2---------------|", "A|-0---------------3---------------|", "E|---------------------------------|", "").getBytes("UTF-8"));
+		openText(app, text, "txt");
+		app.check("txt: title, capo and section", app.song().getName().equals("Text tablature") && app.song().getTrack(0).getCapo() == 2 && app.song().getMeasureHeader(0).getMarker().getTitle().equals("Intro"));
+		app.capture("04-txt");
+	}
+
+	private static void openText(AppDriver app, File file, String label) throws Exception {
+		TGSong original = app.song();
+		TGActionProcessor read = action(TGReadURLAction.NAME);
+		read.setAttribute(TGReadURLAction.ATTRIBUTE_URL, file.toURI().toURL());
+		read.process();
+		app.check(label + ": file is opened", app.eventually(() -> app.song() != null && app.song() != original));
+		app.pause(1000);
+		app.check(label + ": no error dialog", app.dialogs().isEmpty());
+	}
+
+	/** there is only one voice in a text tablature */
+	private static String describeNotes(TGSong song) {
+		StringBuilder text = new StringBuilder();
+		for (int m = 0; m < song.countMeasureHeaders(); m++) {
+			for (TGBeat beat : song.getTrack(0).getMeasure(m).getBeats()) {
+				java.util.TreeSet<String> notes = new java.util.TreeSet<String>();
+				for (int v = 0; v < beat.countVoices(); v++) {
+					for (TGNote note : beat.getVoice(v).getNotes()) {
+						notes.add(note.getString() + "/" + note.getValue());
+					}
+				}
+				text.append(notes.isEmpty() ? "" : beat.getStart() + "" + notes + " ");
+			}
+			text.append("\n");
+		}
+		return text.toString();
 	}
 }

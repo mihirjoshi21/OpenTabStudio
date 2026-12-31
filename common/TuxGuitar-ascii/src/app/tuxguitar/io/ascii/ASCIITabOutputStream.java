@@ -5,6 +5,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.util.Iterator;
+import java.util.List;
 
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGBeat;
@@ -52,6 +53,9 @@ public class ASCIITabOutputStream {
 		this.out.drawStringLine("Artist: " + song.getArtist());
 		this.out.drawStringLine("Album: " + song.getAlbum());
 		this.out.drawStringLine("Author: " + song.getAuthor());
+		if (song.countMeasureHeaders() > 0) {
+			this.out.drawStringLine("Tempo: " + song.getMeasureHeader(0).getTempo().getQuarterValue());
+		}
 
 		Iterator<TGTrack> it = song.getTracks();
 		while(it.hasNext()){
@@ -94,14 +98,9 @@ public class ASCIITabOutputStream {
 				TGBeat beat = this.manager.getMeasureManager().getFirstBeat( measure.getBeats() );
 				while(beat != null){
 					TGBeat nextBeat = this.manager.getMeasureManager().getNextBeat( measure.getBeats() , beat);
-					int maxOutLength=getMaxOutLength(beat, nextBeat, track.getStrings().size());
 					int outLength = this.out.drawChord(beat.getChord());
 
-					long length = (nextBeat != null ? nextBeat.getStart() - beat.getStart() : (measure.getStart() + measure.getLength()) - beat.getStart());
-					int beatWidth=getDurationScaping(length);
-					if (beatWidth<=maxOutLength) {
-						beatWidth=maxOutLength+1;
-					}
+					int beatWidth = this.getBeatWidth(measure, beat, nextBeat, track.getStrings().size());
 					this.out.drawSpace(beatWidth - outLength);
 					beat = nextBeat;
 				}
@@ -112,6 +111,7 @@ public class ASCIITabOutputStream {
 				}
 			}
 			this.out.nextLine();
+			this.drawRhythm(track, index, maxTuningLength);
 
 			// draw strings
 			for(int currentString = 0; currentString < track.getStrings().size();currentString++){
@@ -138,6 +138,54 @@ public class ASCIITabOutputStream {
 			this.out.nextLine();
 		}
 		this.out.nextLine();
+	}
+
+	/** one letter above each beat: w h q e s t x, from whole to 64th. A dot, or the number of a tuplet, can follow */
+	private void drawRhythm(TGTrack track, int firstMeasure, int tuningLength) {
+		this.out.drawTuneSegment("", tuningLength);
+		for (int j = firstMeasure; j < track.countMeasures(); j++) {
+			TGMeasure measure = track.getMeasure(j);
+			this.out.drawSpace(2);
+			TGBeat beat = this.manager.getMeasureManager().getFirstBeat(measure.getBeats());
+			while (beat != null) {
+				TGBeat nextBeat = this.manager.getMeasureManager().getNextBeat(measure.getBeats(), beat);
+				String rhythm = this.getRhythm(measure, beat, nextBeat);
+				this.out.drawText(rhythm);
+				this.out.drawSpace(this.getBeatWidth(measure, beat, nextBeat, track.stringCount()) - rhythm.length());
+				beat = nextBeat;
+			}
+			if (this.out.getPosX() > MAX_LINE_LENGTH) {
+				break;
+			}
+		}
+		this.out.nextLine();
+	}
+
+	/** time until the next beat: notes of another voice can be longer */
+	private String getRhythm(TGMeasure measure, TGBeat beat, TGBeat nextBeat) {
+		TGDuration rhythm = null;
+		long time = TGDuration.toPreciseTime((nextBeat != null ? nextBeat.getStart() : measure.getStart() + measure.getLength()) - beat.getStart());
+		for (int v = 0; v < beat.countVoices(); v++) {
+			TGDuration duration = beat.getVoice(v).getDuration();
+			if (!beat.getVoice(v).isEmpty() && (rhythm == null || Math.abs(duration.getPreciseTime() - time) < Math.abs(rhythm.getPreciseTime() - time))) {
+				rhythm = duration;
+			}
+		}
+		if (rhythm == null || rhythm.getPreciseTime() - time > TGDuration.WHOLE_PRECISE_DURATION / 256) {
+			List<TGDuration> durations = TGDuration.splitPreciseDuration(time, time, this.manager.getFactory());
+			rhythm = (durations != null && !durations.isEmpty() ? durations.get(0) : rhythm);
+		}
+		if (rhythm == null) {
+			return "";
+		}
+		String text = String.valueOf("whqestx".charAt(rhythm.getIndex()));
+		text += (rhythm.isDoubleDotted() ? ".." : rhythm.isDotted() ? "." : "");
+		return text + (rhythm.getDivision().getEnters() > 1 ? rhythm.getDivision().getEnters() : "");
+	}
+
+	private int getBeatWidth(TGMeasure measure, TGBeat beat, TGBeat nextBeat, int stringCount) {
+		long length = (nextBeat != null ? nextBeat.getStart() : measure.getStart() + measure.getLength()) - beat.getStart();
+		return Math.max(this.getDurationScaping(length), Math.max(this.getMaxOutLength(beat, nextBeat, stringCount), this.getRhythm(measure, beat, nextBeat).length()) + 1);
 	}
 
 	private int getMaxOutLength(TGBeat beat, TGBeat nextBeat, int stringCount) {
@@ -167,14 +215,9 @@ public class ASCIITabOutputStream {
 
 			TGNote note = this.manager.getMeasureManager().getNote(beat, currentString+1);
 			outLength=this.out.drawNote(note, nextNote, true);
-			int maxOutLength=getMaxOutLength(beat, nextBeat, stringCount);
 
 			//Agrego espacios correspondientes hasta el proximo pulso.
-			long length = (nextBeat != null ? nextBeat.getStart() - beat.getStart() : (measure.getStart() + measure.getLength()) - beat.getStart());
-			int beatWidth=getDurationScaping(length);
-			if (beatWidth<=maxOutLength) {
-				beatWidth=maxOutLength+1;
-			}
+			int beatWidth = this.getBeatWidth(measure, beat, nextBeat, stringCount);
 			this.out.drawStringSegments(beatWidth - outLength);
 
 			beat = nextBeat;
