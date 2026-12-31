@@ -11,6 +11,7 @@ OpenTabStudio is released under the GNU Lesser General Public License.
 
 Copyright (C) 2005-2022 Julián Casadesús
               2023-2025 guiv42, helge17
+Modifications: Copyright (C) 2026 OpenTabStudio contributors
 
 ## Third party products
 
@@ -21,17 +22,19 @@ OpenTabStudio includes the following third party products:
 * Gervill (Java Software Synthesizer)
 * MP3SPI, JLayer, VorbisSPI, JOrbis, Tritonus (MP3 and Ogg decoding, LGPL): https://github.com/pdudits/soundlibs
 * iText (Free Java-PDF library): https://itextpdf.com/
-* Magic Sound Font v2.0 - Contributed by Dennis Deutschmann
+* Magic Sound Font v2.0 - Contributed by Dennis Deutschmann (source code only)
+* FluidR3 GM sound font, by Frank Wen (macOS download, MIT license)
+* Eclipse Temurin Java runtime (macOS download, GPL version 2 with Classpath Exception): https://adoptium.net/
 
 ## Installation
 
-You can find ready to use installation packages for Linux, Windows, macOS, FreeBSD and Android on
-https://github.com/helge17/tuxguitar/releases/
+You can find ready to use installation packages on
+https://github.com/mihirjoshi21/OpenTabStudio/releases
 
-To build TuxGuitar from source code, refer to file:
-https://github.com/helge17/tuxguitar/blob/master/INSTALL.md
+To build OpenTabStudio from source code, refer to file:
+https://github.com/mihirjoshi21/OpenTabStudio/blob/develop/INSTALL.md
 
 ## Contribute
 
-If you want to contribute to TuxGuitar, you will find a helpful description in file:
-https://github.com/helge17/tuxguitar/blob/master/doc/contribute.md
+The source code is available on
+https://github.com/mihirjoshi21/OpenTabStudio

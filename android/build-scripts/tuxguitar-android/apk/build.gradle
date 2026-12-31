@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 plugins {
 	id 'base'
 }
@@ -36,13 +37,13 @@ android {
 	}
 
 	defaultConfig {
-		applicationId "app.tuxguitar.android.application"
+		applicationId "io.github.mihirjoshi21.opentabstudio"
 		minSdkVersion 24
 		targetSdkVersion 35
 		multiDexEnabled true
 		// Format:  yyMMddHH
-		versionCode 26102300
-		versionName "2.1.1"
+		versionCode 26123100
+		versionName "1.0.1"
 	}
 
 	buildTypes {
@@ -60,7 +61,7 @@ android {
 }
 
 base {
-	archivesName = "tuxguitar-android-${android.defaultConfig.versionName}"
+	archivesName = "opentabstudio-android-${android.defaultConfig.versionName}"
 }
 
 task generateSources {

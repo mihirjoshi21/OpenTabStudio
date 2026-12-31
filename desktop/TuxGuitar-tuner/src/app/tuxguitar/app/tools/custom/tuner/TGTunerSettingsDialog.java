@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.app.tools.custom.tuner;
 
 import app.tuxguitar.app.TuxGuitar;
@@ -198,7 +199,7 @@ public class TGTunerSettingsDialog {
 			this.noiseGateValue.setText(Integer.valueOf(this.noiseGate.getValue()).toString()+"%");
 		} catch (Exception ex) {
 			if (!loadedDefaults) {
-				TGMessageDialogUtil.errorMessage(getContext(), dialog, "Failed to load TuxGuitar settings.\nLoading defaults.");
+				TGMessageDialogUtil.errorMessage(getContext(), dialog, "Failed to load OpenTabStudio settings.\nLoading defaults.");
 				loadSettings(TGTunerSettings.getDefaults(),dialog);
 			}
 		}

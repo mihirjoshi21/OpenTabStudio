@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.io.musicxml;
 
 import java.io.OutputStream;
@@ -56,7 +57,7 @@ import app.tuxguitar.song.models.effects.TGEffectBend;
 import app.tuxguitar.song.models.effects.TGEffectBend.BendPoint;
 import app.tuxguitar.song.models.effects.TGEffectHarmonic;
 import app.tuxguitar.util.TGMusicKeyUtils;
-import app.tuxguitar.util.TGVersion;
+import app.tuxguitar.app.ui.TGApplication;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
@@ -141,7 +142,7 @@ public class MusicXMLWriter{
 
 		Node encoding = this.addNode(identification, "encoding");
 		this.addNode(encoding, "encoding-date", LocalDate.now().toString());
-		this.addNode(encoding, "software", "TuxGuitar " + TGVersion.CURRENT.getVersion());
+		this.addNode(encoding, "software", TGApplication.RELEASE_NAME);
 	}
 
 	private void writeSong(TGSong song, Node parent){

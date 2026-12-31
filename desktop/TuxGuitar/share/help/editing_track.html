@@ -1,16 +1,17 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
   "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link type="text/css" rel="stylesheet" href="style.css" />
-  <title>Editing a track - TuxGuitar Help</title>
+  <title>Editing a track - OpenTabStudio Help</title>
 </head>
 <body>
   <input type="checkbox" id="check" checked="true" /> <label for="check"><b id="hamburger">☰</b> <b id="cancel">☓</b></label>
   <div class="header">
-    TuxGuitar Help
+    OpenTabStudio Help
     <p id="version"></p>
   </div>
   <div class="title">
@@ -41,7 +42,7 @@
       <li class="menu1">Tools and settings</li>
       <li class="menu2"><a href="tools_general.html">Settings dialog</a></li>
       <li class="menu2"><a href="tools_skin.html">Changing the skin</a></li>
-      <li class="menu2"><a href="tools_sound.html">Sound in TuxGuitar</a></li>
+      <li class="menu2"><a href="tools_sound.html">Sound in OpenTabStudio</a></li>
       <li class="menu2"><a href="tools_shortcuts.html">Default shortcuts</a></li>
       <li class="menu2"><a href="tools_keybinding.html">Shortcut editor</a></li>
       <li class="menu2"><a href="tools_plugins.html">Plugins dialog</a></li>
@@ -77,8 +78,8 @@
     <p>To be able to insert notes by clicking on the scores, you should be in the <strong>Score Edition Mode</strong> (you can change mode in the <strong>Edit</strong> menu). When Score Edition Mode is enabled, you can check and uncheck the <strong>Sharp/Flat mode</strong> (in <strong>Edit</strong> menu, also) by which you can insert sharp notes.</p>
     <p>Notes are inserted by clicking with the left mouse button on a line of the score or between two lines. If you decide to write notes above or below the five existing lines, additional lines will be inserted. When you click, a note appears at the selected position and in the tablature editor with the corresponding number on the corresponding string.</p>
     <h3 id="note_and_measure_duration">Note and measure duration</h3>
-    <p>The most important property of a note is its duration. The sum of duration of all the notes in a measure is determined by the measure's time signature. TuxGuitar has a system that protects the user of making an irregular measure (longer or shorter).</p>
-    <p>Therefore, every new 4/4 measure can contain only one whole note. When you select a duration of a note you want to enter, TuxGuitar adjusts all the pauses between the current position and the end of a measure (or the next note entered) so you can insert as many notes as possible.</p>
+    <p>The most important property of a note is its duration. The sum of duration of all the notes in a measure is determined by the measure's time signature. OpenTabStudio has a system that protects the user of making an irregular measure (longer or shorter).</p>
+    <p>Therefore, every new 4/4 measure can contain only one whole note. When you select a duration of a note you want to enter, OpenTabStudio adjusts all the pauses between the current position and the end of a measure (or the next note entered) so you can insert as many notes as possible.</p>
     <p>You can change time signature in <strong><a href="detail_composition_track.html#composition">Composition → Time Signature</a></strong> (or the "4/4" icon) and note duration in the submenu <strong><a href="detail_measure_beat.html#note_duration">Beat → Duration</a></strong> or using the duration icons in the edit toolbar.</p>
     <h3 id="dotted_and_double-dotted_note">Dotted and double-dotted note</h3>
     <p>Dotted note has extended duration by 50%. It means that if you mark a 1/2 note as dotted, its duration will be 1/2 + 1/4 = 3/4.</p>
@@ -89,34 +90,34 @@
     <h3 id="note_dynamics">Note dynamics</h3>
     <p>A very important property of a note is its dynamics: the "loudness" of a note. For each note you can put wanted dynamics.</p>
     <img src="images/dynamic.png" />
-    <p>When you create a note, it will have dynamics previously selected. If you click on other dynamics' icon when positioned on existing note, the note will change its dynamics. In TuxGuitar dynamics is marked in standard manner (<strong><em>mp</em></strong> for <em>mezzo-piano</em>, <strong><em>fff</em></strong> for <em>forte fortissimo</em>, etc.)</p>
+    <p>When you create a note, it will have dynamics previously selected. If you click on other dynamics' icon when positioned on existing note, the note will change its dynamics. In OpenTabStudio dynamics is marked in standard manner (<strong><em>mp</em></strong> for <em>mezzo-piano</em>, <strong><em>fff</em></strong> for <em>forte fortissimo</em>, etc.)</p>
     <h3 id="insert_chord">Insert chord</h3>
     <p>You can also put some notes into the song by inserting a chord. Chord's duration and dynamics will be those currently selected.</p>
     <img src="images/insert_named_chord.png" />
     <p>You can insert a chord defined earlier (as on the picture above) or you can use the <strong><a href="edit_chord.html">Chord Editor</a></strong> to generate a new chord (and even define a name for it for later use).</p>
     <h2 id="free_edition_mode">Free Edition Mode</h2>
-    <p>By default, TuxGuitar makes sure that all measures are correct: The sum of the note durations for each voice in one measure is exactly the same as the total duration of the measure. This is pretty convenient when creating a new tablature, however it can make the edition of an existing tablature tedious in some cases. You can bypass this constraint with the menu <strong>Edit → Free Edition Mode</strong> or the associated button in the edit toolbar.</p>
+    <p>By default, OpenTabStudio makes sure that all measures are correct: The sum of the note durations for each voice in one measure is exactly the same as the total duration of the measure. This is pretty convenient when creating a new tablature, however it can make the edition of an existing tablature tedious in some cases. You can bypass this constraint with the menu <strong>Edit → Free Edition Mode</strong> or the associated button in the edit toolbar.</p>
     <p><strong>Warning</strong>: only activate this mode if you have a correct knowledge of music theory. Free Edition Mode lets you do pretty much everything with notes duration, and is not so easy to use especially when two voices are used. And while it's very easy to create invalid measures, it may be tricky to restore a valid state. Invalid measures will appear with red lines. It's good practice to fix all invalid measures before saving a tablature file.</p>
     <p>Menu <strong>Edit → Show measure errors</strong> can help you locate invalid measures in a song and identify invalid voice(s). In the dialog, "<strong>Fix</strong>" button can restore a measure in a valid state, by adapting the end of the measure. Be prepared to lose some notes when using this feature.</p>
     <img src="images/free_edition_mode.png" />
     <h2 id="after_putting_the_notes">After putting the notes</h2>
     <p>After writing the things you wanted, you will probably want to hear what's done. After checking you will probably want to change something - listening and correction makes it perfect.</p>
     <h3 id="effects">Effects</h3>
-    <p>Playing guitar isn't just playing a note in a right time. There are some little tricks we all use, like bend, palm mute, etc. TuxGuitar supports most of them. Many effects are applied on the current note. Read more about <strong><a href="edit_effects.html">Note effects</a></strong> in this help.</p>
+    <p>Playing guitar isn't just playing a note in a right time. There are some little tricks we all use, like bend, palm mute, etc. OpenTabStudio supports most of them. Many effects are applied on the current note. Read more about <strong><a href="edit_effects.html">Note effects</a></strong> in this help.</p>
     <h3 id="repeat">Repeat</h3>
     <p>Sometimes in a song all the instruments are played the same way several times (e.g. in chorus). It is more elegant to mark that segment of a song for repetition than to copy/paste that passage again.</p>
     <p>Repeat is set over one or more measures. It has a beginning, an end and information how many times <em>to repeat</em>. So, if you want a passage to be played twice, you start repeat and end it on appropriate place. When asked how many times to repeat you should set 1 if you want it to be played twice.</p>
     <p>Repeats are even more convenient to use with <strong><a href="detail_composition_track.html#repeats">alternative endings</a></strong> - you define different ending measures for each repeat. So, after you close a repeat and mark it as an alternative ending the editor will appear to select at which repeats this ending will play. It is a little hard to explain, but if you try the option, you will find it self-explanatory.</p>
     <img src="images/repeats.png" />
     <h3 id="lyrics">Lyrics</h3>
-    <p>TuxGuitar supports adding lyrics to a track. The lyrics editor is accessed by selecting <strong><a href="detail_composition_track.html#lyrics">Track → Lyrics</a></strong> from the main menu.</p>
+    <p>OpenTabStudio supports adding lyrics to a track. The lyrics editor is accessed by selecting <strong><a href="detail_composition_track.html#lyrics">Track → Lyrics</a></strong> from the main menu.</p>
     <h3 id="text">Text</h3>
     <p><strong>Beat → Insert Text</strong> is similar to lyrics, but the text is not tied to notes. It is most often used as a note to the player or a comment to tab. It is displayed above the note it is assigned to.</p>
     <h3 id="just_one_instrument">Just one instrument?</h3>
     <p>Well, probably not. But you have to write something to be able to write some more. You will probably want to add more instruments (tracks) and enter the wonderful world of multi-track editing. :)</p>
     <p>But even if you have only one track in a song, it is still a song. Songs have some additional properties and editing options, so you should read the <strong><a href="editing_song.html">section on editing a song</a></strong>.</p>
     <h3 id="the_percussion_track">The Percussion track</h3>
-    <p>The track for drums and percussions is treated a little bit differently in TuxGuitar than the other, "ordinary" tracks. It always has to be on MIDI channel 9 - that is achieved by checking the <strong>Percussion Channel</strong> option in the Instrument list under <strong>View → Show Instruments</strong>. There is a special tool for editing the percussion track - besides the usual editing (by entering numbers on the tab), you can also use the Matrix Editor from <strong><a href="edit_matrix.html">View → Show Matrix</a></strong>.</p>
+    <p>The track for drums and percussions is treated a little bit differently in OpenTabStudio than the other, "ordinary" tracks. It always has to be on MIDI channel 9 - that is achieved by checking the <strong>Percussion Channel</strong> option in the Instrument list under <strong>View → Show Instruments</strong>. There is a special tool for editing the percussion track - besides the usual editing (by entering numbers on the tab), you can also use the Matrix Editor from <strong><a href="edit_matrix.html">View → Show Matrix</a></strong>.</p>
   </section>
   <script src="init.js"></script>
 </body>

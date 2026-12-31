@@ -1,6 +1,7 @@
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <project>
 	<shortName>tuxguitar</shortName>
-	<fullName>TuxGuitar</fullName>
+	<fullName>OpenTabStudio</fullName>
 	<version>9.99-SNAPSHOT</version>
 	<installerFilename>${product_shortname}-${product_version}-windows-swt-x86_64-installer.${platform_exec_suffix}</installerFilename>
 	<readmeFile></readmeFile>
@@ -11,10 +12,10 @@
 	<splashImage>../../../common-resources/common-windows-installer-icons/TG_splash_500x300.png</splashImage>
 	<windowsExecutableIcon>../../../common-resources/common-windows-installer-icons/TG_icon_install.ico</windowsExecutableIcon>
 	<productDisplayIcon>${installdir}/dist/tuxguitar.ico</productDisplayIcon>
-	<productUrlInfoAbout>https://github.com/helge17/tuxguitar/</productUrlInfoAbout>
-	<productComments>TuxGuitar is an Open Source multitrack tablature editor and player</productComments>
-	<productContact>https://github.com/helge17/tuxguitar/discussions</productContact>
-	<productUrlHelpLink>https://github.com/helge17/tuxguitar/issues</productUrlHelpLink>
+	<productUrlInfoAbout>https://github.com/mihirjoshi21/OpenTabStudio/</productUrlInfoAbout>
+	<productComments>OpenTabStudio is an Open Source multitrack tablature editor and player</productComments>
+	<productContact>https://github.com/mihirjoshi21/OpenTabStudio</productContact>
+	<productUrlHelpLink>https://github.com/mihirjoshi21/OpenTabStudio/issues</productUrlHelpLink>
 	<windowsUninstallerExecutableIcon>../../../common-resources/common-windows-installer-icons/TG_icon_uninstall.ico</windowsUninstallerExecutableIcon>
 	<windowsSigningPkcs12File>${env(WIN_SIGN_P12_FILE)}</windowsSigningPkcs12File>
 	<windowsSigningPkcs12Password>${env(WIN_SIGN_P12_PASS)}</windowsSigningPkcs12Password>
@@ -31,7 +32,7 @@
 	<defaultInstallationMode></defaultInstallationMode>
 	<defaultUnixDirectoryPermissions>755</defaultUnixDirectoryPermissions>
 	<defaultUnixFilePermissions>644</defaultUnixFilePermissions>
-	<description>TuxGuitar is an Open Source multitrack tablature editor and player</description>
+	<description>OpenTabStudio is an Open Source multitrack tablature editor and player</description>
 	<outputDirectory>${build_project_directory}/../../target</outputDirectory>
 	<projectSchemaVersion>1.2</projectSchemaVersion>
 	<saveRelativePaths>0</saveRelativePaths>
@@ -40,11 +41,11 @@
 	<enableRollback>0</enableRollback>
 	<startMenuGroupName>${product_fullname}</startMenuGroupName>
 	<style>standard</style>
-	<summary>TuxGuitar is an Open Source multitrack tablature editor and player</summary>
+	<summary>OpenTabStudio is an Open Source multitrack tablature editor and player</summary>
 	<uninstallerDirectory>${installdir}</uninstallerDirectory>
 	<uninstallerName></uninstallerName>
 	<validatorProgram></validatorProgram>
-	<vendor>TuxGuitar</vendor>
+	<vendor>OpenTabStudio</vendor>
 	<componentList>
 		<component>
 			<name>default</name>
@@ -134,7 +135,7 @@
 	<platformOptionsList />
 	<postInstallationActionList>
 		<registrySet>
-			<key>HKEY_CLASSES_ROOT\TuxGuitar.File\shell\open\command</key>
+			<key>HKEY_CLASSES_ROOT\OpenTabStudio.File\shell\open\command</key>
 			<name></name>
 			<type>REG_SZ</type>
 			<value>${installdir}\tuxguitar.exe "%1"</value>
@@ -143,67 +144,67 @@
 			<key>HKEY_CLASSES_ROOT\.tg</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gtp</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gp3</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gp4</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gp5</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gpx</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.gp</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.ptb</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.tef</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.mid</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 		<registrySet>
 			<key>HKEY_CLASSES_ROOT\.midi</key>
 			<name></name>
 			<type>REG_SZ</type>
-			<value>TuxGuitar.File</value>
+			<value>OpenTabStudio.File</value>
 		</registrySet>
 	</postInstallationActionList>
 	<postUninstallationActionList>
@@ -252,7 +253,7 @@
 			<name></name>
 		</registryDelete>
 		<registryDelete>
-			<key>HKEY_CLASSES_ROOT\TuxGuitar.File</key>
+			<key>HKEY_CLASSES_ROOT\OpenTabStudio.File</key>
 			<name></name>
 		</registryDelete>
 	</postUninstallationActionList>

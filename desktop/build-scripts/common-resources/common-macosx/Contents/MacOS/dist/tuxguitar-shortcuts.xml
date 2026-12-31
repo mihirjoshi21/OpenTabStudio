@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <shortcuts>
 	<shortcut keys="0" action="action.note.general.set-fret-number-0"/>
 	<shortcut keys="1" action="action.note.general.set-fret-number-1"/>

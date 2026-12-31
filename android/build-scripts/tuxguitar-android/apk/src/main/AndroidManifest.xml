@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
 	android:installLocation="auto" >
 
@@ -125,7 +126,7 @@
 		</activity>
 		<provider
 			android:name="app.tuxguitar.android.storage.saf.assets.TGAssetsProvider"
-			android:authorities="app.tuxguitar.android.assets.demo-songs"
+			android:authorities="io.github.mihirjoshi21.opentabstudio.assets.demo-songs"
 			android:exported="true"
 			android:grantUriPermissions="true"
 			android:permission="android.permission.MANAGE_DOCUMENTS">

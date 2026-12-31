@@ -1,3 +1,4 @@
+# Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 app.tuxguitar.io.musicxml.MusicXMLSongWriterPlugin
 app.tuxguitar.io.musicxml.MusicXMLSongReaderPlugin
 app.tuxguitar.io.notation.NotationReaderPlugin

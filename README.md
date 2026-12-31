@@ -196,6 +196,8 @@ OpenTabStudio is a modified version of TuxGuitar, whose authors keep their copyr
 Copyright (C) 2005-2022 Julián Casadesús
               2023-2025 guiv42, helge17
 
+Modifications: Copyright (C) 2026 OpenTabStudio contributors. Modified files have a notice with the date, or are listed in [CHANGES](CHANGES).
+
 ## Third party products
 
 OpenTabStudio includes the following third party products:

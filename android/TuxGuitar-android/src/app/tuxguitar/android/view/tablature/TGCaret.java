@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.android.view.tablature;
 
 import app.tuxguitar.android.util.MidiTickUtil;

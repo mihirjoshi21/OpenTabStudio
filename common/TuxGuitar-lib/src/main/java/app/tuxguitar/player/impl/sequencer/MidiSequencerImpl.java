@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.player.impl.sequencer;
 
 import app.tuxguitar.player.base.MidiPlayerException;
@@ -180,7 +181,7 @@ public class MidiSequencerImpl implements MidiSequencer {
 	}
 
 	public String getName() {
-		return "TuxGuitar Sequencer";
+		return "OpenTabStudio Sequencer";
 	}
 
 	public TGContext getContext() {

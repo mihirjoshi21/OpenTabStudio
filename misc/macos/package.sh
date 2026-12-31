@@ -52,8 +52,7 @@ cp "$WORK/fluid-soundfont-3.1/COPYING" "$FONT/FluidR3-COPYING.txt"
 cp "$WORK/fluid-soundfont-3.1/README" "$FONT/FluidR3-README.txt"
 chmod 644 "$FONT"/*
 sed -i '' 's/MagicSFver2/FluidR3_GM/' "$FILES/dist/tuxguitar-jsa.cfg"
-sed -i '' '/^\* Magic Sound Font/d' "$FILES/doc/README.md"
-sed -i '' 's/"Magic Sound Font 2\.0"\.</"FluidR3 GM".</' "$FILES/share/help/tools_install_conf.html"
+sed -i '' '/^\* Magic Sound Font/d' "$FILES/doc/README.md" "$FILES/dist/about_description.dist"
 mkdir "$WORK/cfg"; (cd "$WORK/cfg"
 	JAR="$FILES/share/plugins/tuxguitar-synth-gervill.jar"
 	unzip -q "$JAR" tuxguitar-synth-gervill.cfg

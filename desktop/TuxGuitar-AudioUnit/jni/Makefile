@@ -1,3 +1,4 @@
+# Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 CXX ?= g++
 
 # without this, the library only loads on the version of macOS which built it

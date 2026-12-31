@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.app.util;
 
 import java.io.File;
@@ -42,7 +43,7 @@ public class ArgumentParser {
 		for(int i = 0;i < this.arguments.length;i++){
 			for(int j = 0;j < OPTION_HELP.length;j++){
 				if(this.arguments[i].equals(OPTION_HELP[j])){
-					print("usage: TuxGuitar [file]");
+					print("usage: " + TGApplication.NAME + " [file]");
 					print("Options:");
 					print("	-h, --help                 Show help options");
 					print("	-v, --version              Show version information and exit");

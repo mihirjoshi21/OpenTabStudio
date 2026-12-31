@@ -4,7 +4,7 @@ Depends: default-jre, libasound2, libfluidsynth3, libjack0 | libjack-jackd2-0, l
 Recommends: fonts-wqy-zenhei, guitarix-lv2, libswt-webkit-gtk-4-jni
 Priority: optional
 Section: Multimedia
-Maintainer: https://github.com/helge17/
-Description: TuxGuitar is a multitrack guitar tablature editor and player
- TuxGuitar is a multitrack guitar tablature editor and player written in
+Maintainer: https://github.com/mihirjoshi21/OpenTabStudio
+Description: OpenTabStudio is a multitrack guitar tablature editor and player
+ OpenTabStudio is a multitrack guitar tablature editor and player written in
  Java. It can open Guitar Pro, Power Tab Editor, TablEdit and MIDI files.

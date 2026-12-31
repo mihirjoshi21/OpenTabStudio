@@ -1,5 +1,6 @@
+# Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 [Desktop Entry]
-Name=TuxGuitar
+Name=OpenTabStudio
 GenericName=Guitar Tablature Editor
 GenericName[fr]=Éditeur de tablature de guitare
 GenericName[es]=Editor de tablaturas de guitarra
@@ -20,4 +21,4 @@ Exec=tuxguitar %F
 Icon=tuxguitar
 Terminal=false
 StartupNotify=false
-StartupWMClass=TuxGuitar
+StartupWMClass=OpenTabStudio

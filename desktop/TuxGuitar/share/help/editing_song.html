@@ -1,16 +1,17 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
   "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link type="text/css" rel="stylesheet" href="style.css" />
-  <title>Editing a song - TuxGuitar Help</title>
+  <title>Editing a song - OpenTabStudio Help</title>
 </head>
 <body>
   <input type="checkbox" id="check" checked="true" /> <label for="check"><b id="hamburger">☰</b> <b id="cancel">☓</b></label>
   <div class="header">
-    TuxGuitar Help
+    OpenTabStudio Help
     <p id="version"></p>
   </div>
   <div class="title">
@@ -41,7 +42,7 @@
       <li class="menu1">Tools and settings</li>
       <li class="menu2"><a href="tools_general.html">Settings dialog</a></li>
       <li class="menu2"><a href="tools_skin.html">Changing the skin</a></li>
-      <li class="menu2"><a href="tools_sound.html">Sound in TuxGuitar</a></li>
+      <li class="menu2"><a href="tools_sound.html">Sound in OpenTabStudio</a></li>
       <li class="menu2"><a href="tools_shortcuts.html">Default shortcuts</a></li>
       <li class="menu2"><a href="tools_keybinding.html">Shortcut editor</a></li>
       <li class="menu2"><a href="tools_plugins.html">Plugins dialog</a></li>
@@ -68,11 +69,11 @@
     <p>The channels for the track are chosen in the <strong>Channels Settings</strong> dialog.</p>
     <p>To understand the way of distributing channels properly, you have to know something about MIDI specification.</p>
     <p>MIDI uses channels to play music - each <strong>channel has currently assigned instrument (voice)</strong>. There are 16 different channels (marked 0 ... 15) - channel 9 is reserved for drums and percussion.</p>
-    <p>For example, to be able to play a <strong><a href="edit_effects.html#dead_note">dead note</a></strong> and a tone at the same time, TuxGuitar has to occupy two channels for a track, because dead note is one instrument (voice) and guitar tone is another instrument. So, every track has its <strong>Normal Channel</strong>, but also needs the <strong>Effect Channel</strong>. Because there are only 16 channels it may lead you to conclusion that you cannot have more than 7 instruments (tracks) and a percussion in TuxGuitar. That is not true.</p>
-    <p>It means that as long as you don't have more than 7 instruments and a percussion, you don't have to worry about distributing MIDI channels - TuxGuitar distributes the channels in order. But if you have more tracks you have to be careful. By overlapping MIDI channels, you can achieve MIDI reproduction without any problems, but you have to understand the problem.</p>
+    <p>For example, to be able to play a <strong><a href="edit_effects.html#dead_note">dead note</a></strong> and a tone at the same time, OpenTabStudio has to occupy two channels for a track, because dead note is one instrument (voice) and guitar tone is another instrument. So, every track has its <strong>Normal Channel</strong>, but also needs the <strong>Effect Channel</strong>. Because there are only 16 channels it may lead you to conclusion that you cannot have more than 7 instruments (tracks) and a percussion in OpenTabStudio. That is not true.</p>
+    <p>It means that as long as you don't have more than 7 instruments and a percussion, you don't have to worry about distributing MIDI channels - OpenTabStudio distributes the channels in order. But if you have more tracks you have to be careful. By overlapping MIDI channels, you can achieve MIDI reproduction without any problems, but you have to understand the problem.</p>
     <h4 id="effect_channel">Effect channel</h4>
-    <p><strong>Effect channel</strong> is used in certain occasions. One occasion is when <strong>two different voices</strong> are played at the same time in the same track. In TuxGuitar that can happen if you play dead note or harmonic at the same time with an ordinary instrument tone.</p>
-    <p>The other occasion effect channel is used is when you apply some <strong>pitch effect</strong> (like bend, slide, vibrato or tremolo bar) on <em><strong>some of the notes</strong></em> played at the same time in the same track/channel. The reason for this is because by MIDI specification effect can be applied only on channel, not on note. So TuxGuitar automatically moves note to Effect channel and apply pitch effect on him. That is also the reason why you cannot apply slide and bend effect in the exact same time in TuxGuitar (but also on a real guitar). :)</p>
+    <p><strong>Effect channel</strong> is used in certain occasions. One occasion is when <strong>two different voices</strong> are played at the same time in the same track. In OpenTabStudio that can happen if you play dead note or harmonic at the same time with an ordinary instrument tone.</p>
+    <p>The other occasion effect channel is used is when you apply some <strong>pitch effect</strong> (like bend, slide, vibrato or tremolo bar) on <em><strong>some of the notes</strong></em> played at the same time in the same track/channel. The reason for this is because by MIDI specification effect can be applied only on channel, not on note. So OpenTabStudio automatically moves note to Effect channel and apply pitch effect on him. That is also the reason why you cannot apply slide and bend effect in the exact same time in OpenTabStudio (but also on a real guitar). :)</p>
     <h4 id="how_to_overlap_channels">How to overlap channels?</h4>
     <p>The safest way is to overlap channels of two tracks that are never played at the same time. The only problem is that <strong>mixer settings</strong> (volume, pan and solo/mute) would have the same value for both the instruments (tracks).</p>
     <p>You can also try to assign the same channel for channel (CH) and effects channel (EC) if you don't use effects like dead note, harmonics at the same time with an ordinary instrument note, or you don't need to apply "pitch" effect on only some notes played at the same time with notes without pitch effect. If you do use effects but set the same CH and EC, dead note and harmonics probably wouldn't be heard, and pitch effects would apply on all the notes at the same time.</p>

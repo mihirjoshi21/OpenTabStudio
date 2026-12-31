@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <resources>
 
-	<string name="app_name">TuxGuitar</string>
+	<string name="app_name">OpenTabStudio</string>
 
 	<!-- =================================================================== -->
 	<!-- ========================= GLOBAL ================================== -->

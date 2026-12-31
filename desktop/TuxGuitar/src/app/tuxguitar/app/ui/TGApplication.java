@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.app.ui;
 
 import java.util.Iterator;
@@ -18,7 +19,7 @@ public class TGApplication {
 	public static final String NAME = "OpenTabStudio";
 
 	/** version of OpenTabStudio. TGVersion is the version of TuxGuitar it is based on, it is also written in files */
-	public static final String VERSION = "1.0.0";
+	public static final String VERSION = "1.0.1";
 	public static final String RELEASE_NAME = (NAME + " " + VERSION);
 
 	private TGContext context;

@@ -1,16 +1,17 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
   "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar. -->
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link type="text/css" rel="stylesheet" href="style.css" />
-  <title>Markers and Player - TuxGuitar Help</title>
+  <title>Markers and Player - OpenTabStudio Help</title>
 </head>
 <body>
   <input type="checkbox" id="check" checked="true" /> <label for="check"><b id="hamburger">☰</b> <b id="cancel">☓</b></label>
   <div class="header">
-    TuxGuitar Help
+    OpenTabStudio Help
     <p id="version"></p>
   </div>
   <div class="title">
@@ -41,7 +42,7 @@
       <li class="menu1">Tools and settings</li>
       <li class="menu2"><a href="tools_general.html">Settings dialog</a></li>
       <li class="menu2"><a href="tools_skin.html">Changing the skin</a></li>
-      <li class="menu2"><a href="tools_sound.html">Sound in TuxGuitar</a></li>
+      <li class="menu2"><a href="tools_sound.html">Sound in OpenTabStudio</a></li>
       <li class="menu2"><a href="tools_shortcuts.html">Default shortcuts</a></li>
       <li class="menu2"><a href="tools_keybinding.html">Shortcut editor</a></li>
       <li class="menu2"><a href="tools_plugins.html">Plugins dialog</a></li>
@@ -67,7 +68,7 @@
     <h2>Metronome</h2>
     <p>The <strong>Metronome</strong> adds an audible click to every beat to help you practice playing to a regular pulse.</p>
     <h2>Count In</h2>
-    <p><strong>Count In</strong> adds an audible cue at the beginning of the song to ensure a uniform entrance and to establish the song's initial tempo. By default, TuxGuitar plays four count-in beats (for 4/4 time signature), but this value can be changed in the Player window.</p>
+    <p><strong>Count In</strong> adds an audible cue at the beginning of the song to ensure a uniform entrance and to establish the song's initial tempo. By default, OpenTabStudio plays four count-in beats (for 4/4 time signature), but this value can be changed in the Player window.</p>
     <h2 id="play_mode">Play Mode</h2>
     <p>There are two different ways to play a song: In "Simple Mode" or in "Training Mode".</p>
     <img src="images/p_mode.png" />
@@ -77,7 +78,7 @@
     <h3 id="play_mode_trainer">Training Mode</h3>
     <p>Training mode gives you the opportunity to practice with a gradual tempo incrementation. You can choose to start slowly, in only half of a tempo, but in every cycle of the tune to increase the tempo by 5%, getting to the full speed after 10 playbacks. You choose a <em>beginning tempo</em>, <em>ending tempo</em> and an <em>increment</em> (in percentage) that increases the tempo after each cycle.</p>
     <h2 id="play_highlight">Highlight Played Beat</h2>
-    <p>As you can see in the snapshot of the TuxGuitar main window above, the currently playing measure gets a red background, the beat is highlighted in red and has a frame around it. You can switch the frame on or off via the menu <strong>Player → Highlight Played Beat</strong> or define a corresponding keyboard command under <strong><a href="tools_keybinding.html">Tools → Shortcuts</a></strong>. The color of the highlighting can be changed under <strong>Tools → Settings → Styles</strong>.</p>
+    <p>As you can see in the snapshot of the OpenTabStudio main window above, the currently playing measure gets a red background, the beat is highlighted in red and has a frame around it. You can switch the frame on or off via the menu <strong>Player → Highlight Played Beat</strong> or define a corresponding keyboard command under <strong><a href="tools_keybinding.html">Tools → Shortcuts</a></strong>. The color of the highlighting can be changed under <strong>Tools → Settings → Styles</strong>.</p>
     <h2 id="play_continuous">Scrolling behavior during playback</h2>
     <p>By default, the tablature scrolls forward one page each time playback reaches the end of the visible area (discrete scrolling). If you select <strong>Player → Continuous scrolling</strong>, the tablature scrolls continuously so that the playing measure always remains within the visible tablature area. This feature requires sufficient processing power for smooth scrolling.</p>
     <p>You can customize the behavior of both scrolling modes with the scrolling.discrete.* and scrolling.continuous.* parameters in the <strong><a href="tools_install_conf.html#config">tuxguitar.cfg</a></strong> file.</p>

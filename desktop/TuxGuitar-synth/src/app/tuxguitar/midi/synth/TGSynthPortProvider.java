@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth;
 
 import java.util.ArrayList;
@@ -13,7 +14,7 @@ public class TGSynthPortProvider implements MidiOutputPortProvider{
 	private TGSynthPort port;
 
 	public TGSynthPortProvider(TGContext context){
-		this.port = new TGSynthPort(context, "tuxguitar-synth.port","TuxGuitar Synthesizer");
+		this.port = new TGSynthPort(context, "tuxguitar-synth.port","OpenTabStudio Synthesizer");
 	}
 
 	public void closeAll() throws MidiPlayerException {

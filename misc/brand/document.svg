@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+	<!-- OpenTabStudio brand image, original work, LGPL 2.1 like the application -->
+	<defs>
+		<linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D5560"/><stop offset="1" stop-color="#0A2730"/></linearGradient>
+		<linearGradient id="pick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#EE7A2B"/></linearGradient>
+		<clipPath id="inside"><path d="M128 170 C126 106 184 88 246 110 C326 140 396 192 424 230 C438 249 438 263 424 282 C396 320 326 372 246 402 C184 424 126 406 128 342 C122 288 122 224 128 170 Z"/></clipPath>
+	</defs>
+	<path d="M92 48 C92 30 104 20 120 20 L326 20 L428 122 L428 464 C428 482 416 492 400 492 L120 492 C104 492 92 482 92 464 Z" fill="#FBF8F1" stroke="#B9C4C6" stroke-width="6"/>
+	<path d="M326 20 L326 96 C326 112 336 122 352 122 L428 122 Z" fill="#D5DDDE"/>
+	<g transform="translate(92 134) scale(0.66)">
+	<rect x="44" y="152" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<rect x="44" y="192" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<rect x="44" y="232" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<rect x="44" y="272" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<rect x="44" y="312" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<rect x="44" y="352" width="424" height="8" rx="4" fill="#1D5560" fill-opacity="0.55"/>
+	<path d="M128 170 C126 106 184 88 246 110 C326 140 396 192 424 230 C438 249 438 263 424 282 C396 320 326 372 246 402 C184 424 126 406 128 342 C122 288 122 224 128 170 Z" fill="url(#pick)"/>
+	<g clip-path="url(#inside)">
+		<rect x="44" y="152" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+		<rect x="44" y="192" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+		<rect x="44" y="232" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+		<rect x="44" y="272" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+		<rect x="44" y="312" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+		<rect x="44" y="352" width="424" height="8" fill="#7A3411" fill-opacity="0.5"/>
+	</g>
+	</g>
+</svg>

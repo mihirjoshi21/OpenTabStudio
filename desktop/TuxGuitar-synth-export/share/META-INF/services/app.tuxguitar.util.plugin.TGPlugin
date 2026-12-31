@@ -1,3 +1,4 @@
+# Modified for OpenTabStudio on 2026-12-31. The original file is part of TuxGuitar.
 app.tuxguitar.io.synth.TGSynthSongWriterPlugin
 app.tuxguitar.io.synth.TGSynthSettingsHandlerPlugin
 app.tuxguitar.io.video.TGVideoSongWriterPlugin
