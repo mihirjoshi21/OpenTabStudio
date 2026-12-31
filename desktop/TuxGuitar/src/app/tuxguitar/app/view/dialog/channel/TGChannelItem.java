@@ -1,13 +1,16 @@
 package app.tuxguitar.app.view.dialog.channel;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.system.icons.TGIconManager;
 import app.tuxguitar.app.util.TGContinuousControl;
 import app.tuxguitar.app.util.TGContinousControlSelectionListener;
 import app.tuxguitar.player.base.MidiInstrument;
+import app.tuxguitar.player.base.MidiOutputPort;
 import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.ui.UIFactory;
@@ -30,6 +33,8 @@ import app.tuxguitar.util.TGContext;
 
 public class TGChannelItem implements TGContinuousControl{
 
+	private static final float OUTPUT_WIDTH = 180f;
+
 	private static final int MINIMUM_KNOB_VALUE = 0;
 	private static final int MAXIMUM_KNOB_VALUE = 127;
 	private static final int MINIMUM_KNOB_INCREMENT = 4;
@@ -43,6 +48,8 @@ public class TGChannelItem implements TGContinuousControl{
 	private UITextField nameText;
 	private UIDropDownSelect<Short> programCombo;
 	private UIDropDownSelect<Short> bankCombo;
+	private UIDropDownSelect<String> outputCombo;
+	private Map<String, String> outputs;	// key and name of ports
 
 	private UIButton setupChannelButton;
 	private UIButton removeChannelButton;
@@ -114,6 +121,18 @@ public class TGChannelItem implements TGContinuousControl{
 			}
 		});
 		col2Layout.set(this.percussionButton, 1, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_BOTTOM, true, true);
+
+		this.outputCombo = uiFactory.createDropDownSelect(col2Panel);
+		this.outputCombo.addSelectionListener(new UISelectionListener() {
+			public void onSelect(UISelectionEvent event) {
+				String key = TGChannelItem.this.outputCombo.getSelectedValue();
+				if (key != null && getChannel() != null) {
+					MidiPlayer.getInstance(getContext()).setOutputPortKey(getChannel(), key);
+				}
+			}
+		});
+		col2Layout.set(this.outputCombo, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_BOTTOM, true, true);
+		col2Layout.set(this.outputCombo, UITableLayout.MAXIMUM_PACKED_WIDTH, OUTPUT_WIDTH);
 
 		// Column 3
 		UITableLayout col3Layout = new UITableLayout();
@@ -251,6 +270,7 @@ public class TGChannelItem implements TGContinuousControl{
 
 			this.updateBankCombo(playerRunning);
 			this.updateProgramCombo(playerRunning);
+			this.updateOutputCombo(playerRunning);
 
 			this.updateIgnoreEvents(false);
 		}
@@ -269,6 +289,29 @@ public class TGChannelItem implements TGContinuousControl{
 		this.phaserScale.setIgnoreEvents(ignoreEvents);
 		this.bankCombo.setIgnoreEvents(ignoreEvents);
 		this.programCombo.setIgnoreEvents(ignoreEvents);
+		this.outputCombo.setIgnoreEvents(ignoreEvents);
+	}
+
+	/** this instrument may have its own output. A port which is not available stays in the list */
+	private void updateOutputCombo(boolean playerRunning) {
+		Map<String, String> ports = new LinkedHashMap<String, String>();
+		ports.put("", TuxGuitar.getProperty("instrument.default-output"));
+		for (MidiOutputPort port : MidiPlayer.getInstance(getContext()).listOutputPorts()) {
+			ports.put(port.getKey(), port.getName());
+		}
+		String selected = MidiPlayer.getOutputPortKey(getChannel());
+		if (!ports.containsKey(selected)) {
+			ports.put(selected, selected);
+		}
+		if (!ports.equals(this.outputs)) {
+			this.outputs = ports;
+			this.outputCombo.removeItems();
+			for (Map.Entry<String, String> port : ports.entrySet()) {
+				this.outputCombo.addItem(new UISelectItem<String>(port.getValue(), port.getKey()));
+			}
+		}
+		this.outputCombo.setSelectedValue(selected);
+		this.outputCombo.setEnabled(!playerRunning);
 	}
 
 	private void updateBankCombo(boolean playerRunning){

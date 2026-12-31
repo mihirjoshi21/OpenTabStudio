@@ -16,6 +16,7 @@ import app.tuxguitar.editor.action.transport.TGTransportMetronomeAction;
 import app.tuxguitar.graphics.control.TGLayout;
 import app.tuxguitar.app.action.impl.layout.TGToggleContinuousScrollingAction;
 import app.tuxguitar.app.action.impl.layout.TGToggleHighlightPlayedBeatAction;
+import app.tuxguitar.app.action.impl.layout.TGTogglePlaybackLineAction;
 import app.tuxguitar.app.view.menu.TGMenuItem;
 import app.tuxguitar.player.base.MidiPlayerMode;
 import app.tuxguitar.song.models.TGMeasure;
@@ -39,6 +40,7 @@ public class TransportMenuItem extends TGMenuItem {
 	private UIMenuCheckableItem loopSHeader;
 	private UIMenuCheckableItem loopEHeader;
 	private UIMenuCheckableItem highlightPlayedBeat;
+	private UIMenuCheckableItem playbackLine;
 	private UIMenuCheckableItem continuousScrolling;
 
 	private boolean isRunning;
@@ -101,6 +103,8 @@ public class TransportMenuItem extends TGMenuItem {
 		//--HIGHLIGHT PLAYED BEAT, CONTINOUS SCROLLING--
 		this.highlightPlayedBeat = this.transportMenuItem.getMenu().createCheckItem();
 		this.highlightPlayedBeat.addSelectionListener(this.createActionProcessor(TGToggleHighlightPlayedBeatAction.NAME));
+		this.playbackLine = this.transportMenuItem.getMenu().createCheckItem();
+		this.playbackLine.addSelectionListener(this.createActionProcessor(TGTogglePlaybackLineAction.NAME));
 		this.continuousScrolling = this.transportMenuItem.getMenu().createCheckItem();
 		this.continuousScrolling.addSelectionListener(this.createActionProcessor(TGToggleContinuousScrollingAction.NAME));
 
@@ -124,6 +128,7 @@ public class TransportMenuItem extends TGMenuItem {
 		Tablature tablature = TablatureEditor.getInstance(this.findContext()).getTablature();
 		int style = tablature.getViewLayout().getStyle();
 		this.highlightPlayedBeat.setChecked( (style & TGLayout.HIGHLIGHT_PLAYED_BEAT) != 0 );
+		this.playbackLine.setChecked( (style & TGLayout.HIDE_PLAYBACK_LINE) == 0 );
 		this.continuousScrolling.setEnabled(!running);
 		this.continuousScrolling.setChecked( (style & TGLayout.CONTINUOUS_SCROLL) != 0 );
 		this.loadIcons(false);
@@ -143,6 +148,7 @@ public class TransportMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.loopSHeader, "transport.set-loop-start", TGTransportSetLoopSHeaderAction.NAME);
 		setMenuItemTextAndAccelerator(this.loopEHeader, "transport.set-loop-end", TGTransportSetLoopEHeaderAction.NAME);
 		setMenuItemTextAndAccelerator(this.highlightPlayedBeat, "transport.highlight-played-beat", TGToggleHighlightPlayedBeatAction.NAME);
+		setMenuItemTextAndAccelerator(this.playbackLine, "transport.playback-line", TGTogglePlaybackLineAction.NAME);
 		setMenuItemTextAndAccelerator(this.continuousScrolling, "transport.continuous-scrolling", TGToggleContinuousScrollingAction.NAME);
 	}
 

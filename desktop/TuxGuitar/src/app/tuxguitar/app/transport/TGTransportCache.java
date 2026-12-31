@@ -11,6 +11,7 @@ import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
+import app.tuxguitar.song.models.TGSong;
 import app.tuxguitar.song.models.TGTrack;
 import app.tuxguitar.util.TGContext;
 
@@ -27,6 +28,7 @@ public class TGTransportCache {
 	private boolean playUpdate;
 	private TGBeatImpl playBeat;
 	private TGMeasureImpl playMeasure;
+	private TGBeatImpl lineBeat;	// last beat which started, in any track
 
 	public TGTransportCache(TGContext context){
 		this.context = context;
@@ -36,6 +38,7 @@ public class TGTransportCache {
 	public void reset() {
 		this.playBeat = null;
 		this.playMeasure = null;
+		this.lineBeat = null;
 		this.playUpdate = false;
 		this.playChanges = false;
 		this.playTrack =  0;
@@ -87,6 +90,7 @@ public class TGTransportCache {
 						}
 					}
 				}
+				this.updateLineBeat(start);
 				this.playTrack = track.getNumber();
 				this.playTick = tick;
 				this.playStart = start;
@@ -94,6 +98,33 @@ public class TGTransportCache {
 			this.playUpdate = false;
 		}
 		return this.playBeat;
+	}
+
+	/** other tracks may have shorter notes than the current one */
+	private void updateLineBeat(long start) {
+		TGBeatImpl last = null;
+		if (this.playMeasure != null && !isPlayingCountDown() && TablatureEditor.getInstance(this.context).getTablature().getViewLayout().isPlaybackLineVisible()) {
+			TGSong song = this.playMeasure.getTrack().getSong();
+			for (int i = 0; i < song.countTracks(); i++) {
+				TGMeasure measure = song.getTrack(i).getMeasure(this.playMeasure.getNumber() - 1);
+				if (measure != null) {
+					for (TGBeat beat : measure.getBeats()) {
+						if (beat.getStart() <= start && (last == null || beat.getStart() > last.getStart())) {
+							last = (TGBeatImpl) beat;
+						}
+					}
+				}
+			}
+		}
+		if (last != this.lineBeat) {
+			this.lineBeat = last;
+			this.playChanges = true;
+		}
+	}
+
+	/** null if there is no line to paint */
+	public TGBeatImpl getLineBeat() {
+		return this.lineBeat;
 	}
 
 	public long getPlayTick() {

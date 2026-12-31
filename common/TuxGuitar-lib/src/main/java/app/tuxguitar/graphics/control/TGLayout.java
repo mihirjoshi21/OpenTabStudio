@@ -34,6 +34,7 @@ public abstract class TGLayout {
 	public static final int CONTINUOUS_SCROLL = 0x0100;
 	public static final int HIDE_DYNAMICS = 0x0200;
 	public static final int DISPLAY_NUMBERED = 0x0400;
+	public static final int HIDE_PLAYBACK_LINE = 0x0800;
 
 	private int style;
 	private float scale;
@@ -305,6 +306,33 @@ public abstract class TGLayout {
 		((TGLyricImpl)measure.getTrackImpl().getLyrics()).paintCurrentNoteBeats(painter,this,measure,measure.getPosX(), measure.getPosY());
 
 		this.playModeEnabled = false;
+	}
+
+	/** a line through all tracks shows what is played. It only exists when several tracks are displayed */
+	public boolean isPlaybackLineVisible() {
+		return ((this.style & DISPLAY_MULTITRACK) != 0 && (this.style & HIDE_PLAYBACK_LINE) == 0);
+	}
+
+	/** @param beat any beat of a measure with the same header. It may belong to another track */
+	public void paintPlaybackLine(UIPainter painter, TGBeatImpl beat) {
+		int index = beat.getMeasureImpl().getHeader().getNumber() - 1;
+		for (int i = 0; i < getSong().countTracks(); i++) {
+			TGMeasureImpl measure = (TGMeasureImpl) getSong().getTrack(i).getMeasure(index);
+			if (measure != null && !measure.isOutOfBounds()) {
+				// erase previous line. Done by paintPlayMode for the current track
+				if (!measure.isPlaying(this)) {
+					measure.paintMeasure(this, painter);
+				}
+				float x = measure.getPosX() + measure.getHeaderImpl().getLeftSpacing(this) + beat.getPosX() + beat.getSpacing(this) + (4f * getScale());
+				painter.setLineWidth(getLineWidth(2));
+				painter.setForeground(getResources().getPlayNoteColor());
+				painter.initPath();
+				painter.setAntialias(false);
+				painter.moveTo(x, measure.getPosY());
+				painter.lineTo(x, measure.getPosY() + measure.getTs().getSize());
+				painter.closePath();
+			}
+		}
 	}
 
 	public void fillBackground(UIPainter painter, UIRectangle area) {

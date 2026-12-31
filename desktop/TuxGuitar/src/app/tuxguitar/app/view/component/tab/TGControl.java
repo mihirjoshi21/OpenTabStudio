@@ -50,6 +50,7 @@ public class TGControl {
 	private int lastScrollX;
 	private int lastScrollY;
 	private TGMeasureImpl lastPaintedPlayedMeasure = null;
+	private TGBeatImpl lastPaintedLineBeat = null;
 	private TGBeatImpl lastPaintedPLayedBeat = null;
 	private float lastCanvasWidth;
 	private float lastCanvasHeight;
@@ -191,6 +192,7 @@ public class TGControl {
 				this.width = Math.round(this.tablature.getViewLayout().getWidth());
 				this.height = Math.round(this.tablature.getViewLayout().getHeight());
 				this.lastPaintedPlayedMeasure = playedMeasure;
+				this.lastPaintedLineBeat = null;	// everything was erased
 				// if measure position changed AND scale or size changed, need to reconsider measure position (can only be done *after* tablature is updated)
 				if (moved && (scale != this.lastScale) || (lastWidth != this.width) || (lastHeight != this.height)) {
 					// move to caret measure and redraw a second time
@@ -203,9 +205,14 @@ public class TGControl {
 			if ( (playedMeasure != null) && playedMeasure.hasTrack(this.tablature.getCaret().getTrack().getNumber())
 					&& !playedMeasure.isOutOfBounds() ){
 				TGBeatImpl playedBeat = TGTransport.getInstance(this.context).getCache().getPlayBeat();
-				if (playedBeat != lastPaintedPLayedBeat) {
+				TGBeatImpl lineBeat = TGTransport.getInstance(this.context).getCache().getLineBeat();
+				if (playedBeat != lastPaintedPLayedBeat || lineBeat != this.lastPaintedLineBeat) {
 					this.tablature.getViewLayout().paintPlayMode(painter, playedMeasure, playedBeat);
 					this.lastPaintedPLayedBeat = playedBeat;
+					if (lineBeat != null) {
+						this.tablature.getViewLayout().paintPlaybackLine(painter, lineBeat);
+					}
+					this.lastPaintedLineBeat = lineBeat;
 				}
 			}
 
@@ -225,6 +232,7 @@ public class TGControl {
 			if (!isPlaying ) {
 				this.lastPaintedPlayedMeasure = null;
 				this.lastPaintedPLayedBeat = null;
+				this.lastPaintedLineBeat = null;
 			}
 			this.lastLayoutStyle = this.tablature.getViewLayout().getStyle();
 			this.lastLayoutMode = this.tablature.getViewLayout().getMode();

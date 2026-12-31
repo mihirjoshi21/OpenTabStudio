@@ -32,6 +32,7 @@ public class MidiPlayer{
 	public static final int MAX_VOLUME = 10;
 	public static final int DEFAULT_METRONOME_VOLUME = 75;
 	public static final int METRONOME_CHANNEL_ID = 127;	// not used by channels of a song. Sequencers store it in one byte
+	public static final String PARAMETER_OUTPUT_PORT = "output-port";
 	private static final long TIMER_DELAY = 10;
 
 	private TGContext context;
@@ -48,6 +49,8 @@ public class MidiPlayer{
 	private List<MidiSequencerProvider> sequencerProviders;
 	private int volume;
 	private int metronomeVolume;	// percent
+	private final Map<String, MidiOutputPort> channelPorts = new TreeMap<String, MidiOutputPort>();	// ports used by some channels only
+	private final Map<Integer, String> channelPortKeys = new TreeMap<Integer, String>();	// port of these channels
 	private TGChannel metronomeChannel;	// only used when the song has no percussion channel
 	private final List<int[]> previewNotes = new ArrayList<int[]>();	// notes (channel, key) played while editing
 	private boolean running;
@@ -664,6 +667,10 @@ public class MidiPlayer{
 					}
 				}
 
+				if( !removableChannel && !getOutputPortKey(channels.get(channelId)).equals(this.channelPortKeys.getOrDefault(channelId, "")) ){
+					removableChannel = true;	// another port was selected
+				}
+
 				if( removableChannel ){
 					this.getSynthesizerProxy().closeChannel(getChannelRouter().getMidiChannel(channelId));
 					this.getChannelRouter().removeMidiChannel(channelId);
@@ -676,6 +683,7 @@ public class MidiPlayer{
 			while( tgChannels.hasNext() ){
 				TGChannel tgChannel = tgChannels.next();
 				if(!newChannelIds.contains(Integer.valueOf(tgChannel.getChannelId())) ){
+					this.selectOutputPort(tgChannel);
 					MidiChannel midiChannel = this.getSynthesizerProxy().openChannel(tgChannel.getChannelId());
 					if( midiChannel != null ){
 						this.getChannelRouter().addMidiChannel(tgChannel.getChannelId(), midiChannel);
@@ -691,6 +699,75 @@ public class MidiPlayer{
 		} finally {
 			this.unlock();
 		}
+	}
+
+	/** key of the port chosen for this channel, empty if it is the default one */
+	public static String getOutputPortKey(TGChannel channel) {
+		Iterator<TGChannelParameter> parameters = channel.getParameters();
+		while (parameters.hasNext()) {
+			TGChannelParameter parameter = parameters.next();
+			if (PARAMETER_OUTPUT_PORT.equals(parameter.getKey()) && parameter.getValue() != null) {
+				return parameter.getValue();
+			}
+		}
+		return "";
+	}
+
+	/** @param key empty to use the default port */
+	public void setOutputPortKey(TGChannel channel, String key) {
+		try {
+			this.lock();
+
+			TGChannelParameter found = null;
+			for (int i = channel.countParameters() - 1; i >= 0; i--) {
+				if (PARAMETER_OUTPUT_PORT.equals(channel.getParameter(i).getKey())) {
+					found = channel.getParameter(i);
+					if (key.isEmpty()) {
+						channel.removeParameter(i);
+					}
+				}
+			}
+			if (!key.isEmpty()) {
+				if (found == null) {
+					found = this.getSongManager().getFactory().newChannelParameter();
+					found.setKey(PARAMETER_OUTPUT_PORT);
+					channel.addParameter(found);
+				}
+				found.setValue(key);
+			}
+			this.updateChannels();
+		} catch (MidiPlayerException e) {
+			e.printStackTrace();
+		} finally {
+			this.unlock();
+		}
+	}
+
+	/** if the port is not available (other computer, device not connected), the default one is used */
+	private void selectOutputPort(TGChannel channel) {
+		String key = getOutputPortKey(channel);
+		MidiSynthesizer synthesizer = null;
+		if (!key.isEmpty() && !this.isOutputPortOpen(key)) {
+			try {
+				MidiOutputPort port = this.channelPorts.get(key);
+				if (port == null) {
+					for (MidiOutputPort available : this.listOutputPorts()) {
+						if (port == null && key.equals(available.getKey())) {
+							port = available;
+						}
+					}
+					if (port != null) {
+						port.open();
+						this.channelPorts.put(key, port);
+					}
+				}
+				synthesizer = (port == null ? null : port.getSynthesizer());
+			} catch (Throwable throwable) {
+				throwable.printStackTrace();
+			}
+		}
+		this.getSynthesizerProxy().setChannelSynthesizer(channel.getChannelId(), synthesizer);
+		this.channelPortKeys.put(channel.getChannelId(), key);
 	}
 
 	public void updateChannel(TGChannel channel) {
@@ -1264,6 +1341,10 @@ public class MidiPlayer{
 				this.getSynthesizerProxy().setMidiSynthesizer(null);
 				this.outputPort.close();
 				this.outputPort = null;
+				for (MidiOutputPort port : this.channelPorts.values()) {
+					port.close();
+				}
+				this.channelPorts.clear();
 			}
 		} catch(Throwable throwable){
 			throwable.printStackTrace();

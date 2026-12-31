@@ -1,6 +1,7 @@
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -17,15 +18,22 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Spinner;
 
 import app.tuxguitar.app.TuxGuitar;
+import app.tuxguitar.app.transport.TGTransport;
 import app.tuxguitar.io.base.TGSongStreamContext;
 import app.tuxguitar.io.base.TGSongWriterHandle;
 import app.tuxguitar.io.synth.TGSynthAudioSettings;
 import app.tuxguitar.io.synth.TGSynthSongWriter;
 import app.tuxguitar.player.base.MidiChannel;
 import app.tuxguitar.player.base.MidiOutputPort;
+import app.tuxguitar.player.base.MidiOutputPortProvider;
 import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.player.base.MidiSynthesizer;
 import app.tuxguitar.song.factory.TGFactory;
+import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGDuration;
+import app.tuxguitar.song.models.TGMeasure;
+import app.tuxguitar.song.models.TGNote;
 
 /** tools used to practice: loop, speed, selection, metronome. Notes are recorded instead of being played */
 public class PracticeScenario {
@@ -39,6 +47,13 @@ public class PracticeScenario {
 		private final int key;
 		private final int value;
 
+		private String port;
+
+		private Played(int channel, String type, int key, int value, String port) {
+			this(channel, type, key, value);
+			this.port = port;
+		}
+
 		private Played(int channel, String type, int key, int value) {
 			this.channel = channel;
 			this.type = type;
@@ -49,6 +64,10 @@ public class PracticeScenario {
 
 	/** remembers what it receives */
 	private static class Recorder implements MidiOutputPort, MidiSynthesizer {
+		private final String key;
+		private Recorder(String key) {
+			this.key = key;
+		}
 		public MidiSynthesizer getSynthesizer() {
 			return this;
 		}
@@ -56,10 +75,10 @@ public class PracticeScenario {
 		public void close() {}
 		public void check() {}
 		public String getKey() {
-			return "recorder";
+			return this.key;
 		}
 		public String getName() {
-			return "recorder";
+			return this.key + " name";
 		}
 		public boolean isBusy() {
 			return false;
@@ -72,7 +91,7 @@ public class PracticeScenario {
 			return new MidiChannel() {
 				public void sendParameter(String key, String value) {}
 				public void sendNoteOn(int key, int velocity, int voice, boolean bendMode) {
-					PLAYED.add(new Played(channelId, "on", key, velocity));
+					PLAYED.add(new Played(channelId, "on", key, velocity, Recorder.this.key));
 				}
 				public void sendNoteOff(int key, int velocity, int voice, boolean bendMode) {
 					PLAYED.add(new Played(channelId, "off", key, velocity));
@@ -296,6 +315,74 @@ public class PracticeScenario {
 		app.clickButton(dialog, text("cancel"));
 	}
 
+	private static void severalTracks(AppDriver app) throws Exception {
+		player().addOutputPortProvider(new MidiOutputPortProvider() {
+			public List<MidiOutputPort> listPorts() {
+				return Arrays.asList(new Recorder("recorder"), new Recorder("second"));
+			}
+			public void closeAll() {}
+		});
+		app.click(text("track"), text("track.add"));
+		app.waitFor("second track", () -> app.song().countTracks() == 2);
+		// eighths in second track, on another output
+		app.ui(() -> {
+			TGSongManager manager = player().getSongManager();
+			TGMeasure measure = app.measure(2, 1);
+			while (measure.countBeats() > 0) measure.removeBeat(measure.getBeat(0));
+			for (int i = 0; i < 8; i++) {
+				TGBeat beat = manager.getFactory().newBeat();
+				beat.setPreciseStart(measure.getPreciseStart() + i * TGDuration.toPreciseTime(TGDuration.QUARTER_TIME / 2));
+				beat.getVoice(0).setEmpty(false);
+				beat.getVoice(0).getDuration().setValue(TGDuration.EIGHTH);
+				TGNote note = manager.getFactory().newNote();
+				note.setString(1);
+				note.setValue(10 + i);
+				beat.getVoice(0).addNote(note);
+				measure.addBeat(beat);
+			}
+			TuxGuitar.getInstance().getEditorManager().updateSong();
+			return null;
+		});
+		app.click(text("view"), text("view.show-instruments"));
+		Shell dialog = app.waitForDialog(text("instruments.dialog-title"));
+		int channel = app.song().getTrack(1).getChannelId();
+		app.ui(() -> {
+			Combo last = null;
+			for (Combo combo : AppDriver.controls(dialog, Combo.class)) {
+				if (Arrays.asList(combo.getItems()).contains("second name")) last = combo;
+			}
+			last.setText("second name");
+			last.notifyListeners(SWT.Selection, new Event());
+			return null;
+		});
+		app.check("output: stored in the instrument of the second track", MidiPlayer.getOutputPortKey(player().getSongManager().getChannel(app.song(), channel)).equals("second"));
+		app.capture(dialog, "05-instruments");
+		app.ui(() -> {
+			dialog.close();
+			return null;
+		});
+		app.click(text("view"), text("view.layout.multitrack"));
+		app.select(app.beat(1, 1, 1), app.beat(1, 1, 1));
+		selectSpeed(app, "50%");
+		play(app);
+		app.waitFor("notes of both tracks", () -> notes("on", false).size() >= 6);
+		boolean routed = true;
+		for (Played note : notes("on", false)) routed &= note.port.equals(note.channel == channel ? "second" : "recorder");
+		app.check("output: each track uses its own one", routed && notes("on", false).stream().anyMatch(note -> note.channel == channel));
+		TGBeat line = TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat();
+		app.check("playback line: there is one", line != null);
+		app.capture("06-playback-line");
+		app.check("playback line: goes on", TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat() != line);
+		stop(app);
+		app.click(text("transport"), text("transport.playback-line"));
+		play(app);
+		app.waitFor("notes", () -> notes("on", false).size() >= 4);
+		app.check("playback line: hidden", TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat() == null);
+		stop(app);
+		app.click(text("transport"), text("transport.playback-line"));
+		selectSpeed(app, "100%");
+	}
+
 	private static double[] export(AppDriver app, File output, boolean metronome, boolean countIn) throws Exception {
 		File file = new File(output, "export-" + metronome + "-" + countIn + ".wav");
 		TGSynthAudioSettings settings = new TGSynthAudioSettings();
@@ -334,7 +421,7 @@ public class PracticeScenario {
 	}
 
 	public static void run(AppDriver app, File output) throws Exception {
-		player().loadOutputPort(new Recorder());
+		player().loadOutputPort(new Recorder("recorder"));
 		player().resetChannels();
 		selection(app);
 		changeSpeed(app);
@@ -342,5 +429,6 @@ public class PracticeScenario {
 		firstNote(app);
 		tapTempo(app);
 		audioExport(app, output);
+		severalTracks(app);
 	}
 }
