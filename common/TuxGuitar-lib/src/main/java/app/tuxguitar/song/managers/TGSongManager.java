@@ -1,5 +1,7 @@
 package app.tuxguitar.song.managers;
 
+import app.tuxguitar.util.TGMusicKeyUtils;
+import app.tuxguitar.song.models.TGBeat;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -22,6 +24,16 @@ import app.tuxguitar.util.TGMessagesManager;
 public class TGSongManager {
 
 	public static final short MAX_CHANNELS = 16;
+
+	private static final TGColor DEFAULT_TRACK_COLOR = TGColor.newColor(224, 96, 96);
+	private static final float GOLDEN_RATIO = 0.618034f;
+	private static final int FIRST_BASS = 32;
+	private static final int LAST_BASS = 39;
+	private static final int VIOLIN = 40;
+	private static final int VIOLA = 41;
+	private static final int CELLO = 42;
+	private static final int CONTRABASS = 43;
+	private static final int BANJO = 105;
 
 	public static final int[][] DEFAULT_TUNING_VALUES = {
 		{43,38,33,28},
@@ -147,7 +159,7 @@ public class TGSongManager {
 		track.setChannelId(channel.getChannelId());
 		track.setStrings(createDefaultInstrumentStrings());
 		track.addMeasure(getFactory().newMeasure(header));
-		track.getColor().copyFrom(TGColor.RED);
+		track.getColor().copyFrom(DEFAULT_TRACK_COLOR);
 
 		song.addChannel(channel);
 		song.addMeasureHeader(header);
@@ -342,7 +354,7 @@ public class TGSongManager {
 			tgTrack.addMeasure(measure);
 		}
 		tgTrack.setStrings(createDefaultInstrumentStrings());
-		tgTrack.getColor().copyFrom(TGColor.RED);
+		tgTrack.getColor().copyFrom(getTrackColor(song, song.countTracks()));
 
 		return tgTrack;
 	}
@@ -509,6 +521,120 @@ public class TGSongManager {
 			}
 		} else {
 			moveOutOfBoundsBeatsToNewMeasure(song, header.getStart());
+		}
+	}
+
+	/** same as above, but notes never go to another measure: missing time is filled with rests, notes out of the measure are removed */
+	public void changeTimeSignatureOfMeasures(TGSong song, TGMeasureHeader first, TGTimeSignature timeSignature, int count) {
+		int firstNumber = first.getNumber();
+		long nextStart = first.getPreciseStart();
+		for (int number = firstNumber; number <= song.countMeasureHeaders(); number++) {
+			TGMeasureHeader header = song.getMeasureHeader(number - 1);
+			long move = nextStart - header.getPreciseStart();
+			header.setPreciseStart(nextStart);
+			boolean modified = (number < firstNumber + count);
+			if (modified) {
+				header.getTimeSignature().copyFrom(timeSignature);
+			}
+			for (int t = 0; t < song.countTracks(); t++) {
+				TGMeasure measure = song.getTrack(t).getMeasure(number - 1);
+				for (TGBeat beat : measure.getBeats()) {
+					beat.setPreciseStart(beat.getPreciseStart() + move);
+				}
+				if (modified) {
+					getMeasureManager().cutVoicesOutOfTime(measure);
+					getMeasureManager().autoCompleteSilences(measure);
+				}
+			}
+			nextStart += header.getPreciseLength();
+		}
+	}
+
+	/** first color is chosen by the user or by default, others are as different as possible with the same brightness */
+	public static TGColor getTrackColor(TGSong song, int index) {
+		TGColor first = (song != null && song.countTracks() > 0 ? song.getTrack(0).getColor() : DEFAULT_TRACK_COLOR);
+		if (index == 0) {
+			return TGColor.newColor(first.getR(), first.getG(), first.getB());
+		}
+		float[] hsb = toHueSaturationBrightness(first);
+		float hue = (hsb[0] + index * GOLDEN_RATIO) % 1f;
+		// grey and black have no hue
+		return fromHueSaturationBrightness(hue, Math.min(Math.max(hsb[1], 0.35f), 0.75f), Math.max(hsb[2], 0.7f));
+	}
+
+	private static float[] toHueSaturationBrightness(TGColor color) {
+		float max = Math.max(color.getR(), Math.max(color.getG(), color.getB()));
+		float range = max - Math.min(color.getR(), Math.min(color.getG(), color.getB()));
+		float hue = 0f;
+		if (range > 0) {
+			if (max == color.getR()) {
+				hue = (color.getG() - color.getB()) / range;
+			} else if (max == color.getG()) {
+				hue = 2f + (color.getB() - color.getR()) / range;
+			} else {
+				hue = 4f + (color.getR() - color.getG()) / range;
+			}
+		}
+		return new float[] {((hue + 6f) % 6f) / 6f, (max == 0 ? 0f : range / max), max / 255f};
+	}
+
+	private static TGColor fromHueSaturationBrightness(float hue, float saturation, float brightness) {
+		int[] values = new int[3];
+		for (int i = 0; i < values.length; i++) {
+			float position = (hue * 6f + new float[] {5f, 3f, 1f}[i]) % 6f;
+			float distance = Math.max(0f, Math.min(1f, Math.min(position, 4f - position)));
+			values[i] = Math.round(255f * brightness * (1f - saturation * distance));
+		}
+		return TGColor.newColor(values[0], values[1], values[2]);
+	}
+
+	/** strings and clef are the usual ones for this instrument. @param percussion program is ignored */
+	public TGTrack addTrack(TGSong song, int program, boolean percussion, String name) {
+		TGTrack track = addTrack(song);
+		TGChannel channel = getChannel(song, track.getChannelId());
+		if (percussion) {
+			channel.setBank(TGChannel.DEFAULT_PERCUSSION_BANK);
+			channel.setProgram(TGChannel.DEFAULT_PERCUSSION_PROGRAM);
+			track.setStrings(createPercussionStrings(track.stringCount()));
+		} else {
+			channel.setProgram((short) program);
+			int[] tuning = getDefaultTuning(program);
+			if (tuning != null) {
+				track.setStrings(createStrings(tuning.length, new int[][] {tuning}));
+			}
+			if (program >= FIRST_BASS && program <= LAST_BASS || program == CELLO || program == CONTRABASS) {
+				getTrackManager().changeClef(track, track.getMeasure(0), TGMeasure.CLEF_BASS, true);
+			} else if (program == VIOLA) {
+				getTrackManager().changeClef(track, track.getMeasure(0), TGMeasure.CLEF_ALTO, true);
+			}
+		}
+		channel.setName(percussion ? createDefaultChannelName(song, channel) : createChannelNameFromProgram(song, channel));
+		if (name != null && !name.trim().isEmpty()) {
+			track.setName(name.trim());
+			channel.setName(name.trim());
+		}
+		return track;
+	}
+
+	/** @return null for the default tuning */
+	private static int[] getDefaultTuning(int program) {
+		if (program >= FIRST_BASS && program <= LAST_BASS || program == CONTRABASS) return DEFAULT_TUNING_VALUES[0];
+		if (program == VIOLIN) return new int[] {76, 69, 62, 55};
+		if (program == VIOLA) return new int[] {69, 62, 55, 48};
+		if (program == CELLO) return new int[] {57, 50, 43, 36};
+		if (program == BANJO) return new int[] {62, 59, 55, 50, 67};
+		return null;
+	}
+
+	/** changes the tuning of all instruments: frets are the same, but sound is higher or lower */
+	public void changeTuning(TGSong song, int semitones) {
+		for (int t = 0; t < song.countTracks(); t++) {
+			TGTrack track = song.getTrack(t);
+			if (!track.isPercussion()) {
+				for (TGString string : track.getStrings()) {
+					string.setValue(Math.min(Math.max(string.getValue() + semitones, TGMusicKeyUtils.MIN_MIDI_NOTE), TGMusicKeyUtils.MAX_MIDI_NOTE));
+				}
+			}
 		}
 	}
 

@@ -46,6 +46,14 @@ import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.app.action.impl.edit.TGInsertScoreNoteAction;
+import app.tuxguitar.app.action.impl.edit.TGToggleScoreEntryAction;
+import app.tuxguitar.app.view.dialog.form.TGFormDialogs;
+import app.tuxguitar.editor.action.measure.TGAddMeasuresAction;
+import app.tuxguitar.editor.action.measure.TGMergeTiedNotesAction;
+import app.tuxguitar.editor.action.song.TGChangeTuningAction;
+import app.tuxguitar.editor.action.song.TGScaleDurationsAction;
+import app.tuxguitar.editor.action.track.TGAddInstrumentTrackAction;
 import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
 import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
 import app.tuxguitar.editor.action.measure.TGSetMeasureWidthAction;
@@ -333,7 +341,6 @@ import app.tuxguitar.editor.undo.impl.custom.TGUndoableNoteRangeController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableOpenRepeatController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableSongInfoController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableTempoController;
-import app.tuxguitar.editor.undo.impl.custom.TGUndoableTimeSignatureController;
 import app.tuxguitar.editor.undo.impl.custom.TGUndoableTripletFeelController;
 import app.tuxguitar.editor.undo.impl.measure.TGUndoableAddMeasureController;
 import app.tuxguitar.editor.undo.impl.measure.TGUndoableMeasureGenericController;
@@ -488,6 +495,16 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		//measure actions
 		this.map(TGToggleLineBreakAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_ITEMS_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGToggleDesignModeAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_ITEMS_CTL);
+		this.map(TGToggleScoreEntryAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_ITEMS_CTL);
+		this.map(TGInsertScoreNoteAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT);
+		this.map(TGAddMeasuresAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGMergeTiedNotesAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_TRACK_GENERIC);
+		this.map(TGChangeTuningAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGScaleDurationsAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
+		this.map(TGAddInstrumentTrackAction.NAME, LOCKABLE | DISABLE_ON_PLAY, new TGUpdateAddedTrackController(), UNDOABLE_SONG_GENERIC);
+		for (TGFormDialogs form : TGFormDialogs.values()) {
+			this.map(form.getActionName(), LOCKABLE | SYNC_THREAD | DISABLE_ON_PLAY | SHORTCUT);
+		}
 		this.map(TGSetMeasureWidthAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGResetMeasuresLayoutAction.NAME, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGChangeMeasureWidthAction.NAME_WIDER, LOCKABLE | DISABLE_ON_PLAY | SHORTCUT, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
@@ -604,7 +621,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGChangeTempoAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_MEASURE_CTL, new TGUndoableTempoController());
 		this.map(TGChangeTempoRangeAction.NAME, LOCKABLE | DISABLE_ON_PLAY);
 		this.map(TGChangeClefAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTrackGenericController());
-		this.map(TGChangeTimeSignatureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTimeSignatureController());
+		this.map(TGChangeTimeSignatureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, UNDOABLE_SONG_GENERIC);
 		this.map(TGChangeKeySignatureAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableKeySignatureController());
 		this.map(TGChangeTripletFeelAction.NAME, LOCKABLE | DISABLE_ON_PLAY, UPDATE_SONG_CTL, new TGUndoableTripletFeelController());
 

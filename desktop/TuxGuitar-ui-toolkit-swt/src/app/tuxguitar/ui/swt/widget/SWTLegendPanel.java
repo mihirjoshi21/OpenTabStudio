@@ -1,6 +1,9 @@
 package app.tuxguitar.ui.swt.widget;
 
+import app.tuxguitar.ui.resource.UIRectangle;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Point;
+import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Group;
 import app.tuxguitar.ui.widget.UILegendPanel;
@@ -17,5 +20,16 @@ public class SWTLegendPanel extends SWTLayoutContainer<Group> implements UILegen
 
 	public void setText(String text) {
 		this.getControl().setText(text);
+	}
+
+	/** on macOS client area of a group is too high until it is displayed: last lines were cut */
+	@Override
+	public UIRectangle getChildArea() {
+		if (!"cocoa".equals(SWT.getPlatform())) {
+			return super.getChildArea();
+		}
+		Point size = this.getControl().getSize();
+		Rectangle trim = this.getControl().computeTrim(0, 0, 0, 0);
+		return new UIRectangle(-trim.x, -trim.y, Math.max(0, size.x - trim.width), Math.max(0, size.y - trim.height));
 	}
 }

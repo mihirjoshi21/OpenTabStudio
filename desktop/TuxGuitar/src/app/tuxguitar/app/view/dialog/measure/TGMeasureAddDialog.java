@@ -7,6 +7,11 @@ import app.tuxguitar.app.view.util.TGDialogUtil;
 import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionProcessor;
 import app.tuxguitar.editor.action.measure.TGAddMeasureListAction;
+import app.tuxguitar.editor.action.measure.TGAddMeasuresAction;
+import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.song.models.TGTimeSignature;
+import app.tuxguitar.ui.widget.UIDropDownSelect;
+import app.tuxguitar.ui.widget.UISelectItem;
 import app.tuxguitar.song.models.TGMeasureHeader;
 import app.tuxguitar.song.models.TGSong;
 import app.tuxguitar.ui.UIFactory;
@@ -26,6 +31,7 @@ public class TGMeasureAddDialog {
 
 	public void show(final TGViewContext context) {
 		final TGSong song = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG);
+		final TGSongManager songManager = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG_MANAGER);
 		final TGMeasureHeader header = context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_HEADER);
 
 		final UIFactory uiFactory = TGApplication.getInstance(context.getContext()).getFactory();
@@ -52,6 +58,24 @@ public class TGMeasureAddDialog {
 		countSpinner.setMaximum( 100 );
 		countSpinner.setValue( 1 );
 		groupLayout.set(countSpinner, 1, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true, 1, 1, 150f, null, null);
+
+		UILabel signatureLabel = uiFactory.createLabel(group);
+		signatureLabel.setText(TuxGuitar.getProperty("composition.timesignature") + ":");
+		groupLayout.set(signatureLabel, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, true);
+
+		// other time signatures can be typed in their own dialog
+		final UIDropDownSelect<TGTimeSignature> signatures = uiFactory.createDropDownSelect(group);
+		signatures.addItem(new UISelectItem<TGTimeSignature>(TuxGuitar.getProperty("measure.add.same-time-signature"), null));
+		for (int denominator = 2; denominator <= 16; denominator *= 2) {
+			for (int numerator = 1; numerator <= 15; numerator++) {
+				TGTimeSignature signature = songManager.getFactory().newTimeSignature();
+				signature.setNumerator(numerator);
+				signature.getDenominator().setValue(denominator);
+				signatures.addItem(new UISelectItem<TGTimeSignature>(numerator + "/" + denominator, signature));
+			}
+		}
+		signatures.setSelectedValue(null);
+		groupLayout.set(signatures, 2, 2, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true, 1, 1, 150f, null, null);
 
 		//----------------------------------------------------------------------
 		UITableLayout optionsLayout = new UITableLayout();
@@ -93,7 +117,7 @@ public class TGMeasureAddDialog {
 				}else if( atEnd.isSelected() ){
 					number = (song.countMeasureHeaders() + 1);
 				}
-				processAction(context.getContext(), song, number, count);
+				processAction(context.getContext(), song, number, count, signatures.getSelectedValue());
 				dialog.dispose();
 			}
 		});
@@ -112,8 +136,10 @@ public class TGMeasureAddDialog {
 		TGDialogUtil.openDialog(dialog,TGDialogUtil.OPEN_STYLE_CENTER | TGDialogUtil.OPEN_STYLE_PACK);
 	}
 
-	public void processAction(TGContext context, TGSong song, Integer number, Integer count) {
-		TGActionProcessor tgActionProcessor = new TGActionProcessor(context, TGAddMeasureListAction.NAME);
+	public void processAction(TGContext context, TGSong song, Integer number, Integer count, TGTimeSignature timeSignature) {
+		// names of attributes are the same for both actions
+		TGActionProcessor tgActionProcessor = new TGActionProcessor(context, (timeSignature == null ? TGAddMeasureListAction.NAME : TGAddMeasuresAction.NAME));
+		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_TIME_SIGNATURE, timeSignature);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG, song);
 		tgActionProcessor.setAttribute(TGAddMeasureListAction.ATTRIBUTE_MEASURE_COUNT, count);
 		tgActionProcessor.setAttribute(TGAddMeasureListAction.ATTRIBUTE_MEASURE_NUMBER, number);

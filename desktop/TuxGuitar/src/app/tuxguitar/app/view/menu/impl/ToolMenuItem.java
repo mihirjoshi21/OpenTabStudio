@@ -17,6 +17,7 @@ import app.tuxguitar.app.system.icons.TGIconManager;
 import app.tuxguitar.app.tools.custom.TGCustomTool;
 import app.tuxguitar.app.tools.custom.TGCustomToolManager;
 import app.tuxguitar.app.view.menu.TGMenuItem;
+import app.tuxguitar.app.view.dialog.form.TGFormDialogs;
 import app.tuxguitar.ui.menu.UIMenu;
 import app.tuxguitar.ui.menu.UIMenuActionItem;
 import app.tuxguitar.ui.menu.UIMenuSubMenuItem;
@@ -29,6 +30,8 @@ public class ToolMenuItem extends TGMenuItem {
 	private UIMenuActionItem scale;
 	private UIMenuActionItem browser;
 	private UIMenuActionItem transpose;
+	private UIMenuActionItem changeTuning;
+	private UIMenuActionItem scaleDurations;
 	private UIMenuActionItem plugins;
 	private UIMenuActionItem config;
 	private UIMenuActionItem keyBindings;
@@ -50,6 +53,11 @@ public class ToolMenuItem extends TGMenuItem {
 		//--TRANSPOSE--
 		this.transpose = this.settingsMenuItem.getMenu().createActionItem();
 		this.transpose.addSelectionListener(this.createActionProcessor(TGOpenTransposeDialogAction.NAME));
+
+		this.changeTuning = this.settingsMenuItem.getMenu().createActionItem();
+		this.changeTuning.addSelectionListener(this.createActionProcessor(TGFormDialogs.CHANGE_TUNING.getActionName()));
+		this.scaleDurations = this.settingsMenuItem.getMenu().createActionItem();
+		this.scaleDurations.addSelectionListener(this.createActionProcessor(TGFormDialogs.SCALE_DURATIONS.getActionName()));
 
 		//--SCALE--
 		this.scale = this.settingsMenuItem.getMenu().createActionItem();
@@ -92,6 +100,8 @@ public class ToolMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.commandPalette, "command-palette", TGOpenCommandPaletteAction.NAME);
 		setMenuItemTextAndAccelerator(this.midiInput, "midi-input", TGOpenMidiInputDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.transpose, "tools.transpose", TGOpenTransposeDialogAction.NAME);
+		setMenuItemTextAndAccelerator(this.changeTuning, TGFormDialogs.CHANGE_TUNING.getKey(), TGFormDialogs.CHANGE_TUNING.getActionName());
+		setMenuItemTextAndAccelerator(this.scaleDurations, TGFormDialogs.SCALE_DURATIONS.getKey(), TGFormDialogs.SCALE_DURATIONS.getActionName());
 		setMenuItemTextAndAccelerator(this.scale, "tools.scale", TGOpenScaleDialogAction.NAME);
 		setMenuItemTextAndAccelerator(this.browser, "tools.browser", TGToggleBrowserAction.NAME);
 		setMenuItemTextAndAccelerator(this.plugins, "tools.plugins", TGOpenPluginListDialogAction.NAME);
@@ -113,5 +123,7 @@ public class ToolMenuItem extends TGMenuItem {
 	public void update(){
 		boolean running = TuxGuitar.getInstance().getPlayer().isRunning();
 		this.transpose.setEnabled( !running );
+		this.changeTuning.setEnabled( !running );
+		this.scaleDurations.setEnabled( !running );
 	}
 }

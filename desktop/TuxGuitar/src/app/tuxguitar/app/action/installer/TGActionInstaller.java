@@ -47,6 +47,15 @@ import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.app.action.impl.edit.TGInsertScoreNoteAction;
+import app.tuxguitar.app.action.impl.edit.TGToggleScoreEntryAction;
+import app.tuxguitar.app.action.impl.view.TGOpenFormDialogAction;
+import app.tuxguitar.app.view.dialog.form.TGFormDialogs;
+import app.tuxguitar.editor.action.measure.TGAddMeasuresAction;
+import app.tuxguitar.editor.action.measure.TGMergeTiedNotesAction;
+import app.tuxguitar.editor.action.song.TGChangeTuningAction;
+import app.tuxguitar.editor.action.song.TGScaleDurationsAction;
+import app.tuxguitar.editor.action.track.TGAddInstrumentTrackAction;
 import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
 import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
 import app.tuxguitar.editor.action.measure.TGSetMeasureWidthAction;
@@ -418,6 +427,16 @@ public class TGActionInstaller {
 		//measure actions
 		installAction(new TGToggleLineBreakAction(context));
 		installAction(new TGToggleDesignModeAction(context));
+		installAction(new TGToggleScoreEntryAction(context));
+		installAction(new TGInsertScoreNoteAction(context));
+		installAction(new TGAddMeasuresAction(context));
+		installAction(new TGMergeTiedNotesAction(context));
+		installAction(new TGChangeTuningAction(context));
+		installAction(new TGScaleDurationsAction(context));
+		installAction(new TGAddInstrumentTrackAction(context));
+		for (TGFormDialogs form : TGFormDialogs.values()) {
+			installAction(new TGOpenFormDialogAction(context, form));
+		}
 		installAction(new TGSetMeasureWidthAction(context));
 		installAction(new TGResetMeasuresLayoutAction(context));
 		for (TGChangeMeasureWidthAction action : TGChangeMeasureWidthAction.createAll(context)) {

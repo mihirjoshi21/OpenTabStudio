@@ -1,5 +1,6 @@
 package app.tuxguitar.app.view.menu.impl;
 
+import app.tuxguitar.app.view.dialog.form.TGFormDialogs;
 import app.tuxguitar.editor.action.track.TGToggleTrackDisplayAction;
 import app.tuxguitar.app.action.impl.tools.TGOpenAudioTrackDialogAction;
 import app.tuxguitar.app.TuxGuitar;
@@ -31,6 +32,7 @@ public class TrackMenu extends TGMenuItem {
 	private UIMenuActionItem next;
 	private UIMenuActionItem last;
 	private UIMenuActionItem addTrack;
+	private UIMenuActionItem addInstrumentTrack;
 	private UIMenuActionItem cloneTrack;
 	private UIMenuActionItem removeTrack;
 	private UIMenuActionItem moveUp;
@@ -75,6 +77,9 @@ public class TrackMenu extends TGMenuItem {
 			//--ADD TRACK--
 			this.addTrack = this.menu.createActionItem();
 			this.addTrack.addSelectionListener(this.createActionProcessor(TGAddNewTrackAction.NAME));
+
+			this.addInstrumentTrack = this.menu.createActionItem();
+			this.addInstrumentTrack.addSelectionListener(this.createActionProcessor(TGFormDialogs.ADD_INSTRUMENT_TRACK.getActionName()));
 
 			//--CLONE TRACK--
 			this.cloneTrack = this.menu.createActionItem();
@@ -139,6 +144,7 @@ public class TrackMenu extends TGMenuItem {
 			setMenuItemTextAndAccelerator(this.next, "track.next", TGGoNextTrackAction.NAME);
 			setMenuItemTextAndAccelerator(this.last, "track.last", TGGoLastTrackAction.NAME);
 			setMenuItemTextAndAccelerator(this.addTrack, "track.add", TGAddNewTrackAction.NAME);
+			setMenuItemTextAndAccelerator(this.addInstrumentTrack, TGFormDialogs.ADD_INSTRUMENT_TRACK.getKey(), TGFormDialogs.ADD_INSTRUMENT_TRACK.getActionName());
 			setMenuItemTextAndAccelerator(this.cloneTrack, "track.clone", TGCloneTrackAction.NAME);
 			setMenuItemTextAndAccelerator(this.removeTrack, "track.remove", TGRemoveTrackAction.NAME);
 			setMenuItemTextAndAccelerator(this.moveUp, "track.move-up", TGMoveTrackUpAction.NAME);
@@ -165,6 +171,7 @@ public class TrackMenu extends TGMenuItem {
 			this.next.setEnabled(!isLast);
 			this.last.setEnabled(!isLast);
 			this.addTrack.setEnabled(!running);
+			this.addInstrumentTrack.setEnabled(!running);
 			this.cloneTrack.setEnabled(!running);
 			this.removeTrack.setEnabled(!running);
 			this.moveUp.setEnabled(!running && tracks > 1);

@@ -43,6 +43,7 @@ public class EditorKit {
 
 	private int mouseMode;
 	private boolean designMode;
+	private boolean scoreEntry;
 	private boolean natural;
 	private Tablature tablature;
 	private MouseKit mouseKit;
@@ -57,6 +58,15 @@ public class EditorKit {
 	private void setDefaults(){
 		this.setMouseMode(TuxGuitar.getInstance().getConfig().getIntegerValue(TGConfigKeys.EDITOR_MOUSE_MODE,MOUSE_MODE_EDITION));
 		this.setNatural(TuxGuitar.getInstance().getConfig().getBooleanValue(TGConfigKeys.EDITOR_NATURAL_KEY_MODE,true));
+	}
+
+	/** arrows move the caret on the score, not on the tablature */
+	public boolean isScoreEntry() {
+		return this.scoreEntry && isScoreEnabled() && !getTablature().getCaret().getTrack().isPercussion();
+	}
+
+	public void setScoreEntry(boolean scoreEntry) {
+		this.scoreEntry = scoreEntry;
 	}
 
 	/** bar lines can be moved with the mouse */
@@ -309,6 +319,54 @@ public class EditorKit {
 		return bestVoice;
 	}
 
+	/** @param noteIndexOffset distance to the first line of the score, in number of notes. Key signature is considered */
+	public int getNoteValue(TGMeasure measure, int noteIndexOffset) {
+		int keySignature = measure.getKeySignature();
+		// find note pitch, by comparison with first line note
+		int noteIndexFirstLine = getFirstLineNoteIndex(measure);
+		int octaveFirstLine = getFirstLineNoteOctave(measure);
+		// get selected note index and octave
+		int noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndexFirstLine, noteIndexOffset);
+		int noteOctave =TGMusicKeyUtils.noteOctaveAddInterval(noteIndexFirstLine, octaveFirstLine, noteIndexOffset);
+		// get selected note value, considering alteration and edition mode
+		int noteValue = TGMusicKeyUtils.midiNote(noteIndex, noteOctave);
+		int noteAlteration = TGMusicKeyUtils.noteIndexAlteration(noteIndex, keySignature);
+		if (isNatural()) {
+			// normal edition mode, keep note alteration
+			if (noteAlteration == TGMusicKeyUtils.SHARP) {
+				noteValue++;
+			} else if (noteAlteration == TGMusicKeyUtils.FLAT) {
+				noteValue--;
+			}
+		// sharp/flat edition mode: don't consider alteration if present, and add one if absent
+		} else if (noteAlteration == TGMusicKeyUtils.NATURAL) {
+			if (keySignature<=7) {
+				noteValue++;
+			} else {
+				noteValue--;
+			}
+		}
+		// score may show the real pitch
+		return noteValue - getTablature().getViewLayout().getScoreOffset(measure.getTrack());
+	}
+
+	/** note at the position of the caret on the score. @return false if this track can't play it */
+	public boolean fillScoreCaret(TGAbstractContext context) {
+		Caret caret = getTablature().getCaret();
+		TGBeat beat = caret.getSelectedBeat();
+		int value = getNoteValue(caret.getMeasure(), caret.getScorePosition());
+		if (beat == null || !isPlayable(caret.getTrack(), value)) {
+			return false;
+		}
+		context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE, beat.getVoice(caret.getVoice()));
+		context.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE, value);
+		return true;
+	}
+
+	public static boolean isPlayable(TGTrack track, int value) {
+		return (value >= track.getString(track.stringCount()).getValue() && value <= track.getString(1).getValue() + track.getMaxFret());
+	}
+
 	public boolean fillAddOrRemoveBeat(TGAbstractContext context) {
 		float x = context.getAttribute(ATTRIBUTE_X);
 		float y = context.getAttribute(ATTRIBUTE_Y);
@@ -327,35 +385,8 @@ public class EditorKit {
 				float yLastLine = (yFirstLine + (lineSpacing * 4));
 
 				if(y >= (yFirstLine - topHeight) && y  < (yLastLine + bottomHeight)){
-					int keySignature = measure.getKeySignature();
-					// find note pitch, by comparison with first line note
-					int noteIndexFirstLine = getFirstLineNoteIndex(measure);
-					int octaveFirstLine = getFirstLineNoteOctave(measure);
 					// distance of selected note to first line note, in number of notes (1 note = lineSpacing/2)
-					int noteIndexOffset = Math.round(2 * (yFirstLine - y) / lineSpacing);
-					// get selected note index and octave
-					int noteIndex = TGMusicKeyUtils.noteIndexAddInterval(noteIndexFirstLine, noteIndexOffset);
-					int noteOctave =TGMusicKeyUtils.noteOctaveAddInterval(noteIndexFirstLine, octaveFirstLine, noteIndexOffset);
-					// get selected note value, considering alteration and edition mode
-					int noteValue = TGMusicKeyUtils.midiNote(noteIndex, noteOctave);
-					int noteAlteration = TGMusicKeyUtils.noteIndexAlteration(noteIndex, keySignature);
-					if (isNatural()) {
-						// normal edition mode, keep note alteration
-						if (noteAlteration == TGMusicKeyUtils.SHARP) {
-							noteValue++;
-						} else if (noteAlteration == TGMusicKeyUtils.FLAT) {
-							noteValue--;
-						}
-					// sharp/flat edition mode: don't consider alteration if present, and add one if absent
-					} else if (noteAlteration == TGMusicKeyUtils.NATURAL) {
-						if (keySignature<=7) {
-							noteValue++;
-						} else {
-							noteValue--;
-						}
-					}
-					// score may show the real pitch
-					noteValue -= getTablature().getViewLayout().getScoreOffset(track);
+					int noteValue = getNoteValue(measure, Math.round(2 * (yFirstLine - y) / lineSpacing));
 					if(noteValue >= minValue && noteValue <= maxValue){
 						TGVoiceImpl voice = findBestVoice(measure, x);
 						if( voice != null ){
@@ -409,8 +440,8 @@ public class EditorKit {
 	public boolean fillCreateNoteContext(TGAbstractContext targetContext) {
 		TGVoiceImpl voice = targetContext.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VOICE);
 		Integer value = targetContext.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_VALUE);
-		float x = targetContext.getAttribute(ATTRIBUTE_X);
-		long start = getRealStart(voice, x);
+		Float x = targetContext.getAttribute(ATTRIBUTE_X);
+		long start = (x == null ? voice.getBeat().getStart() : getRealStart(voice, x));	// no position: keyboard is used
 
 		Caret caret = this.getTablature().getCaret();
 		TGTrack track = caret.getTrack();

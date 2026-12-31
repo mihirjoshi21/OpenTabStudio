@@ -86,6 +86,11 @@ public class TGTimeSignatureDialog {
 		toEnd.setSelected(true);
 		checkLayout.set(toEnd, 1, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
 
+		final UICheckBox keepMeasures = uiFactory.createCheckBox(check);
+		keepMeasures.setText(TuxGuitar.getProperty("composition.timesignature.keep-measures"));
+		keepMeasures.setSelected(false);
+		checkLayout.set(keepMeasures, 2, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
 		//------------------BUTTONS--------------------------
 		UITableLayout buttonsLayout = new UITableLayout(0f);
 		UIPanel buttons = uiFactory.createPanel(dialog, false);
@@ -97,7 +102,7 @@ public class TGTimeSignatureDialog {
 		buttonOK.setDefaultButton();
 		buttonOK.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
-				changeTimeSignature(context.getContext(), song, header, parseTimeSignature(songManager, numerator, denominator), toEnd.isSelected());
+				changeTimeSignature(context.getContext(), song, header, parseTimeSignature(songManager, numerator, denominator), toEnd.isSelected(), keepMeasures.isSelected());
 				dialog.dispose();
 			}
 		});
@@ -123,13 +128,14 @@ public class TGTimeSignatureDialog {
 		return tgTimeSignature;
 	}
 
-	public void changeTimeSignature(TGContext context, TGSong song, TGMeasureHeader header, TGTimeSignature timeSignature, Boolean applyToEnd) {
+	public void changeTimeSignature(TGContext context, TGSong song, TGMeasureHeader header, TGTimeSignature timeSignature, Boolean applyToEnd, Boolean keepMeasures) {
 		TablatureEditor.getInstance(context).getTablature().getSelector().clearSelection();
 		TGActionProcessor tgActionProcessor = new TGActionProcessor(context, TGChangeTimeSignatureAction.NAME);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_SONG, song);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_HEADER, header);
 		tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_TIME_SIGNATURE, timeSignature);
 		tgActionProcessor.setAttribute(TGChangeTimeSignatureAction.ATTRIBUTE_APPLY_TO_END, applyToEnd);
+		tgActionProcessor.setAttribute(TGChangeTimeSignatureAction.ATTRIBUTE_KEEP_MEASURES, keepMeasures);
 		tgActionProcessor.processOnNewThread();
 	}
 }

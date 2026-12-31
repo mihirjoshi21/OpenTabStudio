@@ -4,6 +4,7 @@
  */
 package app.tuxguitar.app.view.component.tab;
 
+import app.tuxguitar.app.view.component.tab.edit.EditorKit;
 import java.util.Iterator;
 import java.util.List;
 
@@ -48,6 +49,7 @@ public class Caret {
 	private TGString selectedString;
 	private long position;
 	private int string;
+	private int scorePosition = -4;	// third line
 	private int voice;
 	private int velocity;
 	private boolean restBeat;
@@ -86,9 +88,10 @@ public class Caret {
 		TGTrackImpl track = findTrack(trackNumber);
 		TGMeasureImpl measure = null;
 		if ((this.selectedMeasure != null) && getSongManager().isFreeEditionMode(this.selectedMeasure) && 
-				(this.selectedMeasure.getTrack().getNumber()==this.selectedTrack.getNumber())
+				(this.selectedMeasure.getTrack().getNumber()==track.getNumber())
 				&& (this.selectedMeasure.getNumber()<= track.countMeasures())) {
-			measure = this.selectedMeasure;
+			// song may have been replaced (undo): never keep a measure which is no longer in the track
+			measure = (TGMeasureImpl) track.getMeasure(this.selectedMeasure.getNumber() - 1);
 		}
 		else {
 			measure = findMeasure(realPosition,track);
@@ -162,6 +165,9 @@ public class Caret {
 		if(!TuxGuitar.getInstance().getPlayer().isRunning()){
 			if (this.selectedMeasure != null && !this.selectedMeasure.isOutOfBounds() && this.selectedBeat instanceof TGBeatImpl) {
 				TGBeatImpl beat = (TGBeatImpl)this.selectedBeat;
+				if (this.tablature.getEditorKit().isScoreEntry() && this.selectedMeasure.getTs() != null) {
+					this.paintScorePosition(layout, painter, beat);
+				}
 				if( (layout.getStyle(beat.getMeasure().getTrack()) & TGLayout.DISPLAY_TABLATURE) != 0){
 					boolean expectedVoice = (getSelectedNote() == null || getSelectedNote().getVoice().getIndex() == getVoice());
 					float stringSpacing = this.tablature.getViewLayout().getStringSpacing();
@@ -402,13 +408,69 @@ public class Caret {
 		}
 	}
 
+	/** distance to the first line of the score, in number of notes */
+	public int getScorePosition() {
+		return this.scorePosition;
+	}
+
+	/** if there is a note at this position, it is also selected in the tablature */
+	public void moveScorePosition(int move) {
+		EditorKit editorKit = this.tablature.getEditorKit();
+		if (EditorKit.isPlayable(this.selectedTrack, editorKit.getNoteValue(this.selectedMeasure, this.scorePosition + move))) {
+			this.scorePosition += move;
+		}
+		int value = editorKit.getNoteValue(this.selectedMeasure, this.scorePosition);
+		if (this.selectedBeat != null) {
+			for (TGNote note : this.selectedBeat.getVoice(getVoice()).getNotes()) {
+				if (getSongManager().getMeasureManager().getRealNoteValue(note) == value) {
+					setStringNumber(note.getString());
+				}
+			}
+		}
+	}
+
+	private void paintScorePosition(TGLayout layout, UIPainter painter, TGBeatImpl beat) {
+		float line = layout.getScoreLineSpacing();
+		float width = layout.getScoreNoteWidth() + 4f * layout.getScale();
+		float x = this.selectedMeasure.getPosX() + beat.getPosX() + beat.getSpacing(layout) + beat.getMeasureImpl().getHeaderImpl().getLeftSpacing(layout) - 2f * layout.getScale();
+		float firstLine = this.selectedMeasure.getPosY() + this.selectedMeasure.getTs().getPosition(TGTrackSpacing.POSITION_SCORE_MIDDLE_LINES);
+		float y = firstLine - this.scorePosition * line / 2f;
+		this.setPaintStyle(painter, true);
+		painter.setAntialias(true);
+		for (int style : new int[] {UIPainter.PATH_FILL, UIPainter.PATH_DRAW}) {
+			painter.initPath(style);
+			painter.setAlpha(style == UIPainter.PATH_FILL ? 4 * this.alpha : 255);
+			painter.addRoundedRectangle(x, y - line / 2f, width, line, 2f);
+			painter.closePath();
+		}
+		// additional lines
+		painter.initPath();
+		for (int position = 2; position <= this.scorePosition; position += 2) {
+			painter.moveTo(x - 2f, firstLine - position * line / 2f);
+			painter.lineTo(x + width + 2f, firstLine - position * line / 2f);
+		}
+		for (int position = -10; position >= this.scorePosition; position -= 2) {
+			painter.moveTo(x - 2f, firstLine - position * line / 2f);
+			painter.lineTo(x + width + 2f, firstLine - position * line / 2f);
+		}
+		painter.closePath();
+	}
+
 	public void moveUp() {
+		if (this.tablature.getEditorKit().isScoreEntry()) {
+			this.moveScorePosition(1);
+			return;
+		}
 		int stringCount = this.selectedTrack.stringCount() ;
 		int nextString = (( (this.string - 2 + stringCount) % stringCount) + 1);
 		setStringNumber(nextString);
 	}
 
 	public void moveDown() {
+		if (this.tablature.getEditorKit().isScoreEntry()) {
+			this.moveScorePosition(-1);
+			return;
+		}
 		int stringCount = this.selectedTrack.stringCount() ;
 		int nextString = ( (this.string  % stringCount) + 1);
 		setStringNumber(nextString);

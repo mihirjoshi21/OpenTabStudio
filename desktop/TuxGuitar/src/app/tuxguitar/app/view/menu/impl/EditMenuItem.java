@@ -14,6 +14,7 @@ import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
+import app.tuxguitar.app.action.impl.edit.TGToggleScoreEntryAction;
 import app.tuxguitar.app.action.impl.selector.TGClearSelectionAction;
 import app.tuxguitar.app.action.impl.selector.TGExtendSelectionFirstAction;
 import app.tuxguitar.app.action.impl.selector.TGExtendSelectionLastAction;
@@ -56,6 +57,7 @@ public class EditMenuItem extends TGMenuItem{
 	private UIMenuCheckableItem modeSelection;
 	private UIMenuCheckableItem modeEdition;
 	private UIMenuCheckableItem notNaturalKey;
+	private UIMenuCheckableItem scoreEntry;
 	private UIMenuCheckableItem voice1;
 	private UIMenuCheckableItem voice2;
 	private UIMenuCheckableItem voice3;
@@ -130,6 +132,10 @@ public class EditMenuItem extends TGMenuItem{
 		this.modeEdition = this.editMenuItem.getMenu().createRadioItem();
 		this.modeEdition.addSelectionListener(this.createActionProcessor(TGSetMouseModeEditionAction.NAME));
 
+		//--SCORE WITH KEYBOARD--
+		this.scoreEntry = this.editMenuItem.getMenu().createCheckItem();
+		this.scoreEntry.addSelectionListener(this.createActionProcessor(TGToggleScoreEntryAction.NAME));
+
 		//--NATURAL NOTES--
 		this.notNaturalKey = this.editMenuItem.getMenu().createCheckItem();
 		this.notNaturalKey.addSelectionListener(this.createActionProcessor(TGSetNaturalKeyAction.NAME));
@@ -182,8 +188,10 @@ public class EditMenuItem extends TGMenuItem{
 		this.modeSelection.setEnabled(!running);
 		this.modeEdition.setChecked(kit.getMouseMode() == EditorKit.MOUSE_MODE_EDITION);
 		this.modeEdition.setEnabled(!running);
+		this.scoreEntry.setChecked(kit.isScoreEntry());
+		this.scoreEntry.setEnabled(!running && kit.isScoreEnabled());
 		this.notNaturalKey.setChecked(!kit.isNatural());
-		this.notNaturalKey.setEnabled(!running && kit.getMouseMode() == EditorKit.MOUSE_MODE_EDITION);
+		this.notNaturalKey.setEnabled(!running && (kit.getMouseMode() == EditorKit.MOUSE_MODE_EDITION || kit.isScoreEntry()));
 		this.voice1.setChecked(kit.getTablature().getCaret().getVoice() == 0);
 		this.voice2.setChecked(kit.getTablature().getCaret().getVoice() == 1);
 		this.voice3.setChecked(kit.getTablature().getCaret().getVoice() == 2);
@@ -212,6 +220,7 @@ public class EditMenuItem extends TGMenuItem{
 		setMenuItemTextAndAccelerator(this.extendSelectionLast, "action.selection.extend-last", TGExtendSelectionLastAction.NAME);
 		setMenuItemTextAndAccelerator(this.modeSelection, "edit.mouse-mode-selection", TGSetMouseModeSelectionAction.NAME);
 		setMenuItemTextAndAccelerator(this.modeEdition, "edit.mouse-mode-edition", TGSetMouseModeEditionAction.NAME);
+		setMenuItemTextAndAccelerator(this.scoreEntry, TGToggleScoreEntryAction.NAME, TGToggleScoreEntryAction.NAME);
 		setMenuItemTextAndAccelerator(this.notNaturalKey, "edit.not-natural-key", TGSetNaturalKeyAction.NAME);
 		setMenuItemTextAndAccelerator(this.voice1, "edit.voice-1", TGSetVoice1Action.NAME);
 		setMenuItemTextAndAccelerator(this.voice2, "edit.voice-2", TGSetVoice2Action.NAME);

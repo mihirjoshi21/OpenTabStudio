@@ -12,6 +12,8 @@ import app.tuxguitar.song.models.TGChord;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGNote;
+import app.tuxguitar.song.models.TGNoteEffect;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGPickStroke;
 import app.tuxguitar.song.models.TGString;
 import app.tuxguitar.song.models.TGStroke;
@@ -1098,6 +1100,114 @@ public class TGMeasureManager {
 			return true;
 		}
 		return false;
+	}
+
+	/** notes which are tied together are replaced by a single one, when a duration exists for it. @return true if something changed */
+	public boolean mergeTiedNotes(TGMeasure measure) {
+		boolean changed = false;
+		for (int v = 0; v < TGBeat.MAX_VOICES; v++) {
+			TGVoice voice = getFirstVoice(measure.getBeats(), v);
+			while (voice != null) {
+				List<TGVoice> tied = new ArrayList<TGVoice>();
+				long time = voice.getDuration().getPreciseTime();
+				int count = 0;
+				TGDuration duration = null;
+				TGVoice previous = voice;
+				TGVoice next = getNextVoice(measure.getBeats(), voice.getBeat(), v);
+				while (next != null && canMergeTiedNotes(voice, previous, next)) {
+					tied.add(next);
+					time += next.getDuration().getPreciseTime();
+					TGDuration found = findDuration(time, voice.getDuration());
+					if (found != null) {
+						duration = found;
+						count = tied.size();
+					}
+					previous = next;
+					next = getNextVoice(measure.getBeats(), next.getBeat(), v);
+				}
+				if (duration != null) {
+					voice.getDuration().copyFrom(duration);
+					for (int i = 0; i < count; i++) {
+						this.removeVoice(tied.get(i));
+					}
+					changed = true;
+				}
+				voice = getNextVoice(measure.getBeats(), voice.getBeat(), v);
+			}
+		}
+		return changed;
+	}
+
+	private boolean canMergeTiedNotes(TGVoice first, TGVoice previous, TGVoice next) {
+		TGBeat beat = next.getBeat();
+		if (next.isRestVoice() || next.countNotes() != previous.countNotes()
+				|| previous.getBeat().getPreciseStart() + previous.getDuration().getPreciseTime() != beat.getPreciseStart()
+				|| !next.getDuration().getDivision().isEqual(first.getDuration().getDivision()) || next.getDuration().isNested() || first.getDuration().isNested()
+				|| beat.isChordBeat() || beat.isTextBeat() || beat.isPickStroke() || beat.getStroke().getDirection() != TGStroke.STROKE_NONE
+				|| !beat.getMarks().isEmpty() || beat.getBackgroundColor() != null || !beat.getSpans().equals(first.getBeat().getSpans())) {
+			return false;
+		}
+		for (TGSpan span : beat.getSpans()) {
+			if (beat.isSpanStart(span)) {
+				return false;
+			}
+		}
+		for (TGNote note : next.getNotes()) {
+			TGNote origin = getNote(first, note.getString());
+			if (!note.isTiedNote() || origin == null || origin.getValue() != note.getValue() || note.getFinger(true) != null || note.getFinger(false) != null) {
+				return false;
+			}
+			// effects of a tied note would be lost, except when the first note already has them
+			TGNoteEffect effect = note.getEffect().clone(getSongManager().getFactory());
+			TGNoteEffect originEffect = origin.getEffect();
+			if (effect.isVibrato() != originEffect.isVibrato() || effect.isLetRing() != originEffect.isLetRing() || effect.isPalmMute() != originEffect.isPalmMute()) {
+				return false;
+			}
+			effect.setVibrato(false);
+			effect.setLetRing(false);
+			effect.setPalmMute(false);
+			if (effect.hasAnyEffect() || !effect.getArticulations().isEmpty()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** @return a single duration, with dots if needed, null if there is not any */
+	public TGDuration findDuration(long preciseTime, TGDuration model) {
+		for (int value = TGDuration.WHOLE; value <= TGDuration.SHORTEST; value *= 2) {
+			for (int dots = 0; dots <= 2; dots++) {
+				TGDuration duration = model.clone(getSongManager().getFactory());
+				duration.setValue(value);
+				duration.setDotted(dots == 1);
+				duration.setDoubleDotted(dots == 2);
+				if (duration.getPreciseTime() == preciseTime) {
+					return duration;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** voices never go on after the end of the measure: they are shortened or removed, and nothing is moved */
+	public void cutVoicesOutOfTime(TGMeasure measure) {
+		long end = measure.getPreciseStart() + measure.getPreciseLength();
+		for (TGBeat beat : new ArrayList<TGBeat>(measure.getBeats())) {
+			for (int v = 0; v < beat.countVoices(); v++) {
+				TGVoice voice = beat.getVoice(v);
+				if (!voice.isEmpty() && beat.getPreciseStart() + voice.getDuration().getPreciseTime() > end) {
+					TGDuration single = (beat.getPreciseStart() >= end ? null : findDuration(end - beat.getPreciseStart(), getSongManager().getFactory().newDuration()));
+					List<TGDuration> durations = (beat.getPreciseStart() >= end ? null : TGDuration.splitPreciseDuration(end - beat.getPreciseStart(), measure.getPreciseLength(), getSongManager().getFactory()));
+					if (single != null) {
+						voice.getDuration().copyFrom(single);
+					} else if (durations == null || durations.isEmpty()) {
+						this.removeVoice(voice);
+					} else {
+						voice.getDuration().copyFrom(durations.get(0));
+					}
+				}
+			}
+		}
 	}
 
 	public void autoCompleteSilences(TGMeasure measure){

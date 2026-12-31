@@ -14,6 +14,7 @@ public class TGChangeTimeSignatureAction extends TGActionBase {
 	public static final String NAME = "action.composition.change-time-signature";
 
 	public static final String ATTRIBUTE_APPLY_TO_END = "applyToEnd";
+	public static final String ATTRIBUTE_KEEP_MEASURES = "keepMeasures";	// notes stay in their measure
 
 	public TGChangeTimeSignatureAction(TGContext context) {
 		super(context, NAME);
@@ -26,6 +27,11 @@ public class TGChangeTimeSignatureAction extends TGActionBase {
 		TGTimeSignature timeSignature = ((TGTimeSignature) context.getAttribute(TGDocumentContextAttributes.ATTRIBUTE_TIME_SIGNATURE));
 		boolean applyToEnd = ((Boolean) context.getAttribute(ATTRIBUTE_APPLY_TO_END)).booleanValue();
 
-		songManager.changeTimeSignature(song, header, timeSignature, applyToEnd);
+		if (Boolean.TRUE.equals(context.getAttribute(ATTRIBUTE_KEEP_MEASURES))) {
+			int count = (applyToEnd ? song.countMeasureHeaders() - header.getNumber() + 1 : 1);
+			songManager.changeTimeSignatureOfMeasures(song, header, timeSignature, count);
+		} else {
+			songManager.changeTimeSignature(song, header, timeSignature, applyToEnd);
+		}
 	}
 }

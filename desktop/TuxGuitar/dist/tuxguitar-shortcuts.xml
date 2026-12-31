@@ -15,6 +15,8 @@
 	<shortcut keys="Ins" action="action.beat.general.insert-rest"/>
 	<shortcut keys="+" action="action.note.duration.increment-duration"/>
 	<shortcut keys="-" action="action.note.duration.decrement-duration"/>
+	<shortcut keys="n" action="action.edit.toggle-score-entry"/>
+	<shortcut keys="Enter" action="action.edit.insert-score-note"/>
 	<shortcut keys="Up" action="action.caret.go-up"/>
 	<shortcut keys="Down" action="action.caret.go-down"/>
 	<shortcut keys="Alt Up" action="action.caret.go-line-up"/>

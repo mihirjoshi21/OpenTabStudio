@@ -1,6 +1,7 @@
 package app.tuxguitar.app.view.menu.impl;
 
 import app.tuxguitar.app.action.impl.edit.TGToggleDesignModeAction;
+import app.tuxguitar.editor.action.measure.TGMergeTiedNotesAction;
 import app.tuxguitar.editor.action.measure.TGChangeMeasureWidthAction;
 import app.tuxguitar.editor.action.measure.TGResetMeasuresLayoutAction;
 import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
@@ -36,6 +37,7 @@ public class MeasureMenuItem extends TGMenuItem {
 	private UIMenuActionItem defaultWidth;
 	private UIMenuActionItem resetLayout;
 	private UIMenuCheckableItem designMode;
+	private UIMenuActionItem mergeTiedNotes;
 	private TGToggleMenu directions;
 	private UIMenuActionItem first;
 	private UIMenuActionItem last;
@@ -68,6 +70,10 @@ public class MeasureMenuItem extends TGMenuItem {
 		this.width.getMenu().createSeparator();
 		this.designMode = this.width.getMenu().createCheckItem();
 		this.designMode.addSelectionListener(this.createActionProcessor(TGToggleDesignModeAction.NAME));
+
+		//--TIES--
+		this.mergeTiedNotes = this.measureMenuItem.getMenu().createActionItem();
+		this.mergeTiedNotes.addSelectionListener(this.createActionProcessor(TGMergeTiedNotesAction.NAME));
 		this.width.getMenu().createSeparator();
 		this.resetLayout = this.width.getMenu().createActionItem();
 		this.resetLayout.addSelectionListener(this.createActionProcessor(TGResetMeasuresLayoutAction.NAME));
@@ -150,6 +156,7 @@ public class MeasureMenuItem extends TGMenuItem {
 		this.defaultWidth.setEnabled(!running);
 		this.resetLayout.setEnabled(!running);
 		this.designMode.setEnabled(!running);
+		this.mergeTiedNotes.setEnabled(!running);
 		this.designMode.setChecked(TuxGuitar.getInstance().getTablatureEditor().getTablature().getEditorKit().isDesignMode());
 		this.directions.update();
 		this.directions.setEnabled(!running);
@@ -172,6 +179,7 @@ public class MeasureMenuItem extends TGMenuItem {
 		setMenuItemTextAndAccelerator(this.widerMeasure, "action.measure.width.wider", TGChangeMeasureWidthAction.NAME_WIDER);
 		setMenuItemTextAndAccelerator(this.narrowerMeasure, "action.measure.width.narrower", TGChangeMeasureWidthAction.NAME_NARROWER);
 		setMenuItemTextAndAccelerator(this.defaultWidth, "action.measure.width.default", TGChangeMeasureWidthAction.NAME_DEFAULT);
+		setMenuItemTextAndAccelerator(this.mergeTiedNotes, TGMergeTiedNotesAction.NAME, TGMergeTiedNotesAction.NAME);
 		setMenuItemTextAndAccelerator(this.designMode, "action.edit.toggle-design-mode", TGToggleDesignModeAction.NAME);
 		setMenuItemTextAndAccelerator(this.resetLayout, "action.measure.reset-layout", TGResetMeasuresLayoutAction.NAME);
 		this.directions.loadProperties();
