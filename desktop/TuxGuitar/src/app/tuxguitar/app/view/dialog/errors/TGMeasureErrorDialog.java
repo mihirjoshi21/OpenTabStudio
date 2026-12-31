@@ -7,6 +7,8 @@ import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.action.impl.caret.TGMoveToAction;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.system.icons.TGSkinEvent;
 import app.tuxguitar.app.system.language.TGLanguageEvent;
 import app.tuxguitar.app.ui.TGApplication;
@@ -270,8 +272,8 @@ public class TGMeasureErrorDialog implements TGEventListener {
 	private void moveToError(TGMeasureError err) {
 		int caretVoiceIndex = TuxGuitar.getInstance().getTablatureEditor().getTablature().getCaret().getVoice();
 		if (caretVoiceIndex != err.getVoiceIndex()) {
-			new TGActionProcessor(this.context, 
-					caretVoiceIndex==0 ? TGSetVoice2Action.NAME : TGSetVoice1Action.NAME).process();
+			String[] actions = {TGSetVoice1Action.NAME, TGSetVoice2Action.NAME, TGSetVoice3Action.NAME, TGSetVoice4Action.NAME};
+			new TGActionProcessor(this.context, actions[err.getVoiceIndex()]).process();
 		}
 		TGActionProcessor actionProcessor = new TGActionProcessor(this.context, TGMoveToAction.NAME);
 		actionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_TRACK,

@@ -303,7 +303,12 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 				this.addAttributeBool(nodeSpan, TAG_SPAN_START, true);
 			}
 		}
-		for (int i=0; i<TGBeat.MAX_VOICES; i++) {
+		// voices 3 and 4 are only written when they are used: other applications may only support 2 voices
+		int voiceCount = TGBeat.MAX_VOICES;
+		while (voiceCount > 2 && beat.getVoice(voiceCount - 1).isEmpty()) {
+			voiceCount--;
+		}
+		for (int i=0; i<voiceCount; i++) {
 			this.writeVoice(beat.getVoice(i), this.addNode(nodeBeat, TAG_VOICE));
 		}
 	}

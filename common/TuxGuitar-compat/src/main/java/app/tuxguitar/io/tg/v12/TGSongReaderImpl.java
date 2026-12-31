@@ -342,7 +342,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader{
 	}
 
 	private void readVoices(int header, TGBeat beat, TGBeatData data){
-		for(int i = 0 ; i < TGBeat.MAX_VOICES; i ++ ){
+		for(int i = 0 ; i < MAX_VOICES; i ++ ){
 			int shift = (i * 2 );
 
 			beat.getVoice(i).setEmpty(true);

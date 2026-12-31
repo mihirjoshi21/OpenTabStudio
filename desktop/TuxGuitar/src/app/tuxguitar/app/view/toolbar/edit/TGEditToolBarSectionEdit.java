@@ -6,6 +6,8 @@ import app.tuxguitar.app.action.impl.edit.TGSetMouseModeEditionAction;
 import app.tuxguitar.app.action.impl.edit.TGSetNaturalKeyAction;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.system.icons.TGIconManager;
 import app.tuxguitar.app.view.component.tab.TablatureEditor;
@@ -26,6 +28,8 @@ public class TGEditToolBarSectionEdit extends TGEditToolBarSection {
 	private UIToolCheckableItem notNaturalKey;
 	private UIToolCheckableItem voice1;
 	private UIToolCheckableItem voice2;
+	private UIToolCheckableItem voice3;
+	private UIToolCheckableItem voice4;
 	private UIToolCheckableItem freeEditionMode;
 	private UIToolActionItem openMeasureErrorsDialog;
 
@@ -52,6 +56,10 @@ public class TGEditToolBarSectionEdit extends TGEditToolBarSection {
 
 		this.voice2 = toolBar.createCheckItem();
 		this.voice2.addSelectionListener(this.createActionProcessor(TGSetVoice2Action.NAME));
+		this.voice3 = toolBar.createCheckItem();
+		this.voice3.addSelectionListener(this.createActionProcessor(TGSetVoice3Action.NAME));
+		this.voice4 = toolBar.createCheckItem();
+		this.voice4.addSelectionListener(this.createActionProcessor(TGSetVoice4Action.NAME));
 
 		toolBar = this.createToolBar();
 		
@@ -89,6 +97,10 @@ public class TGEditToolBarSectionEdit extends TGEditToolBarSection {
 
 		this.voice2.setChecked(editor.getTablature().getCaret().getVoice() == 1);
 		this.voice2.setEnabled(!running);
+		this.voice3.setChecked(editor.getTablature().getCaret().getVoice() == 2);
+		this.voice3.setEnabled(!running);
+		this.voice4.setChecked(editor.getTablature().getCaret().getVoice() == 3);
+		this.voice4.setEnabled(!running);
 	}
 
 	public void loadSectionProperties() {
@@ -97,6 +109,8 @@ public class TGEditToolBarSectionEdit extends TGEditToolBarSection {
 		this.notNaturalKey.setToolTipText(this.getText("edit.not-natural-key"));
 		this.voice1.setToolTipText(this.getText("edit.voice-1"));
 		this.voice2.setToolTipText(this.getText("edit.voice-2"));
+		this.voice3.setToolTipText(this.getText("edit.voice-3"));
+		this.voice4.setToolTipText(this.getText("edit.voice-4"));
 		this.freeEditionMode.setToolTipText(this.getText("edit.free-edition-mode"));
 		this.openMeasureErrorsDialog.setToolTipText(this.getText("edit.measure-errors-dialog"));
 	}
@@ -107,6 +121,8 @@ public class TGEditToolBarSectionEdit extends TGEditToolBarSection {
 		this.notNaturalKey.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_MODE_EDITION_NO_NATURAL));
 		this.voice1.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_VOICE_1));
 		this.voice2.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_VOICE_2));
+		this.voice3.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_VOICE_3));
+		this.voice4.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_VOICE_4));
 		this.freeEditionMode.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_MODE_FREE));
 		this.openMeasureErrorsDialog.setImage(this.getIconManager().getImageByName(TGIconManager.EDIT_MEASURE_STATUS_CHECK));
 	}

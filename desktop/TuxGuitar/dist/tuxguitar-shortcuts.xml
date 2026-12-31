@@ -33,6 +33,8 @@
 	<shortcut keys="Ctrl a" action="action.selection.select-all"/>
 	<shortcut keys="Ctrl 1" action="action.edit.voice-1"/>
 	<shortcut keys="Ctrl 2" action="action.edit.voice-2"/>
+	<shortcut keys="Ctrl 3" action="action.edit.voice-3"/>
+	<shortcut keys="Ctrl 4" action="action.edit.voice-4"/>
 	<shortcut keys="Alt F4" action="action.file.exit"/>
 	<shortcut keys="Ctrl n" action="action.song.new"/>
 	<shortcut keys="Ctrl o" action="action.file.open"/>

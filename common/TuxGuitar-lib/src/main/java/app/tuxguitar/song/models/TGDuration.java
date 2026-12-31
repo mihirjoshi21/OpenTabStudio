@@ -168,8 +168,11 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 
 		long D = timeToSplit;
 		List<TGDuration> list = new ArrayList<TGDuration>();
-		if (D == 0) {
+		if (D <= 0) {
 			return list;
+		}
+		if (max <= 0) {
+			return null;
 		}
 
 		// max: power of 2, no longer than a whole
@@ -282,7 +285,7 @@ public abstract class TGDuration implements Comparable<TGDuration> {
 	public static List<TGDuration> splitPreciseDurationApproximately(long timeToSplit, long max, TGFactory factory,
 			Integer maxDurationValue, Integer maxDivision) {
 
-		if (timeToSplit == 0) {
+		if (timeToSplit <= 0 || max <= 0) {
 			return new ArrayList<TGDuration>();
 		}
 

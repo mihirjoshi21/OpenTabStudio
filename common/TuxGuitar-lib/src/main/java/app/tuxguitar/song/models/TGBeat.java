@@ -17,7 +17,7 @@ import app.tuxguitar.song.factory.TGFactory;
 // Comparable: to be able to sort beats per start value
 public abstract class TGBeat implements Comparable<TGBeat> {
 
-	public static final int MAX_VOICES = 2;
+	public static final int MAX_VOICES = 4;
 
 	/*
 	 * beat start can be defined under 2 different formats:

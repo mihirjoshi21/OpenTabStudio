@@ -11,6 +11,8 @@ import app.tuxguitar.app.action.impl.edit.TGSetMouseModeSelectionAction;
 import app.tuxguitar.app.action.impl.edit.TGSetNaturalKeyAction;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.action.impl.selector.TGClearSelectionAction;
 import app.tuxguitar.app.action.impl.selector.TGExtendSelectionFirstAction;
@@ -56,6 +58,8 @@ public class EditMenuItem extends TGMenuItem{
 	private UIMenuCheckableItem notNaturalKey;
 	private UIMenuCheckableItem voice1;
 	private UIMenuCheckableItem voice2;
+	private UIMenuCheckableItem voice3;
+	private UIMenuCheckableItem voice4;
 	private UIMenuCheckableItem freeEditionMode;
 	private UIMenuActionItem openMeasureErrorsDialog;
 
@@ -146,6 +150,10 @@ public class EditMenuItem extends TGMenuItem{
 		//--VOICE 2--
 		this.voice2 = this.editMenuItem.getMenu().createRadioItem();
 		this.voice2.addSelectionListener(this.createActionProcessor(TGSetVoice2Action.NAME));
+		this.voice3 = this.editMenuItem.getMenu().createRadioItem();
+		this.voice3.addSelectionListener(this.createActionProcessor(TGSetVoice3Action.NAME));
+		this.voice4 = this.editMenuItem.getMenu().createRadioItem();
+		this.voice4.addSelectionListener(this.createActionProcessor(TGSetVoice4Action.NAME));
 
 		this.loadIcons();
 		this.loadProperties();
@@ -178,6 +186,8 @@ public class EditMenuItem extends TGMenuItem{
 		this.notNaturalKey.setEnabled(!running && kit.getMouseMode() == EditorKit.MOUSE_MODE_EDITION);
 		this.voice1.setChecked(kit.getTablature().getCaret().getVoice() == 0);
 		this.voice2.setChecked(kit.getTablature().getCaret().getVoice() == 1);
+		this.voice3.setChecked(kit.getTablature().getCaret().getVoice() == 2);
+		this.voice4.setChecked(kit.getTablature().getCaret().getVoice() == 3);
 		this.freeEditionMode.setChecked(tablature.getSongManager().isFreeEditionMode(tablature.getCaret().getMeasure()));
 		this.freeEditionMode.setEnabled(!running);
 		this.openMeasureErrorsDialog.setEnabled(!running);
@@ -205,6 +215,8 @@ public class EditMenuItem extends TGMenuItem{
 		setMenuItemTextAndAccelerator(this.notNaturalKey, "edit.not-natural-key", TGSetNaturalKeyAction.NAME);
 		setMenuItemTextAndAccelerator(this.voice1, "edit.voice-1", TGSetVoice1Action.NAME);
 		setMenuItemTextAndAccelerator(this.voice2, "edit.voice-2", TGSetVoice2Action.NAME);
+		setMenuItemTextAndAccelerator(this.voice3, "edit.voice-3", TGSetVoice3Action.NAME);
+		setMenuItemTextAndAccelerator(this.voice4, "edit.voice-4", TGSetVoice4Action.NAME);
 		setMenuItemTextAndAccelerator(this.freeEditionMode, "edit.free-edition-mode", TGToggleFreeEditionModeAction.NAME);
 		setMenuItemTextAndAccelerator(this.openMeasureErrorsDialog, "edit.measure-errors-dialog", TGOpenMeasureErrorsDialogAction.NAME);
 	}
@@ -221,6 +233,8 @@ public class EditMenuItem extends TGMenuItem{
 		this.notNaturalKey.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_MODE_EDITION_NO_NATURAL));
 		this.voice1.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_VOICE_1));
 		this.voice2.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_VOICE_2));
+		this.voice3.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_VOICE_3));
+		this.voice4.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_VOICE_4));
 		this.freeEditionMode.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_MODE_FREE));
 		this.openMeasureErrorsDialog.setImage(TuxGuitar.getInstance().getIconManager().getImageByName(TGIconManager.EDIT_MEASURE_STATUS_CHECK));
 	}

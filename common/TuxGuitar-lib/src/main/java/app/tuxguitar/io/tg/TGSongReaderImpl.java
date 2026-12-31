@@ -417,7 +417,7 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 
 	private void readVoices(TGBeat beat, Node nodeVoice) {
 		int index = 0;
-		while (nodeVoice != null) {
+		while (nodeVoice != null && index < beat.countVoices()) {
 			TGVoice voice = beat.getVoice(index);
 			Node nodeDirection = nodeVoice.getAttributes().getNamedItem(TAG_DIRECTION);
 			if (nodeDirection != null) {

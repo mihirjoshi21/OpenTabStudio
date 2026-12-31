@@ -26,6 +26,15 @@ import app.tuxguitar.io.base.TGFileFormatException;
 import app.tuxguitar.io.musicxml.MusicXMLLyricWriter.MusicXMLMeasureLyric;
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.managers.TGTrackManager;
+import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGAutomation;
+import app.tuxguitar.song.models.TGAutomationType;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGChord;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGFingering;
+import app.tuxguitar.song.models.TGSpan;
+import app.tuxguitar.song.models.effects.TGEffectGrace;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGDivisionType;
@@ -78,6 +87,9 @@ public class MusicXMLWriter{
 	private OutputStream stream;
 
 	private Document document;
+
+	private int lastVelocity;
+	private int position;	// in current measure
 
 	public MusicXMLWriter(OutputStream stream){
 		this.stream = stream;
@@ -181,6 +193,7 @@ public class MusicXMLWriter{
 		MusicXMLLyricWriter lyricWriter = new MusicXMLLyricWriter(track);
 
 		Iterator<TGMeasure> measures = track.getMeasures();
+		this.lastVelocity = -1;
 		TGMeasure nextMeasure = null;
 		while(measures.hasNext() || nextMeasure != null){
 			TGMeasure currentMeasure = nextMeasure != null ? nextMeasure : measures.next();
@@ -194,6 +207,7 @@ public class MusicXMLWriter{
 
 			this.writeBarline(measureNode, currentMeasure, previousMeasure, nextMeasure);
 
+			this.position = 0;
 			MusicXMLMeasureLyric[] measureLyrics = lyricWriter.generateLyricList(currentMeasure);
 
 			// score
@@ -206,21 +220,25 @@ public class MusicXMLWriter{
 			// tab
 			if (!track.isPercussion()){
 				currentMeasureIsEmpty = true;
-				backToMeasureStart(measureNode, currentMeasure);
+				backToMeasureStart(measureNode);
 				for (int nVoice=0; nVoice<TGBeat.MAX_VOICES; nVoice++){
 					this.writeBeats(measureNode, currentMeasure, nVoice, currentMeasureIsEmpty, true, null);
 					currentMeasureIsEmpty = false;
 				}
 			}
 
+			this.writeJumps(measureNode, currentMeasure);
+
 			previousMeasure = currentMeasure;
 		}
 	}
 
-	private void backToMeasureStart(Node parent, TGMeasure measure){
-		Node backupNode = this.addNode(parent, "backup");
-		TGTimeSignature ts = measure.getTimeSignature();
-		this.addNode(backupNode, "duration", String.valueOf(TGDuration.QUARTER * DURATION_DIVISIONS * ts.getNumerator() / ts.getDenominator().getValue()));
+	/** goes back by what has really been written: a measure can be incomplete, or too long */
+	private void backToMeasureStart(Node parent){
+		if (this.position > 0){
+			this.addNode(this.addNode(parent, "backup"), "duration", String.valueOf(this.position));
+			this.position = 0;
+		}
 	}
 
 	private void writeBarline(Node parent, TGMeasure currentMeasure, TGMeasure previousMeasure, TGMeasure nextMeasure){
@@ -483,6 +501,194 @@ public class MusicXMLWriter{
 		if (!needsDirectionNode){
 			this.removeNode(direction);
 		}
+
+		for (TGDirection sign : measure.getHeader().getDirections()){
+			if (sign.isSign()){
+				boolean segno = (sign == TGDirection.SEGNO || sign == TGDirection.SEGNO_SEGNO);
+				Node signNode = this.addAttribute(this.addNode(parent, "direction"), "placement", "above");
+				this.addNode(this.addNode(signNode, "direction-type"), segno ? "segno" : "coda");
+				this.addAttribute(this.addNode(signNode, "sound"), segno ? "segno" : "coda", sign.getCode());
+			}
+		}
+
+		// changes inside the measure
+		for (TGAutomation change : measure.getHeader().getAutomations().getItems()){
+			if (change.getType() == TGAutomationType.TEMPO && change.getPosition() > 0 && change.getPosition() < measure.getLength()){
+				Node changeNode = this.addAttribute(this.addNode(parent, "direction"), "placement", "above");
+				Node metronome = this.addNode(this.addNode(changeNode, "direction-type"), "metronome");
+				this.addNode(metronome, "beat-unit", this.durations.get(TGDuration.QUARTER));
+				this.addNode(metronome, "per-minute", TGTempo.formatValue(change.getValue()));
+				this.addNode(changeNode, "offset", Long.toString(change.getPosition() * DURATION_DIVISIONS / TGDuration.QUARTER_TIME));
+			}
+		}
+	}
+
+	private void writeJumps(Node parent, TGMeasure measure){
+		for (TGDirection jump : measure.getHeader().getDirections()){
+			if (!jump.isSign()){
+				Node direction = this.addAttribute(this.addNode(parent, "direction"), "placement", "above");
+				this.addNode(this.addNode(direction, "direction-type"), "words", getWords(jump));
+				Node sound = this.addNode(direction, "sound");
+				if (jump == TGDirection.FINE){
+					this.addAttribute(sound, "fine", "yes");
+				} else if (!jump.isJump()){
+					this.addAttribute(sound, "tocoda", (jump == TGDirection.TO_CODA ? TGDirection.CODA : TGDirection.DOUBLE_CODA).getCode());
+				} else if (jump.getTarget() == null){
+					this.addAttribute(sound, "dacapo", "yes");
+				} else {
+					this.addAttribute(sound, "dalsegno", jump.getTarget().getCode());
+				}
+			}
+		}
+	}
+
+	private static String getWords(TGDirection jump){
+		if (jump == TGDirection.FINE) return "Fine";
+		if (jump == TGDirection.TO_CODA) return "To Coda";
+		if (jump == TGDirection.TO_DOUBLE_CODA) return "To Double Coda";
+		String words = (jump.getTarget() == null ? "D.C." : jump.getTarget() == TGDirection.SEGNO ? "D.S." : "D.S.S.");
+		if (jump.isAlFine()) return words + " al Fine";
+		return words + (jump.getCoda() == null ? "" : jump.getCoda() == TGDirection.CODA ? " al Coda" : " al Double Coda");
+	}
+
+	private static TGBeat getNextBeat(TGBeat beat, int offset){
+		TGMeasure measure = beat.getMeasure();
+		int index = measure.getBeats().indexOf(beat) + offset;
+		while (measure != null && (index < 0 || index >= measure.countBeats())){
+			measure = measure.getTrack().getMeasure(measure.getNumber() - 1 + offset);
+			index = (measure == null || offset > 0 ? 0 : measure.countBeats() - 1);
+		}
+		return (measure == null ? null : measure.getBeat(index));
+	}
+
+	private static boolean isSpanEnd(TGBeat beat, TGSpan span){
+		TGBeat next = getNextBeat(beat, 1);
+		return (next == null || !next.isInSpan(span) || next.isSpanStart(span));
+	}
+
+	private static boolean isSpanStart(TGBeat beat, TGSpan span){
+		TGBeat previous = getNextBeat(beat, -1);
+		return (beat.isInSpan(span) && (beat.isSpanStart(span) || previous == null || !previous.isInSpan(span)));
+	}
+
+	private void writeSpans(Node parent, TGBeat beat, boolean isTablature, int nVoice, boolean start){
+		if (isTablature || nVoice != 0){
+			return;
+		}
+		for (TGSpan span : beat.getSpans()){
+			if (span == TGSpan.SLUR || (start ? !isSpanStart(beat, span) : !isSpanEnd(beat, span))){
+				continue;	// slurs are attached to notes
+			}
+			Node direction = this.addAttribute(this.addNode(parent, "direction"), "placement", span == TGSpan.SUSTAIN_PEDAL ? "below" : "above");
+			Node type = this.addNode(direction, "direction-type");
+			if (span == TGSpan.CRESCENDO || span == TGSpan.DECRESCENDO){
+				this.addAttribute(this.addNode(type, "wedge"), "type", !start ? "stop" : span == TGSpan.CRESCENDO ? "crescendo" : "diminuendo");
+			} else if (span == TGSpan.SUSTAIN_PEDAL){
+				this.addAttribute(this.addNode(type, "pedal"), "type", start ? "start" : "stop");
+			} else {
+				Node shift = this.addNode(type, "octave-shift");
+				this.addAttribute(shift, "type", !start ? "stop" : span.getOctaves() > 0 ? "down" : "up");
+				this.addAttribute(shift, "size", Math.abs(span.getOctaves()) == 2 ? "15" : "8");
+			}
+		}
+	}
+
+	private void writeChord(Node parent, TGBeat beat, boolean isTablature, int nVoice){
+		String name = (beat.isChordBeat() && !isTablature && nVoice == 0 ? beat.getChord().getName() : null);
+		if (name == null || !name.matches("(?s)[A-G].*")){
+			return;
+		}
+		Node harmony = this.addNode(parent, "harmony");
+		Node root = this.addNode(harmony, "root");
+		this.addNode(root, "root-step", name.substring(0, 1));
+		boolean altered = (name.length() > 1 && (name.charAt(1) == '#' || name.charAt(1) == 'b'));
+		if (altered){
+			this.addNode(root, "root-alter", name.charAt(1) == '#' ? "1" : "-1");
+		}
+		// name is not analyzed any further, text is what has to be displayed
+		String suffix = name.substring(altered ? 2 : 1);
+		this.addAttribute(this.addNode(harmony, "kind", suffix.isEmpty() ? "major" : "other"), "text", suffix);
+		TGChord chord = beat.getChord();
+		if (chord.countNotes() > 0){
+			Node frame = this.addNode(harmony, "frame");
+			int highest = 0;
+			for (int fret : chord.getStrings()) highest = Math.max(highest, fret);
+			int first = Math.max(1, chord.getFirstFret());
+			this.addNode(frame, "frame-strings", Integer.toString(chord.countStrings()));
+			this.addNode(frame, "frame-frets", Integer.toString(Math.max(4, highest - first + 1)));
+			this.addNode(frame, "first-fret", Integer.toString(first));
+			for (int s = chord.countStrings() - 1; s >= 0; s--){
+				if (chord.getFretValue(s) >= 0){
+					Node note = this.addNode(frame, "frame-note");
+					this.addNode(note, "string", Integer.toString(s + 1));
+					this.addNode(note, "fret", Integer.toString(chord.getFretValue(s)));
+				}
+			}
+		}
+	}
+
+	private void writeGrace(Node parent, TGVoice voice, int nVoice, int keySignature, boolean isTablature){
+		boolean first = true;
+		for (TGNote note : voice.getNotes()){
+			TGEffectGrace grace = note.getEffect().getGrace();
+			if (grace != null){
+				Node noteNode = this.addNode(parent, "note");
+				Node graceNode = this.addNode(noteNode, "grace");
+				if (grace.isOnBeat()){
+					this.addAttribute(graceNode, "steal-time-following", "50");
+				} else {
+					this.addAttribute(graceNode, "slash", "yes");
+				}
+				if (!first){
+					this.addNode(noteNode, "chord");
+				}
+				TGTrack track = voice.getBeat().getMeasure().getTrack();
+				this.writeNote(this.addNode(noteNode, "pitch"), "", track.getString(note.getString()).getValue() + grace.getFret(), keySignature);
+				this.addNode(noteNode, "voice", String.valueOf(nVoice + 1));
+				this.addNode(noteNode, "type", DURATION_NAMES[grace.getDuration() == TGEffectGrace.DURATION_SIXTEENTH ? 4 : grace.getDuration() == TGEffectGrace.DURATION_THIRTY_SECOND ? 5 : 6]);
+				if (grace.isDead()){
+					this.addNode(noteNode, "notehead", "x");
+				}
+				this.addNode(noteNode, "staff", isTablature ? "2" : "1");
+				Node notations = this.addNode(noteNode, "notations");
+				if (isTablature){
+					Node technical = this.addNode(notations, "technical");
+					this.addNode(technical, "fret", Integer.toString(grace.getFret()));
+					this.addNode(technical, "string", Integer.toString(note.getString()));
+				}
+				if (grace.getTransition() == TGEffectGrace.TRANSITION_SLIDE){
+					this.addAttribute(this.addAttribute(this.addNode(notations, "slide"), "type", "start"), "number", "2");
+				} else if (grace.getTransition() == TGEffectGrace.TRANSITION_HAMMER){
+					this.addAttribute(this.addAttribute(this.addNode(notations, "slur"), "type", "start"), "number", "2");
+				}
+				this.removeNodeIfNoChildren(notations);
+				first = false;
+			}
+		}
+	}
+
+	private void writeSlurs(Node notations, TGNote note){
+		TGBeat beat = note.getVoice().getBeat();
+		if (beat.isInSpan(TGSpan.SLUR)){
+			boolean start = isSpanStart(beat, TGSpan.SLUR);
+			boolean end = isSpanEnd(beat, TGSpan.SLUR);
+			if (start != end){
+				this.addAttribute(this.addAttribute(this.addNode(notations, "slur"), "type", start ? "start" : "stop"), "number", "1");
+			}
+		}
+		TGEffectGrace grace = note.getEffect().getGrace();
+		if (grace != null && grace.getTransition() == TGEffectGrace.TRANSITION_SLIDE){
+			this.addAttribute(this.addAttribute(this.addNode(notations, "slide"), "type", "stop"), "number", "2");
+		} else if (grace != null && grace.getTransition() == TGEffectGrace.TRANSITION_HAMMER){
+			this.addAttribute(this.addAttribute(this.addNode(notations, "slur"), "type", "stop"), "number", "2");
+		}
+	}
+
+	private void writeFermata(Node notations, TGBeat beat){
+		String shape = (beat.hasMark(TGBeatMark.FERMATA_SHORT) ? "angled" : beat.hasMark(TGBeatMark.FERMATA) ? "normal" : beat.hasMark(TGBeatMark.FERMATA_LONG) ? "square" : null);
+		if (shape != null){
+			this.addNode(notations, "fermata", shape);
+		}
 	}
 
 	private void writeBeatText(Node parent, TGBeat beat, boolean isTablature, int nVoice){
@@ -508,7 +714,6 @@ public class MusicXMLWriter{
 		boolean wroteSomething = false;
 		long lastWrittenNoteEnd = 0;	// tick of last (non-empty) beat corresponding to voice
 
-		int lastVelocity = TGVelocities.MIN_VELOCITY - 1; // Below minimum to have overwrite with first note.
 		Map<Integer, TGNote> previousNotesOnAllStrings = new HashMap<Integer, TGNote>();
 
 		for(int b = 0; b < beatCount; b ++){
@@ -522,7 +727,7 @@ public class MusicXMLWriter{
 			// here, something has been found to be written
 			// need to rewind to measure start?
 			if (!measureIsEmpty && !wroteSomething){
-				backToMeasureStart(parent, measure);
+				backToMeasureStart(parent);
 			}
 			// need to insert rests before?
 			if (!firstBeats.isEmpty()){
@@ -535,11 +740,22 @@ public class MusicXMLWriter{
 			if(voice.isRestVoice()){
 				if (beat.getStart() >= lastWrittenNoteEnd){
 					writeBeatText(parent, beat, isTablature, nVoice);
+					writeSpans(parent, beat, isTablature, nVoice, true);
 					insertRest(parent, voice.getDuration(), nVoice, isTablature);
+					writeSpans(parent, beat, isTablature, nVoice, false);
 				}
 			} else{
 				writeBeatText(parent, beat, isTablature, nVoice);
+				writeChord(parent, beat, isTablature, nVoice);
+				writeSpans(parent, beat, isTablature, nVoice, true);
 				int noteCount = voice.countNotes();
+				if (!isTablature && nVoice == 0 && noteCount > 0 && voice.getNote(0).getVelocity() != this.lastVelocity){
+					this.lastVelocity = voice.getNote(0).getVelocity();
+					if (!getDynamicNameFromVelocity(voice.getNote(0)).isEmpty()){
+						writeDynamics(parent, voice.getNote(0));
+					}
+				}
+				writeGrace(parent, voice, nVoice, ks, isTablature);
 
 				for(int n = 0; n < noteCount; n ++){
 					TGNote note = voice.getNote( n );
@@ -580,6 +796,9 @@ public class MusicXMLWriter{
 					this.writeNote(pitchNode, "", harmonicAdjustedValue, ks);
 
 					this.writeDurationAndVoice(noteNode, voice.getDuration(), nVoice, trackMgr.isAnyTiedTo(note), note.isTiedNote());
+					if (n == 0){
+						this.position += getDivisions(voice.getDuration());
+					}
 
 					if (isTablature){
 						this.addNode(noteNode, "stem", "none");
@@ -602,6 +821,10 @@ public class MusicXMLWriter{
 					writeArticulationNotations(notationsNode, note);
 					writeTechnicalNotations(notationsNode, note, previousNoteOnString, isTablature, n > 0);
 					writeOrnamentsNotations(notationsNode, note);
+					if (!isTablature && n == 0){
+						writeSlurs(notationsNode, note);
+						writeFermata(notationsNode, beat);
+					}
 
 					// Slapping / Popping would be applied here... But the MusicXML 4.0 spec does not have defined elements for that.
 					// GP has it as a processing instruction, but until it is officially supported, we will leave it out.
@@ -628,12 +851,12 @@ public class MusicXMLWriter{
 						this.addAttribute(slideNode, "type", "start");
 					}
 
-					this.removeNodeIfNoChildren(notationsNode);
-
 					if (note.getEffect().isLetRing()){
-						Node tiedNode = this.addNode(noteNode, "tied");
+						Node tiedNode = this.addNode(notationsNode, "tied");
 						this.addAttribute(tiedNode, "type", "let-ring");
 					}
+
+					this.removeNodeIfNoChildren(notationsNode);
 
 					if(!isTablature && n==0){
 						// Attach lyric to the first note
@@ -652,6 +875,7 @@ public class MusicXMLWriter{
 					lastWrittenNoteEnd = beat.getStart() + voice.getDuration().getTime();
 					previousNotesOnAllStrings.put(note.getString(), note);
 				}
+				writeSpans(parent, beat, isTablature, nVoice, false);
 				wroteSomething = true;
 			}
 		}
@@ -665,14 +889,11 @@ public class MusicXMLWriter{
 	}
 
 	private void writeTiedNotations(Node parent, boolean tieStart, boolean tieStop){
-		Node tiedNode = this.addNode(parent, "tied");
-		this.addAttribute(tiedNode, "orientation", "over");
-
 		if (tieStop) {
-			this.addAttribute(tiedNode, "type", "stop");
+			this.addAttribute(this.addAttribute(this.addNode(parent, "tied"), "orientation", "over"), "type", "stop");
 		}
 		if (tieStart) {
-			this.addAttribute(tiedNode, "type", "start");
+			this.addAttribute(this.addAttribute(this.addNode(parent, "tied"), "orientation", "over"), "type", "start");
 		}
 	}
 
@@ -687,6 +908,16 @@ public class MusicXMLWriter{
 		}
 		if (note.getEffect().isStaccato()){
 			this.addNode(articulationsNode, "staccato");
+		}
+		for (TGArticulation articulation : note.getEffect().getArticulations()){
+			switch (articulation){
+				case TENUTO: this.addNode(articulationsNode, "tenuto"); break;
+				case SLIDE_IN_BELOW: this.addNode(articulationsNode, "scoop"); break;
+				case SLIDE_IN_ABOVE: this.addNode(articulationsNode, "plop"); break;
+				case SLIDE_OUT_UP: this.addNode(articulationsNode, "doit"); break;
+				case SLIDE_OUT_DOWN: this.addNode(articulationsNode, "falloff"); break;
+				default: break;
+			}
 		}
 
 		this.removeNodeIfNoChildren(articulationsNode);
@@ -716,6 +947,18 @@ public class MusicXMLWriter{
 
 		if (note.getEffect().isTapping()){
 			this.addNode(technicalNode, "tap");
+		}
+		if (note.getEffect().hasArticulation(TGArticulation.LEFT_HAND_TAPPING)){
+			this.addAttribute(this.addNode(technicalNode, "tap"), "hand", "left");
+		}
+		if (!isTablature && note.getFinger(true) != null){
+			this.addNode(technicalNode, "fingering", "T1234".substring(note.getFinger(true).ordinal() - TGFingering.LEFT_THUMB.ordinal()).substring(0, 1));
+		}
+		if (!isTablature && note.getFinger(false) != null){
+			this.addNode(technicalNode, "pluck", "pimac".substring(note.getFinger(false).ordinal() - TGFingering.RIGHT_THUMB.ordinal()).substring(0, 1));
+		}
+		if (!isTablature && !isChordNote && (note.getVoice().getBeat().hasMark(TGBeatMark.GOLPE_FINGER) || note.getVoice().getBeat().hasMark(TGBeatMark.GOLPE_THUMB))){
+			this.addNode(technicalNode, "golpe");
 		}
 
 		if (!isChordNote){
@@ -793,6 +1036,20 @@ public class MusicXMLWriter{
 	private void writeOrnamentsNotations(Node parent, TGNote note){
 		Node ornamentsNode = this.addNode(parent, "ornaments");
 
+		for (TGArticulation articulation : note.getEffect().getArticulations()){
+			switch (articulation){
+				case UPPER_MORDENT: this.addNode(ornamentsNode, "inverted-mordent"); break;
+				case LOWER_MORDENT: this.addNode(ornamentsNode, "mordent"); break;
+				case TURN: this.addNode(ornamentsNode, "turn"); break;
+				case INVERTED_TURN: this.addNode(ornamentsNode, "inverted-turn"); break;
+				default: break;
+			}
+		}
+		if (note.getEffect().isVibrato() || note.getEffect().hasArticulation(TGArticulation.WIDE_VIBRATO)){
+			this.addAttribute(this.addNode(ornamentsNode, "wavy-line"), "type", "start");
+			this.addAttribute(this.addNode(ornamentsNode, "wavy-line"), "type", "stop");
+		}
+
 		if (note.getEffect().isTremoloPicking()){
 			int tremoloDuration = note.getEffect().getTremoloPicking().getDuration().getValue();
 			int tremoloMarkings = 0;
@@ -857,6 +1114,7 @@ public class MusicXMLWriter{
 		Node noteRestNode = this.addNode(parent, "note");
 		this.addNode(noteRestNode, "rest");
 		this.writeDurationAndVoice(noteRestNode, duration, nVoice, false, false);
+		this.position += getDivisions(duration);
 		this.addNode(noteRestNode, "staff", isTablature ? "2" : "1");
 	}
 
@@ -869,18 +1127,15 @@ public class MusicXMLWriter{
 		}
 	}
 
+	private static int getDivisions(TGDuration duration){
+		int value = (DURATION_VALUES[ duration.getIndex() ] * duration.getDivision().getTimes() / duration.getDivision().getEnters());
+		return value + (duration.isDotted() ? value / 2 : duration.isDoubleDotted() ? (value / 4) * 3 : 0);
+	}
+
 	private void writeDurationAndVoice(Node parent, TGDuration duration, int nVoice, boolean tieStart, boolean tieStop){
 		int index = duration.getIndex();
 		if( index >=0 && index <= 6 ){
-			int value = (DURATION_VALUES[ index ] * duration.getDivision().getTimes() / duration.getDivision().getEnters());
-			if(duration.isDotted()){
-				value += (value / 2);
-			}
-			else if(duration.isDoubleDotted()){
-				value += ((value / 4) * 3);
-			}
-
-			this.addNode(parent, "duration",Integer.toString(value));
+			this.addNode(parent, "duration",Integer.toString(getDivisions(duration)));
 			if(tieStop){
 				this.addAttribute(this.addNode(parent, "tie"), "type", "stop");
 			}

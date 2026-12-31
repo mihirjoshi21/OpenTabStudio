@@ -34,6 +34,8 @@ import app.tuxguitar.app.action.impl.edit.TGSetMouseModeSelectionAction;
 import app.tuxguitar.app.action.impl.edit.TGSetNaturalKeyAction;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.action.impl.effects.TGOpenBendDialogAction;
 import app.tuxguitar.app.action.impl.effects.TGOpenGraceDialogAction;
@@ -299,6 +301,18 @@ public class TGMainToolBarConfigMap {
 			@Override
 			public boolean checked(TGContext context, boolean isRunning) {
 				return TuxGuitar.getInstance().getTablatureEditor().getTablature().getEditorKit().getTablature().getCaret().getVoice() == 1;
+			}
+		});
+		registerCheckable("edit.voice-3", TGSetVoice3Action.NAME, TGIconManager.EDIT_VOICE_3, new TGMainToolBarItemUpdater() {
+			@Override
+			public boolean checked(TGContext context, boolean isRunning) {
+				return TuxGuitar.getInstance().getTablatureEditor().getTablature().getEditorKit().getTablature().getCaret().getVoice() == 2;
+			}
+		});
+		registerCheckable("edit.voice-4", TGSetVoice4Action.NAME, TGIconManager.EDIT_VOICE_4, new TGMainToolBarItemUpdater() {
+			@Override
+			public boolean checked(TGContext context, boolean isRunning) {
+				return TuxGuitar.getInstance().getTablatureEditor().getTablature().getEditorKit().getTablature().getCaret().getVoice() == 3;
 			}
 		});
 

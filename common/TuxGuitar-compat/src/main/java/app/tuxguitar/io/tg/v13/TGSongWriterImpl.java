@@ -338,7 +338,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		int header = hasNext ? BEAT_HAS_NEXT : 0;
 
 		//Berifico si hay cambios en las voces
-		for(int i = 0 ; i < TGBeat.MAX_VOICES; i ++ ){
+		for(int i = 0 ; i < MAX_VOICES; i ++ ){
 			int shift = (i * 2 );
 			if(!beat.getVoice(i).isEmpty()){
 				header |= ( BEAT_HAS_VOICE << shift );
@@ -399,7 +399,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 	}
 
 	private void writeVoices(int header, TGBeat beat,TGBeatData data) throws IOException{
-		for(int i = 0 ; i < TGBeat.MAX_VOICES; i ++ ){
+		for(int i = 0 ; i < MAX_VOICES; i ++ ){
 			int shift = (i * 2 );
 			if((( header & (BEAT_HAS_VOICE << shift)) != 0)){
 

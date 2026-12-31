@@ -287,7 +287,7 @@ public class TestFileFormat20 {
 		assertEquals(-1, chord.getFretValue(5));
 		assertEquals("Beat1.text", beat.getText().getValue());
 		// track1, measure 1, beat1, voice 1
-		assertEquals(2, beat.countVoices());
+		assertEquals(TGBeat.MAX_VOICES, beat.countVoices());
 		TGVoice voice = beat.getVoice(0);
 		assertEquals(beat, voice.getBeat());
 		assertEquals(0, voice.getIndex());

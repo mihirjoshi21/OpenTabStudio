@@ -1,5 +1,8 @@
 package app.tuxguitar.song.models;
 
+import java.util.List;
+import java.util.Collections;
+import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -116,5 +119,43 @@ public class TestNotationModel {
 		assertEquals(TGBeatMark.values().length, java.util.Arrays.stream(TGBeatMark.values()).map(TGBeatMark::getCode).distinct().count());
 		assertEquals(TGSpan.values().length, java.util.Arrays.stream(TGSpan.values()).map(TGSpan::getCode).distinct().count());
 		assertEquals(TGDirection.values().length, java.util.Arrays.stream(TGDirection.values()).map(TGDirection::getCode).distinct().count());
+	}
+
+	private static void addToVoice(SongBuilder builder, int beat, int voice, int string, int fret) {
+		TGNote note = builder.getManager().getFactory().newNote();
+		note.setString(string);
+		note.setValue(fret);
+		TGVoice tgVoice = builder.beat(1, beat).getVoice(voice);
+		tgVoice.setEmpty(false);
+		tgVoice.getDuration().setValue(TGDuration.QUARTER);
+		tgVoice.addNote(note);
+	}
+
+	@Test
+	public void fourVoicesAreSaved() {
+		SongBuilder builder = new SongBuilder(1).quarters(1, 5, 7, 8, 7);
+		addToVoice(builder, 1, 1, 2, 1);
+		addToVoice(builder, 1, 2, 3, 2);
+		addToVoice(builder, 1, 3, 6, 3);
+		addToVoice(builder, 2, 3, 5, 4);
+		TGMeasure measure = SongBuilder.saveAndLoad(builder.getSong()).getTrack(0).getMeasure(0);
+		for (int v = 1; v < 4; v++) {
+			assertEquals(v, measure.getBeat(0).getVoice(v).getNote(0).getValue());
+		}
+		assertTrue(measure.getBeat(1).getVoice(1).isEmpty());
+		assertTrue(measure.getBeat(1).getVoice(2).isEmpty());
+		assertEquals(4, measure.getBeat(1).getVoice(3).getNote(0).getValue());
+		assertTrue(measure.getBeat(2).getVoice(3).isEmpty());
+	}
+
+	@Test
+	public void fourVoicesArePlayed() {
+		SongBuilder builder = new SongBuilder(1).quarters(1, 0, -1, -1, -1);
+		addToVoice(builder, 1, 1, 2, 0);
+		addToVoice(builder, 1, 2, 3, 0);
+		addToVoice(builder, 1, 3, 6, 0);
+		List<Integer> pitches = builder.playedPitches();
+		Collections.sort(pitches);
+		assertEquals(Arrays.asList(40, 55, 59, 64), pitches);
 	}
 }

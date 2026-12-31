@@ -41,6 +41,8 @@ import app.tuxguitar.app.action.impl.edit.TGSetMouseModeSelectionAction;
 import app.tuxguitar.app.action.impl.edit.TGSetNaturalKeyAction;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice1Action;
 import app.tuxguitar.app.action.impl.edit.TGSetVoice2Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice3Action;
+import app.tuxguitar.app.action.impl.edit.TGSetVoice4Action;
 import app.tuxguitar.app.action.impl.edit.TGToggleFreeEditionModeAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMenuShownAction;
 import app.tuxguitar.app.action.impl.edit.tablature.TGMouseClickAction;
@@ -330,6 +332,8 @@ public class TGActionInstaller {
 		installAction(new TGSetNaturalKeyAction(context));
 		installAction(new TGSetVoice1Action(context));
 		installAction(new TGSetVoice2Action(context));
+		installAction(new TGSetVoice3Action(context));
+		installAction(new TGSetVoice4Action(context));
 		installAction(new TGToggleFreeEditionModeAction(context));
 		installAction(new TGOpenMeasureErrorsDialogAction(context));
 		installAction(new TGFixMeasureVoiceAction(context));

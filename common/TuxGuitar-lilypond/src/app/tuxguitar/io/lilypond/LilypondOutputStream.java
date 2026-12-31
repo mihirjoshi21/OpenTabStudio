@@ -927,7 +927,7 @@ public class LilypondOutputStream {
 		if( voice == -1 ){
 			return "\\oneVoice";
 		}
-		return ( voice == 0 ? "\\voiceOne" : "\\voiceTwo" );
+		return new String[] {"\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour"}[voice];
 	}
 
 	private String toBase26(int value){

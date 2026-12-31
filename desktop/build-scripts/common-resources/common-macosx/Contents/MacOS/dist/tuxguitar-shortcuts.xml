@@ -32,6 +32,8 @@
 	<shortcut keys="Command a" action="action.selection.select-all"/>
 	<shortcut keys="Command 1" action="action.edit.voice-1"/>
 	<shortcut keys="Command 2" action="action.edit.voice-2"/>
+	<shortcut keys="Command 3" action="action.edit.voice-3"/>
+	<shortcut keys="Command 4" action="action.edit.voice-4"/>
 	<shortcut keys="Command n" action="action.song.new"/>
 	<shortcut keys="Command o" action="action.file.open"/>
 	<shortcut keys="Command w" action="action.file.close-current"/>

@@ -2,13 +2,15 @@ package app.tuxguitar.io.tg.v11;
 
 import app.tuxguitar.io.base.TGFileFormat;
 import app.tuxguitar.song.factory.TGFactory;
-import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGVelocities;
 import app.tuxguitar.util.TGVersion;
 
 public class TGStream {
+
+	/** two voices in this format, whatever the current number is */
+	protected static final int MAX_VOICES = 2;
 
 	public static final String TG_FORMAT_NAME = ("TuxGuitar File Format");
 
@@ -132,7 +134,7 @@ public class TGStream {
 
 		private void init(TGMeasure measure){
 			this.currentStart = measure.getStart();
-			this.voices = new TGVoiceData[TGBeat.MAX_VOICES];
+			this.voices = new TGVoiceData[MAX_VOICES];
 			for(int i = 0 ; i < this.voices.length ; i ++ ){
 				this.voices[i] = new TGVoiceData(measure);
 			}

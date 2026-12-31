@@ -233,6 +233,11 @@ public class AppDriver {
 			if ((item.getStyle() & SWT.CHECK) != 0) {
 				item.setSelection(!item.getSelection());
 			}
+			if ((item.getStyle() & SWT.RADIO) != 0) {
+				for (MenuItem other : item.getParent().getItems()) {
+					if ((other.getStyle() & SWT.RADIO) != 0) other.setSelection(other == item);
+				}
+			}
 			item.notifyListeners(SWT.Selection, new Event());
 			return null;
 		});

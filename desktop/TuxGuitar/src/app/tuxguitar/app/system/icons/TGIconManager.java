@@ -44,6 +44,8 @@ public class TGIconManager {
 	public static final String EDIT_MEASURE_STATUS_CHECK = "measure_status_check.png";
 	public static final String EDIT_VOICE_1 = "edit_voice_1.png";
 	public static final String EDIT_VOICE_2 = "edit_voice_2.png";
+	public static final String EDIT_VOICE_3 = "edit_voice_3.png";
+	public static final String EDIT_VOICE_4 = "edit_voice_4.png";
 	public static final String PRINT = "print.png";
 	public static final String UNDO = "edit_undo.png";
 	public static final String REDO = "edit_redo.png";
@@ -294,6 +296,8 @@ public class TGIconManager {
 		loadIcon(REDO);
 		loadIcon(EDIT_VOICE_1);
 		loadIcon(EDIT_VOICE_2);
+		loadIcon(EDIT_VOICE_3);
+		loadIcon(EDIT_VOICE_4);
 		loadIcon(EDIT_MODE_SELECTION);
 		loadIcon(EDIT_MODE_EDITION);
 		loadIcon(EDIT_MODE_EDITION_NO_NATURAL);

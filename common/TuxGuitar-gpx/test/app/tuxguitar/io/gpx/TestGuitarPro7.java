@@ -377,4 +377,20 @@ public class TestGuitarPro7 {
 		assertTrue(beat(read, 1, 1).getVoice(1).getDuration().isDotted());
 		assertEquals(3, beat(read, 1, 4).getVoice(0).getDuration().getDivision().getEnters());
 	}
+
+	@Test
+	public void fourVoices() {
+		for (int v = 1; v < 4; v++) {
+			TGNote note = this.factory.newNote();
+			note.setString(v + 1);
+			note.setValue(v);
+			beat(this.song, 1, 2).getVoice(v).setEmpty(false);
+			beat(this.song, 1, 2).getVoice(v).getDuration().setValue(TGDuration.QUARTER);
+			beat(this.song, 1, 2).getVoice(v).addNote(note);
+		}
+		TGSong read = writeAndRead();
+		for (int v = 1; v < 4; v++) {
+			assertEquals(v, beat(read, 1, 2).getVoice(v).getNote(0).getValue());
+		}
+	}
 }
