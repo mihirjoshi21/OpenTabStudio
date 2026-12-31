@@ -33,8 +33,9 @@ public class TGTrackSpacing extends TGSpacing {
 	public static final int POSITION_LET_RING = 25;
 	public static final int POSITION_LEFT_FINGERING = 26;
 	public static final int POSITION_RIGHT_FINGERING = 27;
+	public static final int POSITION_NUMBERED = 28;
 
-	private static final int POSITION_COUNT = 28;
+	private static final int POSITION_COUNT = 29;
 
 	/** for each display mode, elements from top to bottom. Elements which are not displayed are not listed **/
 	private static final int[][] POSITIONS = new int[][]{
@@ -64,6 +65,7 @@ public class TGTrackSpacing extends TGSpacing {
 				POSITION_DIVISION_TYPE_2,
 				POSITION_DYNAMIC,
 				POSITION_PEDAL,
+				POSITION_NUMBERED,
 				POSITION_TABLATURE_TOP_SEPARATOR,
 				POSITION_TABLATURE,
 				POSITION_LYRIC,
@@ -90,6 +92,7 @@ public class TGTrackSpacing extends TGSpacing {
 				POSITION_DIVISION_TYPE_1,
 				POSITION_BEND,
 				POSITION_SLUR,
+				POSITION_NUMBERED,
 				POSITION_TABLATURE_TOP_SEPARATOR,
 				POSITION_TABLATURE,
 				POSITION_DIVISION_TYPE_2,
@@ -127,6 +130,7 @@ public class TGTrackSpacing extends TGSpacing {
 				POSITION_RIGHT_FINGERING,
 				POSITION_PICK_STROKES,
 				POSITION_BEND,
+				POSITION_NUMBERED,
 				POSITION_TABLATURE_TOP_SEPARATOR,
 				POSITION_TABLATURE,
 				POSITION_PEDAL,

@@ -531,6 +531,7 @@ public class GPXDocumentWriter {
 		if (beat.hasMark(TGBeatMark.GOLPE_FINGER)) out.append("<Golpe>Finger</Golpe>");
 		if (beat.hasMark(TGBeatMark.GOLPE_THUMB)) out.append("<Golpe>Thumb</Golpe>");
 		if (beat.hasMark(TGBeatMark.DEAD_SLAP)) out.append("<DeadSlapped/>");
+		if (beat.hasMark(TGBeatMark.SLASH)) out.append("<Slashed/>");
 		TGNote whammy = find(voice, n -> n.getEffect().isTremoloBar());
 		if (whammy != null) {
 			List<TGEffectTremoloBar.TremoloBarPoint> points = whammy.getEffect().getTremoloBar().getPoints();

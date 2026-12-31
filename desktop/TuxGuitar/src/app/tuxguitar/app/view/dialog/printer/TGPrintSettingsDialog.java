@@ -172,6 +172,11 @@ public class TGPrintSettingsDialog {
 		compactMode.setSelected(true);
 		optionsLayout.set(compactMode, 7, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
 
+		final UICheckBox numberedEnabled = uiFactory.createCheckBox(options);
+		numberedEnabled.setText(TuxGuitar.getProperty("export.numbered-enabled"));
+		numberedEnabled.setSelected((TuxGuitar.getInstance().getTablatureEditor().getTablature().getViewLayout().getStyle() & TGLayout.DISPLAY_NUMBERED) != 0);
+		optionsLayout.set(numberedEnabled, 8, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_FILL, true, true);
+
 
 		tablatureEnabled.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
@@ -206,6 +211,7 @@ public class TGPrintSettingsDialog {
 				style |= (chordDiagramEnabled.isSelected() ? TGLayout.DISPLAY_CHORD_DIAGRAM : 0);
 				style |= (blackAndWhite.isSelected() ? TGLayout.DISPLAY_MODE_BLACK_WHITE : 0);
 				style |= (compactMode.isSelected() ? TGLayout.DISPLAY_COMPACT : 0);
+				style |= (numberedEnabled.isSelected() ? TGLayout.DISPLAY_NUMBERED : 0);
 
 				Integer selectedTrack = (!trackAllCheck.isSelected() ? trackCombo.getSelectedValue() : null);
 

@@ -7,6 +7,7 @@ import app.tuxguitar.graphics.control.painters.TGNotePainter;
 import app.tuxguitar.graphics.control.painters.TGNumberPainter;
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGMeasure;
 import app.tuxguitar.song.models.TGNote;
@@ -32,7 +33,9 @@ public class TGNoteImpl extends TGNote {
 	}
 
 	public void update(TGLayout layout) {
-		if(!getMeasureImpl().getTrack().isPercussion() && !this.getEffect().isDeadNote()) {
+		this.accidental = TGMusicKeyUtils.NONE;
+		this.accidentalInParentheses = false;
+		if(!getMeasureImpl().getTrack().isPercussion() && !this.getEffect().isDeadNote() && !this.getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
 			this.accidental = getMeasureImpl().getNoteAccidental( layout.getSongManager().getMeasureManager().getRealNoteValue(this), this.isAltEnharmonic() );
 			this.accidentalInParentheses = (this.isCautionaryAccidental() && this.accidental == TGMusicKeyUtils.NONE);
 			if (this.accidentalInParentheses) {
@@ -370,7 +373,11 @@ public class TGNoteImpl extends TGNote {
 				TGSymbolPainter.paintParentheses(layout, painter, xAccidental - (1.5f * layoutScale), xAccidental + (scale * 0.65f), y1 - (scale / 4), y1 + (scale * 1.25f));
 				layout.setScoreNoteStyle(painter,playing);
 			}
-			if(getEffect().isHarmonic()) {
+			if (getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
+				TGSymbolPainter.paintSlash(layout, painter, x, y1, getVoice().getDuration().getValue() >= TGDuration.QUARTER);
+				layout.setScoreNoteStyle(painter,playing);
+			}
+			else if(getEffect().isHarmonic()) {
 				boolean fill = (getVoice().getDuration().getValue() >= TGDuration.QUARTER);
 				painter.setLineWidth(layout.getLineWidth(1));
 				painter.initPath((fill ? (UIPainter.PATH_FILL | UIPainter.PATH_DRAW) : UIPainter.PATH_DRAW));

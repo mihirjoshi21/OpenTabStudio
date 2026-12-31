@@ -815,6 +815,9 @@ public class MusicXMLWriter{
 					else if (!isTablature && note.getEffect().isDeadNote()){
 						Node noteheadNode = this.addNode(noteNode, "notehead", "x");
 					}
+					else if (!isTablature && voice.getBeat().hasMark(TGBeatMark.SLASH)){
+						this.addNode(noteNode, "notehead", "slash");
+					}
 
 					this.addNode(noteNode, "staff", isTablature ? "2" : "1");
 

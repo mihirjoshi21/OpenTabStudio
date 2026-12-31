@@ -275,7 +275,7 @@ public class TGBeatImpl extends TGBeat{
 			this.bs.setSize(TGBeatSpacing.getPosition(articulation), layout.getEffectSpacing());
 		}
 		for (TGBeatMark mark : this.getMarks()) {
-			this.bs.setSize(TGBeatSpacing.getPosition(mark), layout.getEffectSpacing());
+			this.bs.setSize(TGBeatSpacing.getPosition(mark), mark.isSymbol() ? layout.getEffectSpacing() : 0f);
 		}
 		if(this.fadeIn){
 			this.bs.setSize(TGBeatSpacing.POSITION_FADE_IN_EFFECT,layout.getEffectSpacing());
@@ -371,6 +371,9 @@ public class TGBeatImpl extends TGBeat{
 			TGSymbolPainter.paint(layout, painter, articulation, x, y + this.bs.getPosition(TGBeatSpacing.getPosition(articulation)));
 		}
 		for (TGBeatMark mark : this.getMarks()) {
+			if (!mark.isSymbol()) {
+				continue;
+			}
 			layout.setOfflineEffectStyle(painter);
 			TGSymbolPainter.paint(layout, painter, mark, x, y + this.bs.getPosition(TGBeatSpacing.getPosition(mark)));
 		}

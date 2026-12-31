@@ -1,5 +1,6 @@
 package app.tuxguitar.graphics.control;
 
+import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.util.TGMusicKeyUtils;
 
 public class TGNotation {
@@ -7,7 +8,12 @@ public class TGNotation {
 	// TODO: move these clef-specific attributes in a dedicated class representing Clef object
 	private static final int SCORE_CLEF_OFFSETS[] = new int[]{30, 18, 22, 24};
 
+	private static final int MIDDLE_LINE = 3;
+
 	public static int computePosition(TGLayout layout, TGNoteImpl note) {
+		if (note.getVoice().getBeat().hasMark(TGBeatMark.SLASH)) {
+			return MIDDLE_LINE;
+		}
 		int noteValue = layout.getSongManager().getMeasureManager().getRealNoteValue(note);
 
 		if (note.getMeasureImpl().getTrack().isPercussion()) {

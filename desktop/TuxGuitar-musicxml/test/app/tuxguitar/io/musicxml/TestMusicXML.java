@@ -349,6 +349,7 @@ public class TestMusicXML {
 		TGSong song = song();
 		song.getTrack(0).setCapo(2);
 		beat(song, 1, 1).setMark(TGBeatMark.FERMATA_LONG, true);
+		beat(song, 1, 2).setMark(TGBeatMark.SLASH, true);
 		firstNote(song, 1, 2).setFinger(true, TGFingering.LEFT_RING);
 		firstNote(song, 1, 2).setFinger(false, TGFingering.RIGHT_INDEX);
 		firstNote(song, 1, 3).getEffect().setVibrato(true);
@@ -365,6 +366,8 @@ public class TestMusicXML {
 		TGSong read = read(write(song));
 		assertEquals(2, read.getTrack(0).getCapo());
 		assertTrue(beat(read, 1, 1).hasMark(TGBeatMark.FERMATA_LONG));
+		assertTrue(beat(read, 1, 2).hasMark(TGBeatMark.SLASH));
+		assertFalse(beat(read, 1, 3).hasMark(TGBeatMark.SLASH));
 		assertEquals(TGFingering.LEFT_RING, firstNote(read, 1, 2).getFinger(true));
 		assertEquals(TGFingering.RIGHT_INDEX, firstNote(read, 1, 2).getFinger(false));
 		assertTrue(firstNote(read, 1, 3).getEffect().isVibrato());

@@ -455,6 +455,7 @@ public class GPXDocumentReader {
 					beat.setWah( getChildNodeContent(beatNode, "Wah"));
 					beat.setGolpe( getChildNodeContent(beatNode, "Golpe"));
 					beat.setDeadSlapped( getChildNode(beatNode, "DeadSlapped") != null );
+					beat.setSlashed( getChildNode(beatNode, "Slashed") != null );
 					Node legatoNode = getChildNode(beatNode, "Legato");
 					if (legatoNode != null) {
 						beat.setLegatoOrigin(getAttributeBooleanValue(legatoNode, "origin"));

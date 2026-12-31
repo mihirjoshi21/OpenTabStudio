@@ -653,6 +653,7 @@ class MusicXMLPartParser {
 		Element notehead = child(element, "notehead");
 		if (notehead != null) {
 			if ("x".equals(notehead.getTextContent().trim()) && !this.percussion) effect.setDeadNote(true);
+			if ("slash".equals(notehead.getTextContent().trim())) beat.setMark(TGBeatMark.SLASH, true);
 			if (notehead.getAttribute("parentheses").equals("yes")) effect.setGhostNote(true);
 		}
 		String mute = text(element, "play", "mute");

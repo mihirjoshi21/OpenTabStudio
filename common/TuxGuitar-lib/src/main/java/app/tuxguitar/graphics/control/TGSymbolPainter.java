@@ -105,6 +105,21 @@ public class TGSymbolPainter {
 		if (effect.hasArticulation(TGArticulation.SLIDE_OUT_UP)) lines(layout, painter, xRight, y, 1f, 1f, 8f, -4f);
 	}
 
+	/** note of slash notation. x, y: top left corner of the space that a normal note uses */
+	public static void paintSlash(TGLayout layout, UIPainter painter, float x, float y, boolean fill) {
+		float height = layout.getScoreLineSpacing();
+		float width = layout.getScoreNoteWidth();
+		float thickness = width * (fill ? 0.3f : 0.55f);
+		painter.setLineWidth(layout.getLineWidth(1));
+		painter.initPath(fill ? UIPainter.PATH_FILL | UIPainter.PATH_DRAW : UIPainter.PATH_DRAW);
+		painter.moveTo(x, y + 1.5f * height);
+		painter.lineTo(x + width - thickness, y - 0.5f * height);
+		painter.lineTo(x + width, y - 0.5f * height);
+		painter.lineTo(x + thickness, y + 1.5f * height);
+		painter.lineTo(x, y + 1.5f * height);
+		painter.closePath();
+	}
+
 	public static void paint(TGLayout layout, UIPainter painter, TGBeatMark mark, float x, float y) {
 		float scale = layout.getScale();
 		switch (mark) {

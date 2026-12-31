@@ -13,6 +13,7 @@ import app.tuxguitar.app.TuxGuitar;
 import app.tuxguitar.app.tools.input.TGMidiInput;
 import app.tuxguitar.app.view.component.tab.edit.MouseKit;
 import app.tuxguitar.graphics.control.TGMeasureImpl;
+import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.ui.event.UIMouseEvent;
 import app.tuxguitar.ui.resource.UIPosition;
 
@@ -174,9 +175,30 @@ public class EditingScenario {
 		app.check("design mode: off", app.eventually(() -> !app.isChecked(mode)));
 	}
 
+	private static void otherNotations(AppDriver app) throws Exception {
+		app.select(app.beat(1, 1, 2), app.beat(1, 2, 4));
+		app.click(text("beat"), text("notation.marks"), text("action.beat.mark.slash"));
+		app.check("slash notation: whole selection", app.eventually(() -> app.beat(1, 1, 2).hasMark(TGBeatMark.SLASH) && app.beat(1, 2, 4).hasMark(TGBeatMark.SLASH)) && !app.beat(1, 2, 5).hasMark(TGBeatMark.SLASH));
+		app.select(app.beat(1, 1, 1), app.beat(1, 1, 1));
+		String[] numbered = {text("view"), text("view.layout.numbered")};
+		float height = height(app);
+		app.check("numbered notation: hidden", !app.isChecked(numbered));
+		app.click(numbered);
+		app.check("numbered notation: displayed", app.eventually(() -> app.isChecked(numbered) && height(app) > height));
+		app.pause(500);
+		app.capture("05-notations");
+		app.click(numbered);
+		app.check("numbered notation: hidden again", app.eventually(() -> height(app) == height));
+	}
+
+	private static float height(AppDriver app) {
+		return app.ui(() -> ((TGMeasureImpl) app.measure(1, 1)).getTs().getSize());
+	}
+
 	public static void run(AppDriver app) throws Exception {
 		commandPalette(app);
 		midiInput(app);
 		designMode(app);
+		otherNotations(app);
 	}
 }

@@ -33,6 +33,7 @@ public abstract class TGLayout {
 	public static final int HIGHLIGHT_PLAYED_BEAT = 0x80;
 	public static final int CONTINUOUS_SCROLL = 0x0100;
 	public static final int HIDE_DYNAMICS = 0x0200;
+	public static final int DISPLAY_NUMBERED = 0x0400;
 
 	private int style;
 	private float scale;

@@ -783,6 +783,9 @@ public class TGMeasureImpl extends TGMeasure{
 		if (this.maxRightFingerings > 0) {
 			ts.setSize(TGTrackSpacing.POSITION_RIGHT_FINGERING, this.maxRightFingerings * layout.getEffectSpacing() + FINGERING_MARGIN * layout.getScale());
 		}
+		if (TGNumberedNotationPainter.isEnabled(layout)) {
+			ts.setSize(TGTrackSpacing.POSITION_NUMBERED, new TGNumberedNotationPainter(layout, this).getHeight());
+		}
 		// bends are only displayed if tab is shown
 		if (this.bend && (layout.getStyle() & TGLayout.DISPLAY_TABLATURE) != 0 ) {
 			ts.setSize(TGTrackSpacing.POSITION_BEND, layout.getBendSpacing());
@@ -830,6 +833,10 @@ public class TGMeasureImpl extends TGMeasure{
 				paintSpans(layout, bufferPainter, x, y);
 				paintDynamics(layout, bufferPainter, x, y);
 				paintFingerings(layout, bufferPainter, x, y);
+				if (TGNumberedNotationPainter.isEnabled(layout)) {
+					new TGNumberedNotationPainter(layout, this).paint(bufferPainter, x + getHeaderImpl().getLeftSpacing(layout), x, x + getWidth(layout) + getSpacing() - layout.getScale(),
+							y + getTs().getPosition(TGTrackSpacing.POSITION_NUMBERED), getTs().getSize(TGTrackSpacing.POSITION_NUMBERED));
+				}
 				
 				if( bufferEnabled ){
 					bufferPainter.dispose();

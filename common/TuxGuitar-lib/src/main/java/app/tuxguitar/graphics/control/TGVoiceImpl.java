@@ -5,6 +5,7 @@ import java.util.Iterator;
 import app.tuxguitar.graphics.control.painters.TGNotePainter;
 import app.tuxguitar.graphics.control.painters.TGSilencePainter;
 import app.tuxguitar.song.factory.TGFactory;
+import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDuration;
 import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.song.models.TGVoice;
@@ -521,6 +522,10 @@ public class TGVoiceImpl extends TGVoice{
 			float scoreNoteWidth = layout.getScoreNoteWidth();
 			float xMove = (direction == TGBeatGroup.DIRECTION_UP ? scoreNoteWidth : 0f);
 			float yMove = ((lineSpacing / 2f) + (((lineSpacing / 10f) * 1.20f)) * dir);
+			if (getBeat().hasMark(TGBeatMark.SLASH)) {
+				// a slash is twice higher than a note
+				yMove = (lineSpacing / 2f) + (lineSpacing * dir);
+			}
 
 			float vY1 = fromY + ( direction == TGBeatGroup.DIRECTION_DOWN ? this.minNote.getScorePosY() : this.maxNote.getScorePosY() );
 			float vY2 = fromY + this.group.getY2(layout,getPosX() + spacing);

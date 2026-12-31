@@ -9,6 +9,7 @@ import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
 import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
 import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
 import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
+import app.tuxguitar.app.action.impl.layout.TGSetNumberedEnabledAction;
 import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDirection;
@@ -635,6 +636,7 @@ public class TGActionConfigMap extends TGActionMap<TGActionConfig> {
 		this.map(TGSetCompactViewAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetChordNameEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetDynamicsEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
+		this.map(TGSetNumberedEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGSetChordDiagramEnabledAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGToggleHighlightPlayedBeatAction.NAME, LOCKABLE | SHORTCUT, UPDATE_SONG_CTL);
 		this.map(TGToggleContinuousScrollingAction.NAME, LOCKABLE | SHORTCUT);

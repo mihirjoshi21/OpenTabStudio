@@ -9,6 +9,7 @@ import app.tuxguitar.editor.action.notation.TGToggleDirectionAction;
 import app.tuxguitar.editor.action.notation.TGToggleFingeringAction;
 import app.tuxguitar.editor.action.notation.TGToggleSpanAction;
 import app.tuxguitar.app.action.impl.layout.TGSetDynamicsEnabledAction;
+import app.tuxguitar.app.action.impl.layout.TGSetNumberedEnabledAction;
 import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGDirection;
@@ -563,6 +564,7 @@ public class TGActionInstaller {
 		installAction(new TGSetCompactViewAction(context));
 		installAction(new TGSetChordNameEnabledAction(context));
 		installAction(new TGSetDynamicsEnabledAction(context));
+		installAction(new TGSetNumberedEnabledAction(context));
 		installAction(new TGSetChordDiagramEnabledAction(context));
 		installAction(new TGSetLayoutScaleAction(context));
 		installAction(new TGSetLayoutScaleIncrementAction(context));

@@ -391,6 +391,7 @@ public class GPXDocumentParser {
 		if ("Finger".equals(gpBeat.getGolpe())) tgBeat.setMark(TGBeatMark.GOLPE_FINGER, true);
 		if ("Thumb".equals(gpBeat.getGolpe())) tgBeat.setMark(TGBeatMark.GOLPE_THUMB, true);
 		if (gpBeat.isDeadSlapped()) tgBeat.setMark(TGBeatMark.DEAD_SLAP, true);
+		if (gpBeat.isSlashed()) tgBeat.setMark(TGBeatMark.SLASH, true);
 		if (gpBeat.getRasgueado() != null) tgBeat.setMark(TGBeatMark.RASGUEADO, true);
 	}
 

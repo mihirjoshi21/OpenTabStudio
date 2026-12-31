@@ -7,6 +7,7 @@ public class GPXBeat {
 	private String golpe;
 	private String rasgueado;
 	private boolean deadSlapped;
+	private boolean slashed;
 	private boolean legatoOrigin;
 	private boolean legatoDestination;
 
@@ -250,6 +251,14 @@ public class GPXBeat {
 
 	public void setRasgueado(String rasgueado) {
 		this.rasgueado = rasgueado;
+	}
+
+	public boolean isSlashed() {
+		return this.slashed;
+	}
+
+	public void setSlashed(boolean slashed) {
+		this.slashed = slashed;
 	}
 
 	public boolean isDeadSlapped() {

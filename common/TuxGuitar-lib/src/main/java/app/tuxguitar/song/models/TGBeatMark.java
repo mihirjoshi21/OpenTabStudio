@@ -15,7 +15,9 @@ public enum TGBeatMark {
 	DEAD_SLAP("dead-slap", 0),
 	WAH_OPEN("wah-open", 3),
 	WAH_CLOSED("wah-closed", 3),
-	RASGUEADO("rasgueado", 0);
+	RASGUEADO("rasgueado", 0),
+	/** notes are replaced with slashes on the score: only rhythm is written */
+	SLASH("slash", 0);
 
 	private final String code;
 	private final int group;
@@ -31,6 +33,11 @@ public enum TGBeatMark {
 
 	public boolean excludes(TGBeatMark other) {
 		return (this != other && this.group != 0 && this.group == other.group);
+	}
+
+	/** false if this mark only changes the way notes are drawn */
+	public boolean isSymbol() {
+		return (this != SLASH);
 	}
 
 	public static TGBeatMark fromCode(String code) {
