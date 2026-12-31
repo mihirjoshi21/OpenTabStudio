@@ -5,6 +5,11 @@ import java.util.Iterator;
 import java.util.List;
 
 public class GPXTrack {
+	private java.util.List<Integer> percussionKeys;
+	private java.util.List<GPXAutomation> automations;
+	private String lyrics;
+	private int lyricsOffset;
+
 
 	private int id;
 	private int[] tuningPitches;
@@ -101,4 +106,35 @@ public class GPXTrack {
 		return null;
 	}
 
+	public java.util.List<GPXAutomation> getAutomations() {
+		return this.automations;
+	}
+
+	public void setAutomations(java.util.List<GPXAutomation> automations) {
+		this.automations = automations;
+	}
+
+	public String getLyrics() {
+		return this.lyrics;
+	}
+
+	public void setLyrics(String lyrics) {
+		this.lyrics = lyrics;
+	}
+
+	public int getLyricsOffset() {
+		return this.lyricsOffset;
+	}
+
+	public void setLyricsOffset(int lyricsOffset) {
+		this.lyricsOffset = lyricsOffset;
+	}
+
+	public java.util.List<Integer> getPercussionKeys() {
+		return this.percussionKeys;
+	}
+
+	public void setPercussionKeys(java.util.List<Integer> percussionKeys) {
+		this.percussionKeys = percussionKeys;
+	}
 }

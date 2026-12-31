@@ -1,6 +1,15 @@
 package app.tuxguitar.io.gpx.score;
 
 public class GPXBeat {
+	private String hairpin;
+	private String ottavia;
+	private String wah;
+	private String golpe;
+	private String rasgueado;
+	private boolean deadSlapped;
+	private boolean legatoOrigin;
+	private boolean legatoDestination;
+
 
 	private int id;
 	private int rhythmId;
@@ -201,5 +210,69 @@ public class GPXBeat {
 
 	public void setWhammyBarDestinationOffset(Integer whammyBarDestinationOffset) {
 		this.whammyBarDestinationOffset = whammyBarDestinationOffset;
+	}
+
+	public String getHairpin() {
+		return this.hairpin;
+	}
+
+	public void setHairpin(String hairpin) {
+		this.hairpin = hairpin;
+	}
+
+	public String getOttavia() {
+		return this.ottavia;
+	}
+
+	public void setOttavia(String ottavia) {
+		this.ottavia = ottavia;
+	}
+
+	public String getWah() {
+		return this.wah;
+	}
+
+	public void setWah(String wah) {
+		this.wah = wah;
+	}
+
+	public String getGolpe() {
+		return this.golpe;
+	}
+
+	public void setGolpe(String golpe) {
+		this.golpe = golpe;
+	}
+
+	public String getRasgueado() {
+		return this.rasgueado;
+	}
+
+	public void setRasgueado(String rasgueado) {
+		this.rasgueado = rasgueado;
+	}
+
+	public boolean isDeadSlapped() {
+		return this.deadSlapped;
+	}
+
+	public void setDeadSlapped(boolean deadSlapped) {
+		this.deadSlapped = deadSlapped;
+	}
+
+	public boolean isLegatoOrigin() {
+		return this.legatoOrigin;
+	}
+
+	public void setLegatoOrigin(boolean legatoOrigin) {
+		this.legatoOrigin = legatoOrigin;
+	}
+
+	public boolean isLegatoDestination() {
+		return this.legatoDestination;
+	}
+
+	public void setLegatoDestination(boolean legatoDestination) {
+		this.legatoDestination = legatoDestination;
 	}
 }

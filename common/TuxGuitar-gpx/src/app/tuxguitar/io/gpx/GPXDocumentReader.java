@@ -1,5 +1,7 @@
 package app.tuxguitar.io.gpx;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.io.InputStream;
 import java.math.BigDecimal;
 
@@ -92,19 +94,76 @@ public class GPXDocumentReader {
 				for( int i = 0 ; i < automationNodes.getLength() ; i ++ ){
 					Node automationNode = automationNodes.item( i );
 					if( automationNode.getNodeName().equals("Automation") ){
-						GPXAutomation automation = new GPXAutomation();
-						automation.setType( getChildNodeContent(automationNode, "Type"));
-						automation.setBarId( getChildNodeIntegerContent(automationNode, "Bar"));
-						automation.setValue( getChildNodeIntegerContentArray(automationNode, "Value"));
-						automation.setLinear( getChildNodeBooleanContent(automationNode, "Linear"));
-						automation.setPosition( getChildNodeIntegerContent(automationNode, "Position"));
-						automation.setVisible( getChildNodeBooleanContent(automationNode, "Visible"));
-
+						GPXAutomation automation = this.readAutomation(automationNode);
 						this.gpxDocument.getAutomations().add( automation );
 					}
 				}
 			}
 		}
+	}
+
+	private GPXAutomation readAutomation(Node automationNode) {
+		GPXAutomation automation = new GPXAutomation();
+		automation.setType( getChildNodeContent(automationNode, "Type"));
+		automation.setBarId( getChildNodeIntegerContent(automationNode, "Bar"));
+		automation.setValue( getChildNodeIntegerContentArray(automationNode, "Value"));
+		automation.setLinear( getChildNodeBooleanContent(automationNode, "Linear"));
+		automation.setPosition( getChildNodeIntegerContent(automationNode, "Position"));
+		automation.setVisible( getChildNodeBooleanContent(automationNode, "Visible"));
+		automation.setDecimalPosition(parseDouble(getChildNodeContent(automationNode, "Position")));
+		String value = getChildNodeContent(automationNode, "Value");
+		automation.setDecimalValue(value == null ? 0 : parseDouble(value.trim().split("\\s+")[0]));
+		return automation;
+	}
+
+	private static double parseDouble(String value) {
+		try {
+			return Double.parseDouble(value.trim());
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** since version 7, notes of percussion tracks refer to an item of this list. Empty for other tracks */
+	private List<Integer> readPercussionKeys(Node trackNode) {
+		List<Integer> keys = new ArrayList<Integer>();
+		Node setNode = getChildNode(trackNode, "InstrumentSet");
+		String type = (setNode == null ? null : getChildNodeContent(setNode, "Type"));
+		if (type != null && type.toLowerCase().contains("drum")) {
+			for (Node elementNode : getChildNodes(getChildNode(setNode, "Elements"), "Element")) {
+				for (Node articulationNode : getChildNodes(getChildNode(elementNode, "Articulations"), "Articulation")) {
+					keys.add(getChildNode(articulationNode, "OutputMidiNumber") == null ? -1 : getChildNodeIntegerContent(articulationNode, "OutputMidiNumber"));
+				}
+			}
+		}
+		return keys;
+	}
+
+	private static List<Node> getChildNodes(Node parent, String name) {
+		List<Node> nodes = new ArrayList<Node>();
+		for (int i = 0; parent != null && i < parent.getChildNodes().getLength(); i++) {
+			if (parent.getChildNodes().item(i).getNodeName().equals(name)) {
+				nodes.add(parent.getChildNodes().item(i));
+			}
+		}
+		return nodes;
+	}
+
+	/** volume, pan: nodes are in the channel strip */
+	private List<GPXAutomation> readTrackAutomations(Node trackNode) {
+		List<GPXAutomation> automations = new ArrayList<GPXAutomation>();
+		for (String[] path : new String[][] {{"RSE", "ChannelStrip", "Automations"}, {"Automations"}}) {
+			Node node = trackNode;
+			for (String name : path) {
+				node = (node == null ? null : getChildNode(node, name));
+			}
+			for (int i = 0; node != null && i < node.getChildNodes().getLength(); i++) {
+				if (node.getChildNodes().item(i).getNodeName().equals("Automation")) {
+					automations.add(this.readAutomation(node.getChildNodes().item(i)));
+				}
+			}
+		}
+		return automations;
 	}
 
 	public void readTracks(){
@@ -197,6 +256,14 @@ public class GPXDocumentReader {
 						}
 					}
 
+					track.setAutomations(this.readTrackAutomations(trackNode));
+					track.setPercussionKeys(this.readPercussionKeys(trackNode));
+					Node lyricsNode = getChildNode(trackNode, "Lyrics");
+					Node lineNode = (lyricsNode == null ? null : getChildNode(lyricsNode, "Line"));
+					if (lineNode != null) {
+						track.setLyrics(getChildNodeContent(lineNode, "Text"));
+						track.setLyricsOffset(getChildNodeIntegerContent(lineNode, "Offset"));
+					}
 					this.gpxDocument.getTracks().add( track );
 					this.readChords(propertiesNode, track);
 				}
@@ -306,6 +373,23 @@ public class GPXDocumentReader {
 						masterBar.setMarkerText(getChildNodeContent(sectionNode, "Text").replace("\n","").trim());
 					}
 
+					masterBar.setDirections(new ArrayList<String>());
+					Node directionsNode = getChildNode(masterBarNode, "Directions");
+					for (int d = 0; directionsNode != null && d < directionsNode.getChildNodes().getLength(); d++) {
+						Node directionNode = directionsNode.getChildNodes().item(d);
+						if (directionNode.getNodeName().equals("Target") || directionNode.getNodeName().equals("Jump")) {
+							masterBar.getDirections().add(directionNode.getTextContent().trim());
+						}
+					}
+					masterBar.setFermatas(new ArrayList<String[]>());
+					Node fermatasNode = getChildNode(masterBarNode, "Fermatas");
+					for (int f = 0; fermatasNode != null && f < fermatasNode.getChildNodes().getLength(); f++) {
+						Node fermataNode = fermatasNode.getChildNodes().item(f);
+						if (fermataNode.getNodeName().equals("Fermata")) {
+							masterBar.getFermatas().add(new String[] {getChildNodeContent(fermataNode, "Type"), getChildNodeContent(fermataNode, "Offset")});
+						}
+					}
+
 					this.gpxDocument.getMasterBars().add( masterBar );
 				}
 			}
@@ -366,6 +450,29 @@ public class GPXDocumentReader {
 					beat.setFadding( getChildNodeContent(beatNode, "Fadding"));
 					beat.setGraceNotes( getChildNodeContent(beatNode, "GraceNotes"));
 
+					beat.setHairpin( getChildNodeContent(beatNode, "Hairpin"));
+					beat.setOttavia( getChildNodeContent(beatNode, "Ottavia"));
+					beat.setWah( getChildNodeContent(beatNode, "Wah"));
+					beat.setGolpe( getChildNodeContent(beatNode, "Golpe"));
+					beat.setDeadSlapped( getChildNode(beatNode, "DeadSlapped") != null );
+					Node legatoNode = getChildNode(beatNode, "Legato");
+					if (legatoNode != null) {
+						beat.setLegatoOrigin(getAttributeBooleanValue(legatoNode, "origin"));
+						beat.setLegatoDestination(getAttributeBooleanValue(legatoNode, "destination"));
+					}
+					// since version 7, whammy bar is not a property any more
+					Node whammyNode = getChildNode(beatNode, "Whammy");
+					if (whammyNode != null) {
+						beat.setWhammyBarEnabled(true);
+						beat.setWhammyBarOriginValue(getAttributeIntegerValue(whammyNode, "originValue"));
+						beat.setWhammyBarMiddleValue(getAttributeIntegerValue(whammyNode, "middleValue"));
+						beat.setWhammyBarDestinationValue(getAttributeIntegerValue(whammyNode, "destinationValue"));
+						beat.setWhammyBarOriginOffset(getAttributeIntegerValue(whammyNode, "originOffset"));
+						beat.setWhammyBarMiddleOffset1(getAttributeIntegerValue(whammyNode, "middleOffset1"));
+						beat.setWhammyBarMiddleOffset2(getAttributeIntegerValue(whammyNode, "middleOffset2"));
+						beat.setWhammyBarDestinationOffset(getAttributeIntegerValue(whammyNode, "destinationOffset"));
+					}
+
 					NodeList propertyNodes = getChildNodeList(beatNode, "Properties");
 					if( propertyNodes != null ){
 						for( int p = 0 ; p < propertyNodes.getLength() ; p ++ ){
@@ -399,6 +506,9 @@ public class GPXDocumentReader {
 								}
 								if( propertyName.equals("WhammyBarDestinationOffset") ){
 									beat.setWhammyBarDestinationOffset( Integer.valueOf(getChildNodeIntegerContent(propertyNode, "Float")) );
+								}
+								if( propertyName.equals("Rasgueado") ){
+									beat.setRasgueado( getChildNodeContent(propertyNode, "Rasgueado") );
 								}
 								if( propertyName.equals("Brush") ){
 									beat.setBrush( getChildNodeContent(propertyNode, "Direction") );
@@ -441,6 +551,12 @@ public class GPXDocumentReader {
 					note.setLetRing( getChildNode(noteNode, "LetRing") != null );
 					note.setVibrato( getChildNode(noteNode, "Vibrato") != null );
 
+					note.setOrnament( getChildNodeContent(noteNode, "Ornament"));
+					note.setWideVibrato("Wide".equals(getChildNodeContent(noteNode, "Vibrato")));
+					note.setInstrumentArticulation(getChildNode(noteNode, "InstrumentArticulation") == null ? -1 : getChildNodeIntegerContent(noteNode, "InstrumentArticulation"));
+					note.setLeftFingering( getChildNodeContent(noteNode, "LeftFingering"));
+					note.setRightFingering( getChildNodeContent(noteNode, "RightFingering"));
+
 					NodeList propertyNodes = getChildNodeList(noteNode, "Properties");
 					if( propertyNodes != null ){
 						for( int p = 0 ; p < propertyNodes.getLength() ; p ++ ){
@@ -477,6 +593,9 @@ public class GPXDocumentReader {
 								if( propertyName.equals("Slide") ){
 									note.setSlide( true );
 									note.setSlideFlags( getChildNodeIntegerContent(propertyNode, "Flags") );
+								}
+								if( propertyName.equals("LeftHandTapped") ){
+									note.setLeftHandTapped( getChildNode(propertyNode, "Enable") != null );
 								}
 								if( propertyName.equals("Tapped") ){
 									note.setTapped( getChildNode(propertyNode, "Enable") != null );

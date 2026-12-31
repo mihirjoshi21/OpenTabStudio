@@ -233,7 +233,11 @@ public class TGBeatImpl extends TGBeat{
 		if(effect.isPopping()){
 			this.popping = true;
 		}
-		this.articulations.addAll(effect.getArticulations());
+		for (TGArticulation articulation : effect.getArticulations()) {
+			if (!articulation.isBesideNote()) {
+				this.articulations.add(articulation);
+			}
+		}
 		if(effect.isFadeIn()){
 			this.fadeIn = true;
 		}

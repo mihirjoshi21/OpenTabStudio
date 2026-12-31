@@ -1,6 +1,9 @@
 package app.tuxguitar.io.gpx.score;
 
 public class GPXMasterBar {
+	private java.util.List<String> directions;
+	private java.util.List<String[]> fermatas;
+
 
 	private int[] barIds;
 	private int[] time;
@@ -89,5 +92,21 @@ public class GPXMasterBar {
 
 	public void setMarkerText(String text) {
 		this.markerText = text;
+	}
+
+	public java.util.List<String> getDirections() {
+		return this.directions;
+	}
+
+	public void setDirections(java.util.List<String> directions) {
+		this.directions = directions;
+	}
+
+	public java.util.List<String[]> getFermatas() {
+		return this.fermatas;
+	}
+
+	public void setFermatas(java.util.List<String[]> fermatas) {
+		this.fermatas = fermatas;
 	}
 }

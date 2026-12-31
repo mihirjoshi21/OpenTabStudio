@@ -2,6 +2,7 @@ package app.tuxguitar.graphics.control;
 
 import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGNoteEffect;
 import app.tuxguitar.song.models.TGDirection;
 import app.tuxguitar.ui.resource.UIPainter;
 
@@ -85,7 +86,23 @@ public class TGSymbolPainter {
 			case PICK_SCRAPE_UP:
 				paintPickScrape(layout, painter, x, y, false);
 				break;
+			case TENUTO:
+				lines(layout, painter, x, y, 0f, 6f, 8f, 6f);
+				break;
+			case WIDE_VIBRATO:
+				lines(layout, painter, x, y, 0f, 8f, 3f, 2f, 6f, 8f, 9f, 2f, 12f, 8f, 15f, 2f);
+				break;
+			default:
+				break;
 		}
+	}
+
+	/** slides from or to nothing. xLeft and xRight: edges of the note, y: center of the note */
+	public static void paintSlides(TGLayout layout, UIPainter painter, TGNoteEffect effect, float xLeft, float xRight, float y) {
+		if (effect.hasArticulation(TGArticulation.SLIDE_IN_BELOW)) lines(layout, painter, xLeft, y, -8f, 4f, -1f, -1f);
+		if (effect.hasArticulation(TGArticulation.SLIDE_IN_ABOVE)) lines(layout, painter, xLeft, y, -8f, -4f, -1f, 1f);
+		if (effect.hasArticulation(TGArticulation.SLIDE_OUT_DOWN)) lines(layout, painter, xRight, y, 1f, -1f, 8f, 4f);
+		if (effect.hasArticulation(TGArticulation.SLIDE_OUT_UP)) lines(layout, painter, xRight, y, 1f, 1f, 8f, -4f);
 	}
 
 	public static void paint(TGLayout layout, UIPainter painter, TGBeatMark mark, float x, float y) {

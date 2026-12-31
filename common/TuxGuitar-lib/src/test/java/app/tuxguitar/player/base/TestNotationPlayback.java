@@ -1,5 +1,7 @@
 package app.tuxguitar.player.base;
 
+import app.tuxguitar.player.impl.sequencer.MidiEvent;
+import java.util.Collections;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -192,5 +194,49 @@ public class TestNotationPlayback {
 		events = s.controlChanges(MidiControllers.EXPRESSION, MidiSequenceParser.DEFAULT_PLAY_FLAGS);
 		assertEquals(SongBuilder.tick(1, 1) + ":0", events.get(0));
 		assertEquals(SongBuilder.tick(1, 2) + ":127", events.get(events.size() - 1));
+	}
+
+	private static List<Integer> bends(SongBuilder builder, long from, long to) {
+		List<Integer> bends = new ArrayList<Integer>();
+		for (MidiEvent event : builder.play()) {
+			if (event.getType() == MidiEvent.MIDI_EVENT_PITCH_BEND && event.getTick() >= from && event.getTick() < to) {
+				bends.add((int) event.getData()[1]);
+			}
+		}
+		return bends;
+	}
+
+	@Test
+	public void slideIn() {
+		SongBuilder builder = new SongBuilder(1).quarters(1, 5, 5, 5, 5);
+		builder.note(1, 2).getEffect().setArticulation(TGArticulation.SLIDE_IN_BELOW, true);
+		List<Integer> bends = bends(builder, SongBuilder.tick(1, 2), SongBuilder.tick(1, 3));
+		assertTrue(bends.get(0) < 64);
+		assertEquals(64, bends.get(bends.size() - 1));
+		builder.note(1, 2).getEffect().setArticulation(TGArticulation.SLIDE_IN_ABOVE, true);
+		assertTrue(bends(builder, SongBuilder.tick(1, 2), SongBuilder.tick(1, 3)).get(0) > 64);
+	}
+
+	@Test
+	public void slideOut() {
+		SongBuilder builder = new SongBuilder(1).quarters(1, 5, 5, 5, 5);
+		builder.note(1, 2).getEffect().setArticulation(TGArticulation.SLIDE_OUT_UP, true);
+		List<Integer> bends = bends(builder, SongBuilder.tick(1, 2), SongBuilder.tick(1, 3));
+		assertTrue(bends.stream().anyMatch(value -> value > 64));
+		assertTrue(bends.stream().noneMatch(value -> value < 64));
+		// next note is played at its pitch
+		List<Integer> all = bends(builder, 0, SongBuilder.tick(1, 3) + 1);
+		assertEquals(64, all.get(all.size() - 1));
+	}
+
+	@Test
+	public void wideVibratoIsDeeper() {
+		SongBuilder builder = new SongBuilder(1).quarters(1, 5, 5, 5, 5);
+		builder.note(1, 2).getEffect().setVibrato(true);
+		int normal = Collections.max(bends(builder, 0, SongBuilder.tick(2, 1)));
+		builder.note(1, 2).getEffect().setArticulation(TGArticulation.WIDE_VIBRATO, true);
+		int wide = Collections.max(bends(builder, 0, SongBuilder.tick(2, 1)));
+		assertTrue(normal > 64);
+		assertTrue(wide > normal);
 	}
 }

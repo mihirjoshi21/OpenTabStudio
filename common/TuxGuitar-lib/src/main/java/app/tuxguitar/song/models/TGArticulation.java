@@ -15,7 +15,13 @@ public enum TGArticulation {
 	TURN("turn", 2, false),
 	INVERTED_TURN("inverted-turn", 2, false),
 	PICK_SCRAPE_DOWN("pick-scrape-down", 3, false),
-	PICK_SCRAPE_UP("pick-scrape-up", 3, false);
+	PICK_SCRAPE_UP("pick-scrape-up", 3, false),
+	TENUTO("tenuto", 0, true),
+	WIDE_VIBRATO("wide-vibrato", 0, false),
+	SLIDE_IN_BELOW("slide-in-below", 4, false),
+	SLIDE_IN_ABOVE("slide-in-above", 4, false),
+	SLIDE_OUT_DOWN("slide-out-down", 5, false),
+	SLIDE_OUT_UP("slide-out-up", 5, false);
 
 	private final String code;
 	private final int group;
@@ -37,6 +43,11 @@ public enum TGArticulation {
 
 	public boolean excludes(TGArticulation other) {
 		return (this != other && this.group != 0 && this.group == other.group);
+	}
+
+	/** drawn next to the note, other ones are drawn above the measure */
+	public boolean isBesideNote() {
+		return (this.group == 4 || this.group == 5);
 	}
 
 	public static TGArticulation fromCode(String code) {

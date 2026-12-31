@@ -1,6 +1,13 @@
 package app.tuxguitar.io.gpx.score;
 
 public class GPXNote {
+	private boolean wideVibrato;
+	private int instrumentArticulation;
+	private String ornament;
+	private String leftFingering;
+	private String rightFingering;
+	private boolean leftHandTapped;
+
 
 	private int id;
 	private int fret;
@@ -304,5 +311,53 @@ public class GPXNote {
 
 	public void setHarmonicType(String harmonicType) {
 		this.harmonicType = harmonicType;
+	}
+
+	public String getOrnament() {
+		return this.ornament;
+	}
+
+	public void setOrnament(String ornament) {
+		this.ornament = ornament;
+	}
+
+	public String getLeftFingering() {
+		return this.leftFingering;
+	}
+
+	public void setLeftFingering(String leftFingering) {
+		this.leftFingering = leftFingering;
+	}
+
+	public String getRightFingering() {
+		return this.rightFingering;
+	}
+
+	public void setRightFingering(String rightFingering) {
+		this.rightFingering = rightFingering;
+	}
+
+	public boolean isLeftHandTapped() {
+		return this.leftHandTapped;
+	}
+
+	public void setLeftHandTapped(boolean leftHandTapped) {
+		this.leftHandTapped = leftHandTapped;
+	}
+
+	public boolean isWideVibrato() {
+		return this.wideVibrato;
+	}
+
+	public void setWideVibrato(boolean wideVibrato) {
+		this.wideVibrato = wideVibrato;
+	}
+
+	public int getInstrumentArticulation() {
+		return this.instrumentArticulation;
+	}
+
+	public void setInstrumentArticulation(int instrumentArticulation) {
+		this.instrumentArticulation = instrumentArticulation;
 	}
 }

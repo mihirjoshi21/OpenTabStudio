@@ -52,6 +52,10 @@ public class MidiSequenceParser {
 	private static final long PEDAL_DELAY = 10;		// ticks: release notes of previous beat before pressing pedal
 	private static final long ORNAMENT_DURATION = TGDuration.QUARTER_TIME / 8;
 	private static final float DEFAULT_BEND_SEMI_TONE = 2.75f;
+	private static final float VIBRATO_DEPTH = 0.5f;
+	private static final float WIDE_VIBRATO_DEPTH = 1.5f;
+	private static final int SLIDE_IN_OUT_FRETS = 3;
+	private static final long SLIDE_IN_OUT_DURATION = TGDuration.QUARTER_TIME / 4;
 
 	private TGSong song;
 	private TGSongManager songManager;
@@ -313,9 +317,14 @@ public class MidiSequenceParser {
 						addSlide(sh, note, track, mIndex, bIndex, startMove, channel,midiVoice,bendMode);
 					}
 					//---Vibrato---
-					else if( note.getEffect().isVibrato() && !percussionChannel){
+					else if( (note.getEffect().isVibrato() || note.getEffect().hasArticulation(TGArticulation.WIDE_VIBRATO)) && !percussionChannel){
 						bendMode = true;
-						addVibrato(sh,track.getNumber(),start,duration,channel,midiVoice,bendMode);
+						float depth = (note.getEffect().hasArticulation(TGArticulation.WIDE_VIBRATO) ? WIDE_VIBRATO_DEPTH : VIBRATO_DEPTH);
+						addVibrato(sh,track.getNumber(),start,duration,channel,midiVoice,bendMode,depth);
+					}
+					//---Slide in, slide out---
+					if( !note.getEffect().isBend() && !note.getEffect().isTremoloBar() && !percussionChannel ){
+						bendMode |= addSlideInOut(sh, note, track.getNumber(), start, duration, channel, midiVoice);
 					}
 					//---Harmonic---
 					if( note.getEffect().isHarmonic() && !percussionChannel){
@@ -396,7 +405,36 @@ public class MidiSequenceParser {
 		sh.getSequence().addPitchBend(getTick(tick), track, channel, fix(bend), midiVoice, bendMode);
 	}
 
+	/** @return true if pitch is modified */
+	private boolean addSlideInOut(MidiSequenceHelper sh, TGNote note, int track, long start, long duration, int channel, int midiVoice) {
+		TGNoteEffect effect = note.getEffect();
+		long length = Math.min(SLIDE_IN_OUT_DURATION, duration / 2);
+		int lower = -Math.min(SLIDE_IN_OUT_FRETS, note.getValue());
+		int in = (effect.hasArticulation(TGArticulation.SLIDE_IN_BELOW) ? lower : effect.hasArticulation(TGArticulation.SLIDE_IN_ABOVE) ? SLIDE_IN_OUT_FRETS : 0);
+		int out = (effect.hasArticulation(TGArticulation.SLIDE_OUT_DOWN) ? lower : effect.hasArticulation(TGArticulation.SLIDE_OUT_UP) ? SLIDE_IN_OUT_FRETS : 0);
+		if (in != 0) {
+			addGlide(sh, track, start, length, in, 0, channel, midiVoice);
+		}
+		if (out != 0 && !effect.isSlide()) {
+			addGlide(sh, track, start + duration - length, length, 0, out, channel, midiVoice);
+			addBend(sh, track, start + duration, DEFAULT_BEND, channel, midiVoice, true);
+		}
+		return (in != 0 || (out != 0 && !effect.isSlide()));
+	}
+
+	private void addGlide(MidiSequenceHelper sh, int track, long start, long length, int fromFrets, int toFrets, int channel, int midiVoice) {
+		int steps = 8;
+		for (int i = 0; i <= steps; i++) {
+			float frets = fromFrets + (float)(toFrets - fromFrets) * i / steps;
+			addBend(sh, track, start + length * i / steps, DEFAULT_BEND + Math.round(frets * DEFAULT_BEND_SEMI_TONE * 2), channel, midiVoice, true);
+		}
+	}
+
 	public void addVibrato(MidiSequenceHelper sh,int track,long start, long duration,int channel, int midiVoice, boolean bendMode){
+		this.addVibrato(sh, track, start, duration, channel, midiVoice, bendMode, VIBRATO_DEPTH);
+	}
+
+	private void addVibrato(MidiSequenceHelper sh,int track,long start, long duration,int channel, int midiVoice, boolean bendMode, float depth){
 		long nextStart = start;
 		long end = nextStart + duration;
 
@@ -404,7 +442,7 @@ public class MidiSequenceParser {
 			nextStart = ((nextStart + 160 > end)?end:nextStart + 160);
 			addBend(sh, track, nextStart, DEFAULT_BEND, channel, midiVoice, bendMode);
 			nextStart = ((nextStart + 160 > end)?end:nextStart + 160);
-			addBend(sh, track, nextStart, DEFAULT_BEND + (int)(DEFAULT_BEND_SEMI_TONE / 2.0f), channel, midiVoice, bendMode);
+			addBend(sh, track, nextStart, DEFAULT_BEND + (int)(DEFAULT_BEND_SEMI_TONE * depth), channel, midiVoice, bendMode);
 		}
 		addBend(sh, track, nextStart, DEFAULT_BEND, channel, midiVoice, bendMode);
 	}

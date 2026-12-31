@@ -342,6 +342,9 @@ public class TGNoteImpl extends TGNote {
 
 			layout.setScoreNoteStyle(painter,playing);
 
+			TGSymbolPainter.paintSlides(layout, painter, getEffect(), (this.accidental == TGMusicKeyUtils.NONE ? x : x - scale), x + (scale * 1.3f), y1 + (scale / 2f));
+			layout.setScoreNoteStyle(painter,playing);
+
 			//----------sostenido--------------------------------------
 			if((this.accidental == TGMusicKeyUtils.NATURAL) && !this.getEffect().isDeadNote()){
 				painter.initPath(UIPainter.PATH_FILL);
@@ -662,6 +665,8 @@ public class TGNoteImpl extends TGNote {
 			String value = Integer.toString(effect.getGrace().getFret());
 			painter.drawString(value, (x - margin.getLeft() - painter.getFMWidth(value)), y + painter.getFMMiddleLine());
 		}
+		layout.setTabEffectStyle(painter);
+		TGSymbolPainter.paintSlides(layout, painter, effect, x - (4f * layout.getScale()), x + (4f * layout.getScale()), y);
 		if(effect.isBend()){
 			paintBend(layout, painter, fromX+spacing, fromY, margin, effect.getBend());
 		}else if(effect.isTremoloBar()){

@@ -1,6 +1,9 @@
 package app.tuxguitar.io.gpx.score;
 
 public class GPXAutomation {
+	private double decimalValue;
+	private double decimalPosition;
+
 
 	private String type;
 	private int barId;
@@ -59,5 +62,21 @@ public class GPXAutomation {
 
 	public void setValue(int[] value) {
 		this.value = value;
+	}
+
+	public double getDecimalValue() {
+		return this.decimalValue;
+	}
+
+	public void setDecimalValue(double decimalValue) {
+		this.decimalValue = decimalValue;
+	}
+
+	public double getDecimalPosition() {
+		return this.decimalPosition;
+	}
+
+	public void setDecimalPosition(double decimalPosition) {
+		this.decimalPosition = decimalPosition;
 	}
 }

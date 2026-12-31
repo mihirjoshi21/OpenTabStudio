@@ -1,5 +1,16 @@
 package app.tuxguitar.io.gpx;
 
+import app.tuxguitar.song.models.TGSpan;
+import app.tuxguitar.song.models.TGNoteEffect;
+import app.tuxguitar.song.models.TGLyric;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGAutomationType;
+import app.tuxguitar.song.models.TGAutomation;
+import app.tuxguitar.song.models.TGArticulation;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.TreeMap;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -63,6 +74,13 @@ public class GPXDocumentParser {
 		this.parseScore(tgSong);
 		this.parseTracks(tgSong);
 		this.parseMasterBars(tgSong);
+		for (int t = 0; t < tgSong.countTracks(); t++) {
+			this.parseTrackAutomations(tgSong, tgSong.getTrack(t), this.document.getTracks().get(t));
+			this.parsePedal(tgSong.getTrack(t), this.document.getTracks().get(t));
+			for (int v = 0; v < TGBeat.MAX_VOICES; v++) {
+				this.parseSpans(tgSong.getTrack(t), v);
+			}
+		}
 
 		return tgSong;
 	}
@@ -128,7 +146,7 @@ public class GPXDocumentParser {
 				for (int s = 1; s <= gpTrack.getTuningPitches().length; s++) {
 					TGString tgString = this.factory.newString();
 					tgString.setNumber(s);
-					tgString.setValue(gpTrack.getTuningPitches()[gpTrack.getTuningPitches().length - s]);
+					tgString.setValue(tgChannel.isPercussionChannel() ? 0 : gpTrack.getTuningPitches()[gpTrack.getTuningPitches().length - s]);
 					tgTrack.getStrings().add(tgString);
 				}
 				tgTrack.setCapo(Math.min(Math.max(gpTrack.getCapo(), 0), TGTrack.MAX_CAPO));
@@ -159,7 +177,6 @@ public class GPXDocumentParser {
 		List<GPXMasterBar> masterBars = this.document.getMasterBars();
 		for (int i = 0; i < masterBars.size(); i++) {
 			GPXMasterBar mbar = masterBars.get(i);
-			GPXAutomation gpTempoAutomation = this.document.getAutomation("Tempo", i);
 
 			TGMeasureHeader tgMeasureHeader = this.factory.newHeader();
 			tgMeasureHeader.setStart(tgStart);
@@ -183,18 +200,12 @@ public class GPXDocumentParser {
 				tgMeasureHeader.getTimeSignature().setNumerator(mbar.getTime()[0]);
 				tgMeasureHeader.getTimeSignature().getDenominator().setValue(mbar.getTime()[1]);
 			}
-			if (gpTempoAutomation != null && gpTempoAutomation.getValue().length == 2) {
-				int tgTempo = gpTempoAutomation.getValue()[0];
-				if (gpTempoAutomation.getValue()[1] == 1) {
-					tgTempo = (tgTempo / 2);
-				} else if (gpTempoAutomation.getValue()[1] == 3) {
-					tgTempo = (tgTempo + (tgTempo / 2));
-				} else if (gpTempoAutomation.getValue()[1] == 4) {
-					tgTempo = (tgTempo * 2);
-				} else if (gpTempoAutomation.getValue()[1] == 5) {
-					tgTempo = (tgTempo + (tgTempo * 2));
+			this.parseTempo(tgMeasureHeader, i);
+			for (String gpDirection : mbar.getDirections()) {
+				TGDirection tgDirection = GPXSymbols.getDirection(gpDirection);
+				if (tgDirection != null) {
+					tgMeasureHeader.setDirection(tgDirection, true);
 				}
-				tgMeasureHeader.getTempo().setQuarterValue(tgTempo);
 			}
 
 			String markerText = mbar.getMarkerText();
@@ -246,8 +257,165 @@ public class GPXDocumentParser {
 				}
 			}
 
+			this.parseFermatas(tgSong, tgMeasureHeader, mbar);
 			tgStart += tgMeasureHeader.getLength();
 		}
+	}
+
+	private double lastTempo = 120;
+
+	private void parseTempo(TGMeasureHeader header, int barIndex) {
+		header.getTempo().setQuarterValue(this.lastTempo);
+		for (GPXAutomation automation : this.document.getAutomations()) {
+			if ("Tempo".equals(automation.getType()) && automation.getBarId() == barIndex && automation.getDecimalValue() > 0) {
+				int unit = (automation.getValue() != null && automation.getValue().length == 2 ? automation.getValue()[1] : 2);
+				double[] quarters = {0, 0.5, 1, 1.5, 2, 3};
+				double tempo = automation.getDecimalValue() * (unit > 0 && unit < quarters.length ? quarters[unit] : 1);
+				long position = Math.round(automation.getDecimalPosition() * header.getLength());
+				if (position <= 0) {
+					header.getTempo().setQuarterValue(tempo);
+				}
+				if (position < header.getLength()) {
+					if (position > 0 || automation.isLinear()) {
+						header.getAutomations().add(new TGAutomation(TGAutomationType.TEMPO, position, tempo, automation.isLinear()));
+					}
+					this.lastTempo = tempo;
+				}
+			}
+		}
+	}
+
+	private void parseFermatas(TGSong tgSong, TGMeasureHeader header, GPXMasterBar gpMasterBar) {
+		for (String[] fermata : gpMasterBar.getFermatas()) {
+			TGBeatMark mark = ("Short".equals(fermata[0]) ? TGBeatMark.FERMATA_SHORT : "Long".equals(fermata[0]) ? TGBeatMark.FERMATA_LONG : TGBeatMark.FERMATA);
+			String[] offset = (fermata[1] == null ? "0/1" : fermata[1].trim()).split("/");
+			if (offset.length == 2 && offset[0].matches("\\d{1,6}") && offset[1].matches("[1-9]\\d{0,5}")) {
+				long start = header.getStart() + Long.parseLong(offset[0]) * TGDuration.QUARTER_TIME / Long.parseLong(offset[1]);
+				for (int t = 0; t < tgSong.countTracks(); t++) {
+					for (TGBeat beat : tgSong.getTrack(t).getMeasure(header.getNumber() - 1).getBeats()) {
+						if (beat.getStart() == start) {
+							beat.setMark(mark, true);
+						}
+					}
+				}
+			}
+		}
+	}
+
+	/** a volume or pan which never changes is ignored: it is a setting of the mixer */
+	private void parseTrackAutomations(TGSong tgSong, TGTrack tgTrack, GPXTrack gpTrack) {
+		if (gpTrack.getLyrics() != null && gpTrack.getLyrics().trim().length() > 0) {
+			TGLyric lyric = this.factory.newLyric();
+			lyric.setFrom(gpTrack.getLyricsOffset() + 1);
+			lyric.setLyrics(gpTrack.getLyrics());
+			tgTrack.setLyrics(lyric);
+		}
+		for (TGAutomationType type : new TGAutomationType[] {TGAutomationType.VOLUME, TGAutomationType.PAN}) {
+			List<GPXAutomation> automations = new ArrayList<GPXAutomation>();
+			for (GPXAutomation automation : gpTrack.getAutomations()) {
+				if (GPXSymbols.getAutomationName(type).equals(automation.getType()) && automation.getBarId() >= 0 && automation.getBarId() < tgTrack.countMeasures()) {
+					automations.add(automation);
+				}
+			}
+			for (int i = 0; automations.size() > 1 && i < automations.size(); i++) {
+				GPXAutomation automation = automations.get(i);
+				TGMeasure measure = tgTrack.getMeasure(automation.getBarId());
+				long position = Math.min(Math.round(automation.getDecimalPosition() * measure.getLength()), measure.getLength() - 1);
+				measure.getAutomations().add(new TGAutomation(type, position, Math.round(automation.getDecimalValue() * 127), automation.isLinear()));
+			}
+		}
+	}
+
+	private void parsePedal(TGTrack tgTrack, GPXTrack gpTrack) {
+		TreeMap<Long, List<Integer>> events = new TreeMap<Long, List<Integer>>();
+		for (GPXAutomation automation : gpTrack.getAutomations()) {
+			if (GPXSymbols.PEDAL.equals(automation.getType()) && automation.getValue() != null && automation.getValue().length == 2
+					&& automation.getBarId() >= 0 && automation.getBarId() < tgTrack.countMeasures()) {
+				TGMeasure measure = tgTrack.getMeasure(automation.getBarId());
+				long tick = measure.getStart() + Math.round(automation.getDecimalPosition() * measure.getLength());
+				events.computeIfAbsent(tick, key -> new ArrayList<Integer>()).add(automation.getValue()[1]);
+			}
+		}
+		boolean pressed = false;
+		boolean start = false;
+		for (int m = 0; !events.isEmpty() && m < tgTrack.countMeasures(); m++) {
+			for (TGBeat beat : tgTrack.getMeasure(m).getBeats()) {
+				while (!events.isEmpty() && events.firstKey() <= beat.getStart()) {
+					for (int value : events.pollFirstEntry().getValue()) {
+						if (value == GPXSymbols.PEDAL_DOWN || value == GPXSymbols.PEDAL_UP) {
+							pressed = start = (value == GPXSymbols.PEDAL_DOWN);
+						}
+					}
+				}
+				if (pressed) {
+					beat.addSpan(TGSpan.SUSTAIN_PEDAL, start);
+					start = false;
+				}
+			}
+		}
+	}
+
+	private final Map<TGBeat, GPXBeat[]> parsedBeats = new HashMap<TGBeat, GPXBeat[]>();
+
+	/** in GPX format, hairpin, octave and legato are defined for each beat */
+	private void parseSpans(TGTrack tgTrack, int voice) {
+		Map<TGSpan, Boolean> active = new HashMap<TGSpan, Boolean>();
+		for (int m = 0; m < tgTrack.countMeasures(); m++) {
+			for (TGBeat tgBeat : tgTrack.getMeasure(m).getBeats()) {
+				GPXBeat[] gpBeats = this.parsedBeats.get(tgBeat);
+				GPXBeat gpBeat = (gpBeats == null ? null : gpBeats[voice]);
+				if (gpBeat == null) {
+					continue;
+				}
+				Map<TGSpan, Boolean> current = new HashMap<TGSpan, Boolean>();
+				if ("Crescendo".equals(gpBeat.getHairpin())) current.put(TGSpan.CRESCENDO, true);
+				if ("Decrescendo".equals(gpBeat.getHairpin())) current.put(TGSpan.DECRESCENDO, true);
+				if (gpBeat.getOttavia() != null && TGSpan.fromCode(gpBeat.getOttavia()) != null) current.put(TGSpan.fromCode(gpBeat.getOttavia()), true);
+				if (gpBeat.isLegatoOrigin() || gpBeat.isLegatoDestination()) current.put(TGSpan.SLUR, true);
+				for (TGSpan span : current.keySet()) {
+					boolean start = !active.containsKey(span) || (span == TGSpan.SLUR && !gpBeat.isLegatoDestination());
+					tgBeat.addSpan(span, start);
+				}
+				active = current;
+			}
+		}
+	}
+
+	private void parseMarks(GPXBeat gpBeat, TGBeat tgBeat, int voice) {
+		if (!this.parsedBeats.containsKey(tgBeat)) {
+			this.parsedBeats.put(tgBeat, new GPXBeat[TGBeat.MAX_VOICES]);
+		}
+		this.parsedBeats.get(tgBeat)[voice] = gpBeat;
+		if ("Open".equals(gpBeat.getWah())) tgBeat.setMark(TGBeatMark.WAH_OPEN, true);
+		if ("Closed".equals(gpBeat.getWah())) tgBeat.setMark(TGBeatMark.WAH_CLOSED, true);
+		if ("Finger".equals(gpBeat.getGolpe())) tgBeat.setMark(TGBeatMark.GOLPE_FINGER, true);
+		if ("Thumb".equals(gpBeat.getGolpe())) tgBeat.setMark(TGBeatMark.GOLPE_THUMB, true);
+		if (gpBeat.isDeadSlapped()) tgBeat.setMark(TGBeatMark.DEAD_SLAP, true);
+		if (gpBeat.getRasgueado() != null) tgBeat.setMark(TGBeatMark.RASGUEADO, true);
+	}
+
+	private void parseArticulations(GPXNote gpNote, GPXBeat gpBeat, TGNote tgNote) {
+		TGNoteEffect effect = tgNote.getEffect();
+		if (gpNote.isLeftHandTapped()) effect.setArticulation(TGArticulation.LEFT_HAND_TAPPING, true);
+		if ("FadeOut".equals(gpBeat.getFadding())) effect.setArticulation(TGArticulation.FADE_OUT, true);
+		if ("VolumeSwell".equals(gpBeat.getFadding())) effect.setArticulation(TGArticulation.VOLUME_SWELL, true);
+		TGArticulation ornament = GPXSymbols.getOrnament(gpNote.getOrnament());
+		if (ornament != null) effect.setArticulation(ornament, true);
+		if (gpNote.isSlide()) {
+			effect.setSlide((gpNote.getSlideFlags() & GPXSymbols.SLIDE_TO_NEXT_FLAGS) != 0);
+			for (TGArticulation articulation : TGArticulation.values()) {
+				if ((gpNote.getSlideFlags() & GPXSymbols.getSlideFlag(articulation)) != 0) {
+					effect.setArticulation(articulation, true);
+				}
+			}
+		}
+		if ((gpNote.getAccent() & GPXSymbols.ACCENT_TENUTO) != 0) effect.setArticulation(TGArticulation.TENUTO, true);
+		if (gpNote.isWideVibrato()) {
+			effect.setVibrato(false);
+			effect.setArticulation(TGArticulation.WIDE_VIBRATO, true);
+		}
+		tgNote.setFinger(true, GPXSymbols.getFinger(true, gpNote.getLeftFingering()));
+		tgNote.setFinger(false, GPXSymbols.getFinger(false, gpNote.getRightFingering()));
 	}
 
 	private void parseBar(GPXBar bar, TGMeasure tgMeasure) {
@@ -304,6 +472,8 @@ public class GPXDocumentParser {
 								}
 
 								previousBeat = beat;
+								// this was the duration of the previous beat, which shall not be modified
+								previousBeatDuration = this.factory.newDuration();
 								this.parseRhythm(gpRhythm, previousBeatDuration);
 								continue;
 							}
@@ -311,6 +481,7 @@ public class GPXDocumentParser {
 							TGBeat tgBeat = getBeat(tgMeasure, tgStart);
 							TGVoice tgVoice = tgBeat.getVoice(v % tgBeat.countVoices());
 							tgVoice.setEmpty(false);
+							this.parseMarks(beat, tgBeat, v);
 							tgBeat.getStroke().setDirection(this.parseStroke(beat));
 							tgBeat.getPickStroke().setDirection(this.parsePickStroke(beat));
 
@@ -373,7 +544,18 @@ public class GPXDocumentParser {
 		int tgValue = -1;
 		int tgString = -1;
 
-		if (gpNote.getString() >= 0 && gpNote.getFret() >= 0) {
+		TGTrack tgTrack = tgVoice.getBeat().getMeasure().getTrack();
+		List<Integer> percussionKeys = this.document.getTracks().get(tgTrack.getNumber() - 1).getPercussionKeys();
+		if (gpNote.getInstrumentArticulation() >= 0 && !percussionKeys.isEmpty() && gpNote.getFret() >= 0) {
+			// string is only a hint: it can be missing on staff, or used by another note
+			int index = gpNote.getInstrumentArticulation();
+			int key = (index < percussionKeys.size() && percussionKeys.get(index) > 0 ? percussionKeys.get(index) : gpNote.getFret());
+			TGString string = getFreeString(tgVoice.getBeat(), tgTrack.stringCount() - gpNote.getString());
+			if (string != null && key >= string.getValue()) {
+				tgString = string.getNumber();
+				tgValue = key - string.getValue();
+			}
+		} else if (gpNote.getString() >= 0 && gpNote.getFret() >= 0) {
 			tgValue = gpNote.getFret();
 			tgString = (tgVoice.getBeat().getMeasure().getTrack().stringCount() - gpNote.getString());
 		} else {
@@ -417,9 +599,9 @@ public class GPXDocumentParser {
 			tgNote.getEffect().setGhostNote(gpNote.isGhost());
 			tgNote.getEffect().setSlapping(gpBeat.isSlapped());
 			tgNote.getEffect().setPopping(gpBeat.isPopped());
-			tgNote.getEffect().setStaccato(gpNote.getAccent() == 1);
-			tgNote.getEffect().setHeavyAccentuatedNote(gpNote.getAccent() == 4);
-			tgNote.getEffect().setAccentuatedNote(gpNote.getAccent() == 8);
+			tgNote.getEffect().setStaccato((gpNote.getAccent() & GPXSymbols.ACCENT_STACCATO) != 0);
+			tgNote.getEffect().setHeavyAccentuatedNote((gpNote.getAccent() & GPXSymbols.ACCENT_HEAVY) != 0);
+			tgNote.getEffect().setAccentuatedNote((gpNote.getAccent() & GPXSymbols.ACCENT_NORMAL) != 0);
 			tgNote.getEffect().setTrill(parseTrill(gpNote, tgValue));
 			tgNote.getEffect().setTremoloPicking(parseTremoloPicking(gpBeat, gpNote));
 			tgNote.getEffect().setHarmonic(parseHarmonic(gpNote));
@@ -427,6 +609,8 @@ public class GPXDocumentParser {
 			tgNote.getEffect().setTremoloBar(parseTremoloBar(gpBeat));
 			tgNote.getEffect()
 					.setGrace(parseGraceNotes(gpPreviousBeat, gpPreviousBeatGraceNotes, previousBeatDuration, gpNote));
+
+			this.parseArticulations(gpNote, gpBeat, tgNote);
 
 			tgVoice.addNote(tgNote);
 		}
@@ -468,12 +652,16 @@ public class GPXDocumentParser {
 			harmonic = this.factory.newEffectHarmonic();
 
 			String type = note.getHarmonicType();
-			if (type.equals("Artificial")) {
+			if (type.equalsIgnoreCase("Artificial")) {
 				harmonic.setType(TGEffectHarmonic.TYPE_ARTIFICIAL);
-			} else if (type.equals("Natural")) {
+			} else if (type.equalsIgnoreCase("Natural")) {
 				harmonic.setType(TGEffectHarmonic.TYPE_NATURAL);
-			} else if (type.equals("Pinch")) {
+			} else if (type.equalsIgnoreCase("Pinch")) {
 				harmonic.setType(TGEffectHarmonic.TYPE_PINCH);
+			} else if (type.equalsIgnoreCase("Tap")) {
+				harmonic.setType(TGEffectHarmonic.TYPE_TAPPED);
+			} else if (type.equalsIgnoreCase("Semi")) {
+				harmonic.setType(TGEffectHarmonic.TYPE_SEMI);
 			} else {
 				// Default type.
 				harmonic.setType(TGEffectHarmonic.TYPE_NATURAL);
@@ -771,6 +959,22 @@ public class GPXDocumentParser {
 		beat.setStart(start);
 		measure.addBeat(beat);
 		return beat;
+	}
+
+	private TGString getFreeString(TGBeat tgBeat, int preferredString) {
+		TGString free = null;
+		for (TGString string : tgBeat.getMeasure().getTrack().getStrings()) {
+			boolean used = false;
+			for (int v = 0; v < tgBeat.countVoices(); v++) {
+				for (TGNote note : tgBeat.getVoice(v).getNotes()) {
+					used |= (note.getString() == string.getNumber());
+				}
+			}
+			if (!used && (free == null || string.getNumber() == preferredString)) {
+				free = string;
+			}
+		}
+		return free;
 	}
 
 	private TGString getStringFor(TGBeat tgBeat, int value) {
