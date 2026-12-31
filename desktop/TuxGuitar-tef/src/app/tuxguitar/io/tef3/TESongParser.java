@@ -7,7 +7,9 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 
+import app.tuxguitar.io.tef.TGReadingList;
 import app.tuxguitar.io.tef.TGSongAdjuster;
+import app.tuxguitar.io.tef3.base.TEReadingListEntry;
 import app.tuxguitar.io.tef3.base.TEChordDefinition;
 import app.tuxguitar.io.tef3.base.TEComponentBase;
 import app.tuxguitar.io.tef3.base.TEComponentChord;
@@ -75,6 +77,14 @@ public class TESongParser {
 		this.sortComponents(teSong);
 		this.cleanMeasures(tgSong);
 		this.addComponents(tgSong, teSong);
+
+		if (teSong.getReadingListEntries() != null) {
+			TGReadingList readingList = new TGReadingList(tgSong);
+			for (TEReadingListEntry entry : teSong.getReadingListEntries()) {
+				readingList.addRange(entry.getStartMeasure(), entry.getEndMeasure());
+			}
+			readingList.apply();
+		}
 
 		return new TGSongAdjuster(this.manager, tgSong).process();
 	}
