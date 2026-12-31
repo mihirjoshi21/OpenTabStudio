@@ -339,7 +339,7 @@ public class MusicXMLWriter{
 			this.writeNote(stringNode, "tuning-", string.getValue(), keySignature);
 		}
 		// MusicXML 4.0 defines capos as offsets that are non-negative.
-		int trackOffset = track.getOffset();
+		int trackOffset = track.getPlayedOffset();
 		if (trackOffset > 0){
 			this.addNode(staffDetailsNode, "capo", Integer.toString( trackOffset ));
 		}

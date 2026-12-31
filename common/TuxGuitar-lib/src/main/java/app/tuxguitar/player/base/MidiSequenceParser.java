@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import app.tuxguitar.song.managers.TGSongManager;
+import app.tuxguitar.song.models.TGArticulation;
+import app.tuxguitar.song.models.TGNoteEffect;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGBeat;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGDuration;
@@ -40,6 +43,9 @@ public class MidiSequenceParser {
 	private static final int DEFAULT_DURATION_PM = 60;
 	private static final int DEFAULT_DURATION_DEAD = 30;
 	private static final int DEFAULT_BEND = 64;
+	private static final int HAIRPIN_DEFAULT_STEPS = 2;		// nb of dynamics (e.g. from p to mf) when crescendo has no target
+	private static final long PEDAL_DELAY = 10;		// ticks: release notes of previous beat before pressing pedal
+	private static final long ORNAMENT_DURATION = TGDuration.QUARTER_TIME / 8;
 	private static final float DEFAULT_BEND_SEMI_TONE = 2.75f;
 
 	private TGSong song;
@@ -174,6 +180,9 @@ public class MidiSequenceParser {
 				}
 				previous = measure;
 			}
+			if (shallPlay && this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE) {
+				addSustainPedal(sh, track, tgChannel.getChannelId());
+			}
 		}
 	}
 
@@ -195,7 +204,7 @@ public class MidiSequenceParser {
 			for (int noteIdx = 0; noteIdx < voice.countNotes(); noteIdx++) {
 				TGNote note = voice.getNote(noteIdx);
 				if (!note.isTiedNote()) {
-					int key = (this.transpose + track.getOffset() + note.getValue() + track.getStrings().get(note.getString() - 1).getValue());
+					int key = (this.transpose + track.getPlayedOffset() + note.getValue() + track.getStrings().get(note.getString() - 1).getValue());
 
 					long start = applyStrokeStart(note, (th.getStart() + startMove) , stroke);
 					long duration = applyStrokeDuration(note, getRealNoteDuration(sh, track, note, tempo, th.getDuration(), mIndex,bIndex), stroke);
@@ -210,10 +219,18 @@ public class MidiSequenceParser {
 					if((note.getEffect().isFadeIn()) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
 						addFadeIn(sh,track.getNumber(), start, duration, tgChannel.getVolume(), channel);
 					}
+					//---Fade Out, Volume Swell---
+					if(note.getEffect().hasArticulation(TGArticulation.FADE_OUT) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
+						addExpression(sh,track.getNumber(), start, duration, channel, 127, 0);
+					}
+					if(note.getEffect().hasArticulation(TGArticulation.VOLUME_SWELL) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
+						addExpression(sh,track.getNumber(), start, duration / 2, channel, 0, 127);
+						addExpression(sh,track.getNumber(), start + duration / 2, duration - duration / 2, channel, 127, 0);
+					}
 					//---Grace---
 					if(note.getEffect().isGrace()) {
 						bendMode = !percussionChannel;
-						int graceKey = track.getOffset() + note.getEffect().getGrace().getFret() + track.getStrings().get(note.getString() - 1).getValue();
+						int graceKey = track.getPlayedOffset() + note.getEffect().getGrace().getFret() + track.getStrings().get(note.getString() - 1).getValue();
 						int graceLength = note.getEffect().getGrace().getDurationTime();
 						int graceVelocity = note.getEffect().getGrace().getDynamic();
 						long graceDuration = ((note.getEffect().getGrace().isDead())?applyStaticDuration(tempo, DEFAULT_DURATION_DEAD, graceLength):graceLength);
@@ -227,7 +244,7 @@ public class MidiSequenceParser {
 					}
 					//---Trill---
 					if(note.getEffect().isTrill() && !percussionChannel ){
-						int trillKey = track.getOffset() + note.getEffect().getTrill().getFret() + track.getStrings().get(note.getString() - 1).getValue();
+						int trillKey = track.getPlayedOffset() + note.getEffect().getTrill().getFret() + track.getStrings().get(note.getString() - 1).getValue();
 						long trillLength = note.getEffect().getTrill().getDuration().getTime();
 
 						boolean realKey = true;
@@ -243,6 +260,17 @@ public class MidiSequenceParser {
 							tick += trillLength;
 						}
 						continue;
+					}
+					//---Mordent, Turn---
+					int[] ornament = (percussionChannel ? null : getOrnament(note, key));
+					if (ornament != null) {
+						// the last note is the main one, it gets all the remaining duration
+						long length = Math.min(ORNAMENT_DURATION, duration / ornament.length);
+						for (int i = 0; i < ornament.length - 1; i++) {
+							addNote(sh,track.getNumber(),key + ornament[i],start,length,velocity,channel,midiVoice,bendMode);
+							start += length;
+							duration -= length;
+						}
 					}
 					//---Tremolo Picking---
 					if(note.getEffect().isTremoloPicking()){
@@ -485,6 +513,16 @@ public class MidiSequenceParser {
 		sh.getSequence().addControlChange(getTick((start + duration)),track,channel, MidiControllers.EXPRESSION, 127);
 	}
 
+	private void addExpression(MidiSequenceHelper sh, int track, long start, long duration, int channel, int from, int to) {
+		int steps = Math.min(32, (int)Math.max(1, duration / 10));
+		for (int i = 0; i < steps; i++) {
+			int value = from + (to - from) * i / steps;
+			sh.getSequence().addControlChange(getTick(start + duration * i / steps), track, channel, MidiControllers.EXPRESSION, fix(value));
+		}
+		// back to default value for next note
+		sh.getSequence().addControlChange(getTick(start + duration), track, channel, MidiControllers.EXPRESSION, 127);
+	}
+
 	private void addTimeSignature(MidiSequenceHelper sh, TGMeasure currMeasure, TGMeasure prevMeasure, long startMove){
 		boolean addTimeSignature = false;
 		if (prevMeasure == null) {
@@ -608,7 +646,7 @@ public class MidiSequenceParser {
 	}
 
 	private int getRealVelocity(MidiSequenceHelper sh, TGNote note, TGTrack tgTrack, TGChannel tgChannel, int mIndex,int bIndex){
-		int velocity = note.getVelocity();
+		int velocity = getHairpinVelocity(note, tgTrack);
 
 		//Check for Hammer effect
 		if(!tgChannel.isPercussionChannel()){
@@ -628,6 +666,129 @@ public class MidiSequenceParser {
 		}
 
 		return ((velocity > 127)?127:velocity);
+	}
+
+	/**
+	 * Velocity of a note, considering crescendo and decrescendo.
+	 * Dynamics written inside the span have priority: only notes with the same dynamic as the beginning are concerned.
+	 */
+	private int getHairpinVelocity(TGNote note, TGTrack track) {
+		TGBeat beat = note.getVoice().getBeat();
+		TGSpan span = (beat.isInSpan(TGSpan.CRESCENDO) ? TGSpan.CRESCENDO : (beat.isInSpan(TGSpan.DECRESCENDO) ? TGSpan.DECRESCENDO : null));
+		if (span == null) {
+			return note.getVelocity();
+		}
+		// first beat of the span
+		TGBeat first = beat;
+		TGBeat previous = getAdjacentBeat(track, first, -1);
+		while (!first.isSpanStart(span) && previous != null && previous.isInSpan(span)) {
+			first = previous;
+			previous = getAdjacentBeat(track, first, -1);
+		}
+		int from = getBeatVelocity(first, note.getVelocity());
+		if (note.getVelocity() != from) {
+			return note.getVelocity();
+		}
+		// first beat after the span
+		TGBeat last = beat;
+		TGBeat next = getAdjacentBeat(track, last, 1);
+		while (next != null && next.isInSpan(span) && !next.isSpanStart(span)) {
+			last = next;
+			next = getAdjacentBeat(track, last, 1);
+		}
+		int sign = (span == TGSpan.CRESCENDO ? 1 : -1);
+		int to = (next != null ? getBeatVelocity(next, from) : from);
+		if ((to - from) * sign <= 0) {
+			// no explicit target
+			to = from + sign * HAIRPIN_DEFAULT_STEPS * TGVelocities.VELOCITY_INCREMENT;
+		}
+		long end = (next != null ? next.getStart() : last.getMeasure().getStart() + last.getMeasure().getLength());
+		long length = end - first.getStart();
+		if (length <= 0) {
+			return from;
+		}
+		return fix((int)(from + ((to - from) * (beat.getStart() - first.getStart())) / length), TGVelocities.MIN_VELOCITY, 127);
+	}
+
+	private int getBeatVelocity(TGBeat beat, int defaultValue) {
+		int velocity = -1;
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote note : beat.getVoice(v).getNotes()) {
+				velocity = Math.max(velocity, note.getVelocity());
+			}
+		}
+		return (velocity < 0 ? defaultValue : velocity);
+	}
+
+	// next or previous beat in score, does not consider repeats
+	private TGBeat getAdjacentBeat(TGTrack track, TGBeat beat, int offset) {
+		TGMeasure measure = beat.getMeasure();
+		int index = measure.getBeats().indexOf(beat) + offset;
+		while (index < 0 || index >= measure.countBeats()) {
+			measure = track.getMeasure(measure.getNumber() - 1 + offset);
+			if (measure == null) {
+				return null;
+			}
+			index = (offset > 0 ? 0 : measure.countBeats() - 1);
+		}
+		return measure.getBeat(index);
+	}
+
+	private void addSustainPedal(MidiSequenceHelper sh, TGTrack track, int channel) {
+		boolean pressed = false;
+		long end = 0;
+		for (MidiMeasureHelper mh : sh.getMeasureHelpers()) {
+			TGMeasure measure = track.getMeasure(mh.getIndex());
+			for (TGBeat beat : measure.getBeats()) {
+				long tick = beat.getStart() + mh.getMove();
+				boolean press = beat.isInSpan(TGSpan.SUSTAIN_PEDAL);
+				if (pressed && (!press || beat.isSpanStart(TGSpan.SUSTAIN_PEDAL))) {
+					sh.getSequence().addControlChange(getTick(tick), track.getNumber(), channel, MidiControllers.SUSTAIN, 0);
+					pressed = false;
+				}
+				if (press && !pressed) {
+					sh.getSequence().addControlChange(getTick(tick + PEDAL_DELAY), track.getNumber(), channel, MidiControllers.SUSTAIN, 127);
+					pressed = true;
+				}
+			}
+			end = measure.getStart() + measure.getLength() + mh.getMove();
+		}
+		if (pressed) {
+			sh.getSequence().addControlChange(getTick(end), track.getNumber(), channel, MidiControllers.SUSTAIN, 0);
+		}
+	}
+
+	/**
+	 * Notes to play for a mordent or a turn: offsets (in semitones) from main note. Null if note has no such ornament.
+	 * Neighbour notes belong to the scale of current key signature.
+	 */
+	private int[] getOrnament(TGNote note, int key) {
+		TGNoteEffect effect = note.getEffect();
+		int keySignature = note.getVoice().getBeat().getMeasure().getKeySignature();
+		if (effect.hasArticulation(TGArticulation.UPPER_MORDENT)) {
+			return new int[] {0, getNeighbour(key, keySignature, 1), 0};
+		}
+		if (effect.hasArticulation(TGArticulation.LOWER_MORDENT)) {
+			return new int[] {0, getNeighbour(key, keySignature, -1), 0};
+		}
+		if (effect.hasArticulation(TGArticulation.TURN)) {
+			return new int[] {getNeighbour(key, keySignature, 1), 0, getNeighbour(key, keySignature, -1), 0};
+		}
+		if (effect.hasArticulation(TGArticulation.INVERTED_TURN)) {
+			return new int[] {getNeighbour(key, keySignature, -1), 0, getNeighbour(key, keySignature, 1), 0};
+		}
+		return null;
+	}
+
+	private int getNeighbour(int key, int keySignature, int direction) {
+		// pitch class of the major scale: one fifth per sharp, minus one fifth per flat
+		int tonic = (keySignature <= 7 ? keySignature * 7 : (keySignature - 7) * 5) % 12;
+		for (int offset = direction; ; offset += direction) {
+			int degree = Math.floorMod(key + offset - tonic, 12);
+			if (degree == 0 || degree == 2 || degree == 4 || degree == 5 || degree == 7 || degree == 9 || degree == 11) {
+				return offset;
+			}
+		}
 	}
 
 	private int[] getStroke(TGBeat beat, TGBeat previous, int[] stroke){

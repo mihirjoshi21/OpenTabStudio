@@ -131,7 +131,7 @@ public class GPXDocumentParser {
 					tgString.setValue(gpTrack.getTuningPitches()[gpTrack.getTuningPitches().length - s]);
 					tgTrack.getStrings().add(tgString);
 				}
-				tgTrack.setOffset(gpTrack.getCapo());
+				tgTrack.setCapo(Math.min(Math.max(gpTrack.getCapo(), 0), TGTrack.MAX_CAPO));
 			} else if (tgChannel.isPercussionChannel()) {
 				for (int s = 1; s <= 6; s++) {
 					tgTrack.getStrings().add(TGSongManager.newString(this.factory, s, 0));

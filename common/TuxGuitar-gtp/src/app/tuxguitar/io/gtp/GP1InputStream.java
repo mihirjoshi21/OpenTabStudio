@@ -346,7 +346,7 @@ public class GP1InputStream extends GTPInputStream {
 			channel.setBalance((short)readInt());
 			channel.setChorus((short)readInt());
 			channel.setReverb((short)readInt());
-			track.setOffset(readInt());
+			readCapo(track);
 		}
 	}
 

@@ -32,9 +32,23 @@ public class PDFFont extends UIFontModel implements UIFont {
 		return this.disposed;
 	}
 
+	// standard pdf fonts have one name per style
+	private String getStyledName() {
+		String name = this.getName();
+		if (BaseFont.TIMES_ROMAN.equals(name)) {
+			if (this.isBold()) return (this.isItalic() ? BaseFont.TIMES_BOLDITALIC : BaseFont.TIMES_BOLD);
+			return (this.isItalic() ? BaseFont.TIMES_ITALIC : name);
+		}
+		if (BaseFont.HELVETICA.equals(name)) {
+			if (this.isBold()) return (this.isItalic() ? BaseFont.HELVETICA_BOLDOBLIQUE : BaseFont.HELVETICA_BOLD);
+			return (this.isItalic() ? BaseFont.HELVETICA_OBLIQUE : name);
+		}
+		return name;
+	}
+
 	public BaseFont createHandle() {
 		try {
-			return BaseFont.createFont(this.getName(), BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
+			return BaseFont.createFont(this.getStyledName(), BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
 		} catch (DocumentException e) {
 			throw new PDFRuntimeException(e.getMessage(), e);
 		} catch (IOException e) {

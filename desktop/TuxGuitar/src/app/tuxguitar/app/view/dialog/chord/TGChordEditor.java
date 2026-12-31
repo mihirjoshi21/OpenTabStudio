@@ -481,7 +481,7 @@ public class TGChordEditor {
 					int string = (stringCount - i);
 					int value = chord.getFretValue(string - 1);
 					if (value != -1) {
-						beat[next][0] = getCurrentTrack().getOffset() + getCurrentTrack().getString(string).getValue() + value;
+						beat[next][0] = getCurrentTrack().getPlayedOffset() + getCurrentTrack().getString(string).getValue() + value;
 						beat[next][1] = TGVelocities.DEFAULT;
 						next ++;
 					}

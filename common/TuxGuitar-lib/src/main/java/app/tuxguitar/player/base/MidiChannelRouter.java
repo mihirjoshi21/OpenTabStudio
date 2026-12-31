@@ -63,6 +63,7 @@ public class MidiChannelRouter implements MidiReceiver{
 	public void sendAllNotesOff(int channelId) throws MidiPlayerException {
 		MidiChannel midiChannel = getMidiChannel(channelId);
 		if( midiChannel != null ){
+			midiChannel.sendControlChange(MidiControllers.SUSTAIN, 0);
 			midiChannel.sendAllNotesOff();
 		}
 	}

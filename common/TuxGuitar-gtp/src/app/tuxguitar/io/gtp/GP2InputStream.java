@@ -363,7 +363,7 @@ public class GP2InputStream extends GTPInputStream {
 		channel.setBalance((short)readInt());
 		channel.setChorus((short)readInt());
 		channel.setReverb((short)readInt());
-		track.setOffset(readInt());
+		readCapo(track);
 	}
 
 	private void readChord(int strings, TGBeat beat) throws IOException {

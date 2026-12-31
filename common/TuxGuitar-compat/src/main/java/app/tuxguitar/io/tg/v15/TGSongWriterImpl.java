@@ -160,7 +160,7 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 
 		//escribo el offset
-		writeByte(track.getOffset() - TGTrack.MIN_OFFSET);
+		writeByte(Math.min(track.getPlayedOffset(), TGTrack.MAX_OFFSET) - TGTrack.MIN_OFFSET);
 
 		//escribo el color
 		writeRGBColor(track.getColor());

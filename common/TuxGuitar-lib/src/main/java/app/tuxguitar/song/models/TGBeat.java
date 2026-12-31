@@ -3,6 +3,11 @@
  */
 package app.tuxguitar.song.models;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Set;
+
 import app.tuxguitar.song.factory.TGFactory;
 
 /**
@@ -28,6 +33,8 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 	private TGVoice[] voices;
 	private TGStroke stroke;
 	private TGPickStroke pickStroke;
+	private final EnumSet<TGBeatMark> marks = EnumSet.noneOf(TGBeatMark.class);
+	private final EnumMap<TGSpan, Boolean> spans = new EnumMap<TGSpan, Boolean>(TGSpan.class);	// value: is it the first beat
 
 	public TGBeat(TGFactory factory) {
 		this.preciseStart = TGDuration.getPreciseStartingPoint();
@@ -157,6 +164,52 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 		return (this.pickStroke.getDirection() != TGPickStroke.PICK_STROKE_NONE);
 	}
 
+	public boolean hasMark(TGBeatMark mark) {
+		return this.marks.contains(mark);
+	}
+
+	public Set<TGBeatMark> getMarks() {
+		return Collections.unmodifiableSet(this.marks);
+	}
+
+	public void setMark(TGBeatMark mark, boolean value) {
+		if (value) {
+			this.marks.removeIf(other -> other.excludes(mark));
+			this.marks.add(mark);
+		} else {
+			this.marks.remove(mark);
+		}
+	}
+
+	public boolean isInSpan(TGSpan span) {
+		return this.spans.containsKey(span);
+	}
+
+	public boolean isSpanStart(TGSpan span) {
+		return Boolean.TRUE.equals(this.spans.get(span));
+	}
+
+	public Set<TGSpan> getSpans() {
+		return Collections.unmodifiableSet(this.spans.keySet());
+	}
+
+	public void addSpan(TGSpan span, boolean start) {
+		this.spans.keySet().removeIf(other -> other.excludes(span));
+		this.spans.put(span, start);
+	}
+
+	public void removeSpan(TGSpan span) {
+		this.spans.remove(span);
+	}
+
+	/** number of octaves between written and played pitch */
+	public int getOttava() {
+		for (TGSpan span : this.spans.keySet()) {
+			if (span.getOctaves() != 0) return span.getOctaves();
+		}
+		return 0;
+	}
+
 	public boolean isRestBeat(){
 		for(int v = 0; v < this.countVoices() ; v ++ ){
 			TGVoice voice = this.getVoice( v );
@@ -182,6 +235,10 @@ public abstract class TGBeat implements Comparable<TGBeat> {
 		}
 		this.getStroke().copyFrom(beat.getStroke());
 		this.getPickStroke().copyFrom(beat.getPickStroke());
+		this.marks.clear();
+		this.marks.addAll(beat.marks);
+		this.spans.clear();
+		this.spans.putAll(beat.spans);
 		for( int i = 0 ; i < beat.voices.length ; i ++ ){
 			this.setVoice(i, beat.voices[i].clone(factory));
 		}

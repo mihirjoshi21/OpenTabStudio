@@ -32,6 +32,7 @@ public abstract class TGLayout {
 	public static final int DISPLAY_MODE_BLACK_WHITE = 0x40;
 	public static final int HIGHLIGHT_PLAYED_BEAT = 0x80;
 	public static final int CONTINUOUS_SCROLL = 0x0100;
+	public static final int HIDE_DYNAMICS = 0x0200;
 
 	private int style;
 	private float scale;
@@ -435,6 +436,11 @@ public abstract class TGLayout {
 		painter.setFont(getResources().getTextFont());
 		painter.setBackground(getLightColor(getResources().getBackgroundColor()));
 		painter.setForeground(getDarkColor(getResources().getForegroundColor()));
+	}
+
+	public void setDynamicStyle(UIPainter painter){
+		this.setOfflineEffectStyle(painter);
+		painter.setFont(getResources().getDynamicFont());
 	}
 
 	public void setTimeSignatureStyle(UIPainter painter){

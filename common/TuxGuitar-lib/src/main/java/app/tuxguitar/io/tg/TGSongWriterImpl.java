@@ -26,7 +26,11 @@ import app.tuxguitar.io.base.TGFileFormat;
 import app.tuxguitar.io.base.TGFileFormatException;
 import app.tuxguitar.io.base.TGSongWriter;
 import app.tuxguitar.io.base.TGSongWriterHandle;
+import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
@@ -190,6 +194,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (header.isLineBreak()) {
 			this.addNode(nodeMeasureHeader, TAG_LINE_BREAK);
 		}
+		for (TGDirection direction : header.getDirections()) {
+			this.addNode(nodeMeasureHeader, TAG_NAVIGATION, direction.getCode());
+		}
 	}
 
 	private void writeTrack(TGTrack track, Node nodeTrack) {
@@ -215,6 +222,9 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 		Node nodeLyric = this.addNode(nodeTrack, TAG_TGLYRIC, track.getLyrics().getLyrics());
 		this.addAttributeInt(nodeLyric, TAG_FROM, track.getLyrics().getFrom());
+		if (track.getCapo() != 0) {
+			this.addNodeInt(nodeTrack, TAG_CAPO, track.getCapo());
+		}
 		this.writeMeasures(track.getMeasures(), nodeTrack);
 
 	}
@@ -265,6 +275,15 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		}
 		if ((beat.getText()!=null) && !beat.getText().getValue().equals("")) {
 			this.addNode(nodeBeat, TAG_TEXT, beat.getText().getValue());
+		}
+		for (TGBeatMark mark : beat.getMarks()) {
+			this.addNode(nodeBeat, TAG_BEAT_MARK, mark.getCode());
+		}
+		for (TGSpan span : beat.getSpans()) {
+			Node nodeSpan = this.addNode(nodeBeat, TAG_SPAN, span.getCode());
+			if (beat.isSpanStart(span)) {
+				this.addAttributeBool(nodeSpan, TAG_SPAN_START, true);
+			}
 		}
 		for (int i=0; i<TGBeat.MAX_VOICES; i++) {
 			this.writeVoice(beat.getVoice(i), this.addNode(nodeBeat, TAG_VOICE));
@@ -353,6 +372,17 @@ public class TGSongWriterImpl extends TGStream implements TGSongWriter {
 		if (effect.isTremoloPicking()) {
 			Node nodeTremoloPicking = this.addNode(nodeNote, TAG_TREMOLOPICKING);
 			this.addAttributeInt(nodeTremoloPicking, TAG_DURATION, effect.getTremoloPicking().getDuration().getValue());
+		}
+		for (TGArticulation articulation : effect.getArticulations()) {
+			this.addNode(nodeNote, TAG_ARTICULATION, articulation.getCode());
+		}
+		for (boolean leftHand : new boolean[] {true, false}) {
+			if (note.getFinger(leftHand) != null) {
+				this.addNode(nodeNote, TAG_FINGERING, note.getFinger(leftHand).getCode());
+			}
+		}
+		if (note.isCautionaryAccidental()) {
+			this.addNode(nodeNote, TAG_CAUTIONARY_ACCIDENTAL);
 		}
 		if (note.isAltEnharmonic()) {
 			this.addNode(nodeNote, TAG_ALT_ENHARMONIC);

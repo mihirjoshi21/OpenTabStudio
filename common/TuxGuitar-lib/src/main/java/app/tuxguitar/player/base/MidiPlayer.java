@@ -855,7 +855,7 @@ public class MidiPlayer{
 				final int[][] beat = new int[size][2];
 				for(int i = 0; i < size; i ++){
 					TGNote note = notes.get(i);
-					beat[i][0] = track.getOffset() + (note.getValue() + track.getStrings().get(note.getString() - 1).getValue());
+					beat[i][0] = track.getPlayedOffset() + (note.getValue() + track.getStrings().get(note.getString() - 1).getValue());
 					beat[i][1] = note.getVelocity();
 				}
 

@@ -20,6 +20,9 @@ public abstract class TGNote implements Comparable<TGNote>{
 	private boolean tiedNote;
 	private TGNoteEffect effect;
 	private TGVoice voice;
+	private TGFingering leftFinger;		// null if not defined
+	private TGFingering rightFinger;	// null if not defined
+	private boolean cautionaryAccidental;	// always display accidental, in parentheses if it is redundant
 	private boolean altEnharmonic;	// set this to true to change enharmonic representation (e.g. to change A# into Bb)
 
 	public TGNote(TGFactory factory) {
@@ -91,6 +94,29 @@ public abstract class TGNote implements Comparable<TGNote>{
 		this.altEnharmonic = false;
 	}
 
+	public TGFingering getFinger(boolean leftHand) {
+		return (leftHand ? this.leftFinger : this.rightFinger);
+	}
+
+	public void setFinger(boolean leftHand, TGFingering finger) {
+		if (finger != null && finger.isLeftHand() != leftHand) {
+			throw new IllegalArgumentException(finger.getCode());
+		}
+		if (leftHand) {
+			this.leftFinger = finger;
+		} else {
+			this.rightFinger = finger;
+		}
+	}
+
+	public boolean isCautionaryAccidental() {
+		return this.cautionaryAccidental;
+	}
+
+	public void setCautionaryAccidental(boolean cautionaryAccidental) {
+		this.cautionaryAccidental = cautionaryAccidental;
+	}
+
 	public TGNote clone(TGFactory factory){
 		TGNote note = factory.newNote();
 		note.setValue(getValue());
@@ -99,6 +125,9 @@ public abstract class TGNote implements Comparable<TGNote>{
 		note.setTiedNote(isTiedNote());
 		note.setEffect(getEffect().clone(factory));
 		note.altEnharmonic = isAltEnharmonic();
+		note.leftFinger = this.leftFinger;
+		note.rightFinger = this.rightFinger;
+		note.cautionaryAccidental = this.cautionaryAccidental;
 		return note;
 	}
 

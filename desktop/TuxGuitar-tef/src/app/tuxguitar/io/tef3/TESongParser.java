@@ -110,7 +110,11 @@ public class TESongParser {
 
 			tgTrack.setChannelId(tgChannel.getChannelId());
 
-			tgTrack.setOffset(teTrack.getCapo());
+			if (teTrack.getCapo() >= 0 && teTrack.getCapo() <= TGTrack.MAX_CAPO) {
+				tgTrack.setCapo(teTrack.getCapo());
+			} else {
+				tgTrack.setOffset(teTrack.getCapo());
+			}
 			tgTrack.setName(teTrack.getTrackName());
 
 			for (TELyrics teLyrics : teSong.getSongMetadata().getLyrics())

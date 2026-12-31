@@ -683,7 +683,7 @@ public class TGMatrixEditor implements TGEventListener {
 					int channel = tgChannel.getChannelId();
 					int program = tgChannel.getProgram();
 					int bank = tgChannel.getBank();
-					int[][] beat = new int[][]{ new int[]{ (tgTrack.getOffset() + value) , TGVelocities.DEFAULT } };
+					int[][] beat = new int[][]{ new int[]{ (tgTrack.getPlayedOffset() + value) , TGVelocities.DEFAULT } };
 					TuxGuitar.getInstance().getPlayer().playBeat(channel,bank,program, volume, balance,chorus,reverb,phaser,tremolo,beat);
 				}
 			}

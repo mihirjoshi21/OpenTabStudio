@@ -10,7 +10,12 @@ import app.tuxguitar.io.base.TGFileFormatException;
 import app.tuxguitar.io.base.TGSongReader;
 import app.tuxguitar.io.base.TGSongReaderHandle;
 import app.tuxguitar.song.factory.TGFactory;
+import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGBeatMark;
+import app.tuxguitar.song.models.TGDirection;
+import app.tuxguitar.song.models.TGFingering;
+import app.tuxguitar.song.models.TGSpan;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
 import app.tuxguitar.song.models.TGChord;
@@ -212,6 +217,12 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			if (getChildNode(nodeMeasureHeader, TAG_LINE_BREAK) != null) {
 				header.setLineBreak(true);
 			}
+			for (Node item = getChildNode(nodeMeasureHeader, TAG_NAVIGATION); item != null; item = getSiblingNode(item.getNextSibling(), TAG_NAVIGATION)) {
+				TGDirection value = TGDirection.fromCode(item.getTextContent());
+				if (value != null) {	// unknown values are ignored: file may come from a newer version
+					header.setDirection(value, true);
+				}
+			}
 			// next measureHeader
 			song.addMeasureHeader(header);
 			headerStart += header.getLength();
@@ -250,6 +261,10 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			track.getColor().setB(readAttributeInt(node, TAG_COLOR_B));
 			this.readStrings(track, getChildNode(nodeTrack, TAG_TGSTRING));
 			this.readLyrics(track, getChildNode(nodeTrack, TAG_TGLYRIC));
+			node = getChildNode(nodeTrack, TAG_CAPO);
+			if (node != null) {
+				track.setCapo(readInt(node));
+			}
 			this.readMeasures(track, nodeTrack);
 			song.addTrack(track);
 			number++;
@@ -344,6 +359,18 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 				TGText text = this.factory.newText();
 				text.setValue(node.getTextContent());
 				beat.setText(text);
+			}
+			for (Node item = getChildNode(nodeBeat, TAG_BEAT_MARK); item != null; item = getSiblingNode(item.getNextSibling(), TAG_BEAT_MARK)) {
+				TGBeatMark value = TGBeatMark.fromCode(item.getTextContent());
+				if (value != null) {	// unknown values are ignored: file may come from a newer version
+					beat.setMark(value, true);
+				}
+			}
+			for (Node item = getChildNode(nodeBeat, TAG_SPAN); item != null; item = getSiblingNode(item.getNextSibling(), TAG_SPAN)) {
+				TGSpan value = TGSpan.fromCode(item.getTextContent());
+				if (value != null) {	// unknown values are ignored: file may come from a newer version
+					beat.addSpan(value, item.getAttributes().getNamedItem(TAG_SPAN_START) != null);
+				}
 			}
 			measure.addBeat(beat);
 			Node nodeVoice = getChildNode(nodeBeat, TAG_VOICE);
@@ -457,6 +484,19 @@ public class TGSongReaderImpl extends TGStream implements TGSongReader {
 			if (node != null) {
 				this.readTremoloPicking(note, node);
 			}
+			for (Node item = getChildNode(nodeNote, TAG_ARTICULATION); item != null; item = getSiblingNode(item.getNextSibling(), TAG_ARTICULATION)) {
+				TGArticulation value = TGArticulation.fromCode(item.getTextContent());
+				if (value != null) {	// unknown values are ignored: file may come from a newer version
+					effect.setArticulation(value, true);
+				}
+			}
+			for (Node item = getChildNode(nodeNote, TAG_FINGERING); item != null; item = getSiblingNode(item.getNextSibling(), TAG_FINGERING)) {
+				TGFingering value = TGFingering.fromCode(item.getTextContent());
+				if (value != null) {	// unknown values are ignored: file may come from a newer version
+					note.setFinger(value.isLeftHand(), value);
+				}
+			}
+			note.setCautionaryAccidental(this.hasChild(nodeNote, TAG_CAUTIONARY_ACCIDENTAL));
 			if (this.hasChild(nodeNote, TAG_ALT_ENHARMONIC)) {
 				note.toggleAltEnharmonic();
 			}

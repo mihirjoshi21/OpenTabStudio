@@ -382,7 +382,7 @@ public class GP3InputStream extends GTPInputStream {
 		readInt();
 		readChannel(song, track,channels);
 		readInt();
-		track.setOffset(readInt());
+		readCapo(track);
 		readColor(track.getColor());
 		return track;
 	}

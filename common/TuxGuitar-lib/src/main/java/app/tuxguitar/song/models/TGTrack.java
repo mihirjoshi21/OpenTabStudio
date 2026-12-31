@@ -18,6 +18,7 @@ public abstract class TGTrack {
 	public static final int MIN_STRINGS = 1;
 	public static final int MAX_OFFSET = 24;
 	public static final int MIN_OFFSET = -24;
+	public static final int MAX_CAPO = 12;
 
 	public static final int DEFAULT_MAX_FRET = 29;	// included
 	// arbitrary values (meaningless) for percussion tracks
@@ -36,6 +37,7 @@ public abstract class TGTrack {
 	private TGLyric lyrics;
 	private TGSong song;
 	private int maxFret;
+	private int capo;	// fret of the capo, 0 if none. Fret numbers in tablature are relative to the capo
 
 	public TGTrack(TGFactory factory) {
 		this.number = 0;
@@ -193,6 +195,22 @@ public abstract class TGTrack {
 		this.maxFret = maxFret;
 	}
 
+	public int getCapo() {
+		return this.capo;
+	}
+
+	public void setCapo(int capo) {
+		if (capo < 0 || capo > MAX_CAPO) {
+			throw new IllegalArgumentException("invalid capo: " + capo);
+		}
+		this.capo = capo;
+	}
+
+	/** number of semitones between tablature (string + fret) and real pitch */
+	public int getPlayedOffset() {
+		return this.offset + this.capo;
+	}
+
 	public int getMaxFret() {
 		return this.maxFret;
 	}
@@ -244,6 +262,8 @@ public abstract class TGTrack {
 		this.setSolo(track.isSolo());
 		this.setMute(track.isMute());
 		this.setChannelId(track.getChannelId());
+		this.setMaxFret(track.getMaxFret());
+		this.setCapo(track.getCapo());
 		this.getColor().copyFrom(track.getColor());
 		this.getLyrics().copyFrom(track.getLyrics());
 		for (int i = 0; i < track.getStrings().size(); i++) {

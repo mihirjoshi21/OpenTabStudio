@@ -7,6 +7,12 @@
 package app.tuxguitar.graphics.control;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Predicate;
 import java.util.Iterator;
 import java.util.List;
 
@@ -17,6 +23,9 @@ import app.tuxguitar.graphics.control.painters.TGTempoPainter;
 import app.tuxguitar.graphics.control.painters.TGTripletFeelPainter;
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGVelocities;
+import app.tuxguitar.song.models.TGSpan;
+import app.tuxguitar.song.models.TGDirection;
 import app.tuxguitar.song.models.TGChord;
 import app.tuxguitar.song.models.TGDivisionType;
 import app.tuxguitar.song.models.TGDuration;
@@ -57,6 +66,12 @@ public class TGMeasureImpl extends TGMeasure{
 	 * Espacio por defecto de la clave
 	 */
 	private static final int DEFAULT_CLEF_WIDTH = 16;
+
+	private static final String[] DYNAMICS = new String[] {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"};
+	private static final float DYNAMIC_HEIGHT = 16f;
+	private static final float SLUR_HEIGHT = 11f;
+	private static final float DIRECTION_HEIGHT = 15f;
+	private static final float FINGERING_MARGIN = 4f;
 
 	/**
 	 * Posicion X
@@ -129,6 +144,13 @@ public class TGMeasureImpl extends TGMeasure{
 	private boolean bend;
 
 	private boolean[][] registeredAccidentals;
+
+	private final Map<TGSpan, List<TGBeatRun>> spans = new EnumMap<TGSpan, List<TGBeatRun>>(TGSpan.class);
+	private List<TGBeatRun> palmMutes = Collections.emptyList();
+	private List<TGBeatRun> letRings = Collections.emptyList();
+	private final Map<TGBeat, String> dynamics = new LinkedHashMap<TGBeat, String>();
+	private int maxLeftFingerings;
+	private int maxRightFingerings;
 
 	private boolean readyToPaint;
 
@@ -542,6 +564,104 @@ public class TGMeasureImpl extends TGMeasure{
 				}
 			}
 		}
+		this.updateSpans(layout);
+		this.updateDynamics(layout);
+		this.updateFingerings(layout);
+	}
+
+	private void updateSpans(TGLayout layout) {
+		this.spans.clear();
+		for (TGSpan span : TGSpan.values()) {
+			List<TGBeatRun> runs = TGBeatRun.find(layout, this, b -> b.isInSpan(span), b -> b.isSpanStart(span));
+			if (!runs.isEmpty()) {
+				this.spans.put(span, runs);
+			}
+		}
+		this.palmMutes = TGBeatRun.find(layout, this, b -> hasNote(b, n -> n.getEffect().isPalmMute()), b -> false);
+		this.letRings = TGBeatRun.find(layout, this, b -> hasNote(b, n -> n.getEffect().isLetRing()), b -> false);
+	}
+
+	private static boolean hasNote(TGBeat beat, Predicate<TGNote> condition) {
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote note : beat.getVoice(v).getNotes()) {
+				if (condition.test(note)) return true;
+			}
+		}
+		return false;
+	}
+
+	/** dynamics are only displayed when they change */
+	private void updateDynamics(TGLayout layout) {
+		this.dynamics.clear();
+		if ((layout.getStyle() & TGLayout.HIDE_DYNAMICS) != 0) {
+			return;
+		}
+		int current = -1;
+		for (TGMeasure measure = getTrack().getMeasure(getNumber() - 2); measure != null && current < 0; measure = getTrack().getMeasure(measure.getNumber() - 2)) {
+			layout.addUpdateDependant(measure.getHeader(), getHeader());
+			for (int i = measure.countBeats() - 1; i >= 0 && current < 0; i--) {
+				current = getDynamic(measure.getBeat(i));
+			}
+		}
+		if (current < 0) {
+			current = getDynamicIndex(TGVelocities.DEFAULT);
+		}
+		for (TGBeat beat : getBeats()) {
+			int dynamic = getDynamic(beat);
+			if (dynamic >= 0 && dynamic != current) {
+				this.dynamics.put(beat, DYNAMICS[dynamic]);
+				current = dynamic;
+			}
+		}
+	}
+
+	private static int getDynamicIndex(int velocity) {
+		int index = Math.round((velocity - TGVelocities.MIN_VELOCITY) / (float) TGVelocities.VELOCITY_INCREMENT);
+		return Math.min(Math.max(index, 0), DYNAMICS.length - 1);
+	}
+
+	// loudest note, -1 if no new note is played
+	private static int getDynamic(TGBeat beat) {
+		int velocity = -1;
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote note : beat.getVoice(v).getNotes()) {
+				if (!note.isTiedNote()) {
+					velocity = Math.max(velocity, note.getVelocity());
+				}
+			}
+		}
+		return (velocity < 0 ? -1 : getDynamicIndex(velocity));
+	}
+
+	public Map<TGBeat, String> getDynamics() {
+		return Collections.unmodifiableMap(this.dynamics);
+	}
+
+	public List<TGBeatRun> getSpanRuns(TGSpan span) {
+		List<TGBeatRun> runs = this.spans.get(span);
+		return (runs == null ? Collections.<TGBeatRun>emptyList() : runs);
+	}
+
+	private void updateFingerings(TGLayout layout) {
+		this.maxLeftFingerings = 0;
+		this.maxRightFingerings = 0;
+		for (TGBeat beat : getBeats()) {
+			this.maxLeftFingerings = Math.max(this.maxLeftFingerings, getFingers(beat, true).size());
+			this.maxRightFingerings = Math.max(this.maxRightFingerings, getFingers(beat, false).size());
+		}
+	}
+
+	// from first string to last one
+	private static List<String> getFingers(TGBeat beat, boolean leftHand) {
+		TreeMap<Integer, String> fingers = new TreeMap<Integer, String>();
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote note : beat.getVoice(v).getNotes()) {
+				if (note.getFinger(leftHand) != null) {
+					fingers.put(note.getString(), note.getFinger(leftHand).getLabel());
+				}
+			}
+		}
+		return new ArrayList<String>(fingers.values());
 	}
 
 	public float getDisplayPosition(long start, float quarterWidth){
@@ -630,6 +750,35 @@ public class TGMeasureImpl extends TGMeasure{
 		if( this.beatEffectVerticalSpacing > 0 ){
 			ts.setSize(TGTrackSpacing.POSITION_EFFECTS, this.beatEffectVerticalSpacing );
 		}
+		if (!this.getHeader().getDirections().isEmpty() || this.isCapoDisplayed()) {
+			ts.setSize(TGTrackSpacing.POSITION_DIRECTION, DIRECTION_HEIGHT * layout.getScale());
+		}
+		for (TGSpan span : this.spans.keySet()) {
+			if (span.getOctaves() != 0) {
+				ts.setSize(TGTrackSpacing.POSITION_OTTAVA, layout.getEffectSpacing() + 2f * layout.getScale());
+			} else if (span == TGSpan.SLUR) {
+				ts.setSize(TGTrackSpacing.POSITION_SLUR, SLUR_HEIGHT * layout.getScale());
+			} else if (span == TGSpan.SUSTAIN_PEDAL) {
+				ts.setSize(TGTrackSpacing.POSITION_PEDAL, layout.getEffectSpacing() + 4f * layout.getScale());
+			} else {
+				ts.setSize(TGTrackSpacing.POSITION_DYNAMIC, DYNAMIC_HEIGHT * layout.getScale());
+			}
+		}
+		if (!this.dynamics.isEmpty()) {
+			ts.setSize(TGTrackSpacing.POSITION_DYNAMIC, DYNAMIC_HEIGHT * layout.getScale());
+		}
+		if (!this.palmMutes.isEmpty()) {
+			ts.setSize(TGTrackSpacing.POSITION_PALM_MUTE, layout.getEffectSpacing());
+		}
+		if (!this.letRings.isEmpty()) {
+			ts.setSize(TGTrackSpacing.POSITION_LET_RING, layout.getEffectSpacing());
+		}
+		if (this.maxLeftFingerings > 0) {
+			ts.setSize(TGTrackSpacing.POSITION_LEFT_FINGERING, this.maxLeftFingerings * layout.getEffectSpacing() + FINGERING_MARGIN * layout.getScale());
+		}
+		if (this.maxRightFingerings > 0) {
+			ts.setSize(TGTrackSpacing.POSITION_RIGHT_FINGERING, this.maxRightFingerings * layout.getEffectSpacing() + FINGERING_MARGIN * layout.getScale());
+		}
 		// bends are only displayed if tab is shown
 		if (this.bend && (layout.getStyle() & TGLayout.DISPLAY_TABLATURE) != 0 ) {
 			ts.setSize(TGTrackSpacing.POSITION_BEND, layout.getBendSpacing());
@@ -672,6 +821,10 @@ public class TGMeasureImpl extends TGMeasure{
 				paintTripletFeel(layout, bufferPainter, x, y);
 				paintRepeatEnding(layout, bufferPainter, x, y);
 				paintLoopMarker(layout, bufferPainter, x, y);
+				paintDirections(layout, bufferPainter, x, y);
+				paintSpans(layout, bufferPainter, x, y);
+				paintDynamics(layout, bufferPainter, x, y);
+				paintFingerings(layout, bufferPainter, x, y);
 				
 				if( bufferEnabled ){
 					bufferPainter.dispose();
@@ -1183,6 +1336,211 @@ public class TGMeasureImpl extends TGMeasure{
 		}
 	}
 
+	private boolean isCapoDisplayed() {
+		return (getNumber() == 1 && getTrack().getCapo() > 0 && !getTrack().isPercussion());
+	}
+
+	private void paintDirections(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		float scale = layout.getScale();
+		float y = fromY + getTs().getPosition(TGTrackSpacing.POSITION_DIRECTION);
+		float x = fromX + getHeaderImpl().getLeftSpacing(layout);
+		float right = fromX + getWidth(layout) + getSpacing() - 4f * scale;
+		layout.setTextStyle(painter);
+		float yText = y + painter.getFMTopLine() + 3f * scale;
+		if (this.isCapoDisplayed()) {
+			String text = "Capo " + getTrack().getCapo();
+			painter.drawString(text, x, yText);
+			x += painter.getFMWidth(text) + 8f * scale;
+		}
+		// from right to left: jump, then fine or coda
+		List<TGDirection> directions = new ArrayList<TGDirection>(getHeader().getDirections());
+		Collections.reverse(directions);
+		for (TGDirection direction : directions) {
+			layout.setTextStyle(painter);
+			if (direction.isSign()) {
+				TGSymbolPainter.paintSign(layout, painter, direction, x, y);
+			} else {
+				String text = TGSymbolPainter.getLabel(direction);
+				right -= painter.getFMWidth(text);
+				painter.drawString(text, right, yText);
+				right -= 8f * scale;
+			}
+		}
+	}
+
+	// horizontal position of a beat, relative to the measure
+	private float getBeatX(TGLayout layout, TGBeatImpl beat) {
+		return getHeaderImpl().getLeftSpacing(layout) + beat.getPosX() + beat.getSpacing(layout);
+	}
+
+	// right limit of a run
+	private float getRunEndX(TGLayout layout, TGBeatRun run) {
+		float right = getWidth(layout) + getSpacing();
+		if (!run.isEnded()) {
+			return right;
+		}
+		int next = getBeats().indexOf(run.getLast()) + 1;
+		return (next < countBeats() ? getBeatX(layout, (TGBeatImpl) getBeat(next)) : right) - 4f * layout.getScale();
+	}
+
+	private void paintSpans(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		float scale = layout.getScale();
+		for (Map.Entry<TGSpan, List<TGBeatRun>> entry : this.spans.entrySet()) {
+			TGSpan span = entry.getKey();
+			for (TGBeatRun run : entry.getValue()) {
+				float x1 = fromX + (run.isStarted() ? getBeatX(layout, run.getFirst()) : 0f);
+				float x2 = fromX + getRunEndX(layout, run);
+				if (span.getOctaves() != 0) {
+					float y = fromY + getTs().getPosition(TGTrackSpacing.POSITION_OTTAVA);
+					paintDashedSpan(layout, painter, span.getCode(), run, x1, x2, y, (span.getOctaves() > 0 ? 6f : -6f));
+				} else if (span == TGSpan.SLUR) {
+					paintSlur(layout, painter, run, x1, (run.isEnded() ? fromX + getBeatX(layout, run.getLast()) + 6f * scale : x2), fromY);
+				} else if (span == TGSpan.SUSTAIN_PEDAL) {
+					paintPedal(layout, painter, run, x1, x2, fromY + getTs().getPosition(TGTrackSpacing.POSITION_PEDAL));
+				} else {
+					paintHairpin(layout, painter, span, run, x1, x2, fromY);
+				}
+			}
+		}
+		for (TGBeatRun run : this.palmMutes) {
+			paintDashedSpan(layout, painter, "P.M.", run, fromX + (run.isStarted() ? getBeatX(layout, run.getFirst()) : 0f), fromX + getRunEndX(layout, run),
+					fromY + getTs().getPosition(TGTrackSpacing.POSITION_PALM_MUTE), 5f);
+		}
+		for (TGBeatRun run : this.letRings) {
+			paintDashedSpan(layout, painter, "let ring", run, fromX + (run.isStarted() ? getBeatX(layout, run.getFirst()) : 0f), fromX + getRunEndX(layout, run),
+					fromY + getTs().getPosition(TGTrackSpacing.POSITION_LET_RING), 5f);
+		}
+	}
+
+	/** label, followed by a dashed line, ended by a hook */
+	private void paintDashedSpan(TGLayout layout, UIPainter painter, String label, TGBeatRun run, float x1, float x2, float y, float hookHeight) {
+		float scale = layout.getScale();
+		float yLine = y + 4f * scale;
+		float x = x1;
+		layout.setOfflineEffectStyle(painter);
+		if (run.isStarted()) {
+			painter.drawString(label, x1, y + painter.getFMTopLine() + 2f * scale);
+			x += painter.getFMWidth(label) + 3f * scale;
+			if (run.isEnded() && run.getFirst() == run.getLast()) {
+				return;	// only one beat: label is enough
+			}
+		}
+		painter.setLineWidth(layout.getLineWidth(0));
+		painter.initPath();
+		while (x < x2) {
+			painter.moveTo(x, yLine);
+			painter.lineTo(Math.min(x + 4f * scale, x2), yLine);
+			x += 7f * scale;
+		}
+		if (run.isEnded()) {
+			painter.moveTo(x2, yLine);
+			painter.lineTo(x2, yLine + hookHeight * scale);
+		}
+		painter.closePath();
+	}
+
+	private void paintPedal(TGLayout layout, UIPainter painter, TGBeatRun run, float x1, float x2, float y) {
+		float scale = layout.getScale();
+		float yLine = y + 9f * scale;
+		float x = x1;
+		layout.setOfflineEffectStyle(painter);
+		if (run.isStarted()) {
+			painter.drawString("Ped.", x1, y + painter.getFMTopLine() + 3f * scale);
+			x += painter.getFMWidth("Ped.") + 3f * scale;
+		}
+		painter.setLineWidth(layout.getLineWidth(1));
+		painter.initPath();
+		if (x < x2) {
+			painter.moveTo(x, yLine);
+			painter.lineTo(x2, yLine);
+		}
+		if (run.isEnded()) {
+			painter.moveTo(x2, yLine);
+			painter.lineTo(x2, yLine - 6f * scale);
+		}
+		painter.closePath();
+	}
+
+	private void paintHairpin(TGLayout layout, UIPainter painter, TGSpan span, TGBeatRun run, float x1, float x2, float fromY) {
+		float scale = layout.getScale();
+		float yCenter = fromY + getTs().getPosition(TGTrackSpacing.POSITION_DYNAMIC) + (DYNAMIC_HEIGHT / 2f) * scale;
+		float from = x1;
+		if (this.dynamics.containsKey(run.getFirst())) {
+			// leave some space for dynamic
+			layout.setDynamicStyle(painter);
+			from += painter.getFMWidth(this.dynamics.get(run.getFirst())) + 3f * scale;
+		}
+		float p1 = run.getProgress(run.isStarted() ? run.getFirst().getStart() : getStart(), false);
+		float p2 = run.getProgress(TGBeatRun.getEnd(run.getLast()), false);
+		if (span == TGSpan.DECRESCENDO) {
+			p1 = 1f - p1;
+			p2 = 1f - p2;
+		}
+		float height = 4.5f * scale;
+		layout.setOfflineEffectStyle(painter);
+		painter.setLineWidth(layout.getLineWidth(1));
+		painter.initPath();
+		painter.moveTo(from, yCenter - p1 * height);
+		painter.lineTo(x2, yCenter - p2 * height);
+		painter.moveTo(from, yCenter + p1 * height);
+		painter.lineTo(x2, yCenter + p2 * height);
+		painter.closePath();
+	}
+
+	private void paintSlur(TGLayout layout, UIPainter painter, TGBeatRun run, float x1, float x2, float fromY) {
+		float scale = layout.getScale();
+		float yBottom = fromY + getTs().getPosition(TGTrackSpacing.POSITION_SLUR) + (SLUR_HEIGHT - 1f) * scale;
+		float p1 = run.getProgress(run.isStarted() ? run.getFirst().getStart() : getStart(), true);
+		float p2 = run.getProgress(run.isEnded() ? run.getLast().getStart() : getStart() + getLength(), true);
+		int steps = 16;
+		layout.setOfflineEffectStyle(painter);
+		painter.setBackground(layout.getDarkColor(layout.getResources().getScoreNoteColor()));
+		painter.setLineWidth(layout.getLineWidth(0));
+		painter.initPath(UIPainter.PATH_FILL);
+		for (int i = 0; i <= 2 * steps; i++) {
+			// upper side from left to right, then lower side from right to left
+			float ratio = (i <= steps ? i : 2 * steps - i) / (float) steps;
+			float progress = p1 + (p2 - p1) * ratio;
+			float height = 4f * progress * (1f - progress) * (SLUR_HEIGHT - 3f) * scale;
+			float thickness = (i <= steps ? 4f * progress * (1f - progress) * 1.5f * scale : 0f);
+			float x = x1 + (x2 - x1) * ratio;
+			if (i == 0) {
+				painter.moveTo(x, yBottom - height - thickness);
+			} else {
+				painter.lineTo(x, yBottom - height - thickness);
+			}
+		}
+		painter.closePath();
+	}
+
+	private void paintDynamics(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		if (!this.dynamics.isEmpty()) {
+			layout.setDynamicStyle(painter);
+			float y = fromY + getTs().getPosition(TGTrackSpacing.POSITION_DYNAMIC) + (DYNAMIC_HEIGHT / 2f) * layout.getScale() + painter.getFMMiddleLine();
+			for (Map.Entry<TGBeat, String> entry : this.dynamics.entrySet()) {
+				painter.drawString(entry.getValue(), fromX + getBeatX(layout, (TGBeatImpl) entry.getKey()), y);
+			}
+		}
+	}
+
+	private void paintFingerings(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		for (boolean leftHand : new boolean[] {true, false}) {
+			if ((leftHand ? this.maxLeftFingerings : this.maxRightFingerings) > 0) {
+				int position = (leftHand ? TGTrackSpacing.POSITION_LEFT_FINGERING : TGTrackSpacing.POSITION_RIGHT_FINGERING);
+				float bottom = fromY + getTs().getPosition(position) + getTs().getSize(position) - FINGERING_MARGIN * layout.getScale();
+				layout.setOfflineEffectStyle(painter);
+				for (TGBeat beat : getBeats()) {
+					List<String> fingers = getFingers(beat, leftHand);
+					float y = bottom - fingers.size() * layout.getEffectSpacing();
+					for (String finger : fingers) {
+						painter.drawString(finger, fromX + getBeatX(layout, (TGBeatImpl) beat), y + painter.getFMTopLine() + 2f * layout.getScale());
+						y += layout.getEffectSpacing();
+					}
+				}
+			}
+		}
+	}
+
 	// returns vertical position of measure, only y data is relevant
 	public UIRectangle getVerticalPosition(TGLayout layout){
 		float y1 = getPosY();
@@ -1378,7 +1736,7 @@ public class TGMeasureImpl extends TGMeasure{
 			setBufferCreated(false);
 		}else if(getTs().getPosition(TGTrackSpacing.POSITION_TABLATURE) != ts.getPosition(TGTrackSpacing.POSITION_TABLATURE)){
 			setBufferCreated(false);
-		}else if(getTs().getPosition(TGTrackSpacing.POSITION_EFFECTS) != ts.getPosition(TGTrackSpacing.POSITION_EFFECTS)){
+		}else if(!getTs().isEqual(ts)){
 			setBufferCreated(false);
 		}
 		this.ts = ts;

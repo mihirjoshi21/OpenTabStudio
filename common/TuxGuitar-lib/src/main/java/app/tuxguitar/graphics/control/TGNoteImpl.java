@@ -25,6 +25,7 @@ public class TGNoteImpl extends TGNote {
 	private float scorePosY;
 
 	private int accidental;
+	private boolean accidentalInParentheses;
 
 	public TGNoteImpl(TGFactory factory) {
 		super(factory);
@@ -33,10 +34,33 @@ public class TGNoteImpl extends TGNote {
 	public void update(TGLayout layout) {
 		if(!getMeasureImpl().getTrack().isPercussion() && !this.getEffect().isDeadNote()) {
 			this.accidental = getMeasureImpl().getNoteAccidental( layout.getSongManager().getMeasureManager().getRealNoteValue(this), this.isAltEnharmonic() );
+			this.accidentalInParentheses = (this.isCautionaryAccidental() && this.accidental == TGMusicKeyUtils.NONE);
+			if (this.accidentalInParentheses) {
+				this.accidental = getCurrentAlteration(layout);
+			}
 		}
 
 		this.tabPosY = ( (getString() * layout.getStringSpacing()) - layout.getStringSpacing() );
 		this.scorePosY = getVoiceImpl().getBeatGroup().getY1(layout,this);
+	}
+
+	// alteration of note, even if it is implicit
+	private int getCurrentAlteration(TGLayout layout) {
+		int value = layout.getSongManager().getMeasureManager().getRealNoteValue(this);
+		int keySignature = getMeasureImpl().getKeySignature();
+		int alteration = TGMusicKeyUtils.noteAccidental(value, keySignature, this.isAltEnharmonic());
+		if (alteration == TGMusicKeyUtils.NONE) {
+			alteration = TGMusicKeyUtils.noteIndexAlteration(TGMusicKeyUtils.noteIndex(value, keySignature, this.isAltEnharmonic()), keySignature);
+		}
+		return alteration;
+	}
+
+	public int getDisplayedAccidental() {
+		return this.accidental;
+	}
+
+	public boolean isAccidentalInParentheses() {
+		return this.accidentalInParentheses;
 	}
 
 	public void paint(TGLayout layout,UIPainter painter, float fromX, float fromY) {
@@ -104,16 +128,6 @@ public class TGNoteImpl extends TGNote {
 			float x = fromX + getPosX() + spacing;
 			float y = (bsY + bs.getPosition( TGBeatSpacing.POSITION_POPPING_EFFECT ));
 			painter.drawString("P", x, (y + painter.getFMTopLine() + (2f * scale)));
-		}
-		if(effect.isPalmMute()){
-			float x = fromX + getPosX() + spacing;
-			float y = (bsY + bs.getPosition( TGBeatSpacing.POSITION_PALM_MUTE_EFFECT ));
-			painter.drawString("P.M", x, (y + painter.getFMTopLine() + (2f * scale)));
-		}
-		if(effect.isLetRing()){
-			float x = fromX + getPosX() + spacing;
-			float y = (bsY + bs.getPosition( TGBeatSpacing.POSITION_LET_RING_EFFECT ));
-			painter.drawString("L.R", x, (y + painter.getFMTopLine() + (2f * scale)));
 		}
 		if(effect.isVibrato()){
 			float x = fromX + getPosX() + spacing;
@@ -348,6 +362,11 @@ public class TGNoteImpl extends TGNote {
 				painter.closePath();
 			}
 			//----------fin sostenido--------------------------------------
+			if (this.accidentalInParentheses && !this.getEffect().isDeadNote()) {
+				float xAccidental = x - (scale - (scale / 4));
+				TGSymbolPainter.paintParentheses(layout, painter, xAccidental - (1.5f * layoutScale), xAccidental + (scale * 0.65f), y1 - (scale / 4), y1 + (scale * 1.25f));
+				layout.setScoreNoteStyle(painter,playing);
+			}
 			if(getEffect().isHarmonic()) {
 				boolean fill = (getVoice().getDuration().getValue() >= TGDuration.QUARTER);
 				painter.setLineWidth(layout.getLineWidth(1));

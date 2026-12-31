@@ -6,6 +6,10 @@
  */
 package app.tuxguitar.song.models;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.models.effects.TGEffectBend;
 import app.tuxguitar.song.models.effects.TGEffectGrace;
@@ -41,6 +45,7 @@ public abstract class TGNoteEffect {
 	private boolean popping;
 	private boolean fadeIn;
 	private boolean letRing;
+	private final EnumSet<TGArticulation> articulations = EnumSet.noneOf(TGArticulation.class);
 
 	public TGNoteEffect(){
 		this.bend = null;
@@ -365,8 +370,26 @@ public abstract class TGNoteEffect {
 		this.fadeIn = fadeIn;
 	}
 
+	public boolean hasArticulation(TGArticulation articulation) {
+		return this.articulations.contains(articulation);
+	}
+
+	public Set<TGArticulation> getArticulations() {
+		return Collections.unmodifiableSet(this.articulations);
+	}
+
+	public void setArticulation(TGArticulation articulation, boolean value) {
+		if (value) {
+			this.articulations.removeIf(other -> other.excludes(articulation));
+			this.articulations.add(articulation);
+		} else {
+			this.articulations.remove(articulation);
+		}
+	}
+
 	public boolean hasAnyEffect(){
-		return (isBend() ||
+		return (!this.articulations.isEmpty() ||
+				isBend() ||
 				isTremoloBar() ||
 				isHarmonic() ||
 				isGrace() ||
@@ -404,6 +427,7 @@ public abstract class TGNoteEffect {
 		effect.setSlapping(isSlapping());
 		effect.setPopping(isPopping());
 		effect.setFadeIn(isFadeIn());
+		effect.articulations.addAll(this.articulations);
 		effect.setBend(isBend()?this.bend.clone(factory):null);
 		effect.setTremoloBar(isTremoloBar()?this.tremoloBar.clone(factory):null);
 		effect.setHarmonic(isHarmonic()?this.harmonic.clone(factory):null);

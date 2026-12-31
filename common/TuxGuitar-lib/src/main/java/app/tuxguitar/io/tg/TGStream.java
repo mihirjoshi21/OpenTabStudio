@@ -155,6 +155,15 @@ public class TGStream {
 	protected static final String TAG_DEAD = "dead";
 	protected static final String TAG_TRANSITION = "transition";
 	protected static final String TAG_PICK_STROKE = "pickStroke";
+	// tags added by OpenTabStudio: optional, ignored by applications which do not know them
+	protected static final String TAG_ARTICULATION = "articulation";
+	protected static final String TAG_FINGERING = "fingering";
+	protected static final String TAG_CAUTIONARY_ACCIDENTAL = "cautionaryAccidental";
+	protected static final String TAG_BEAT_MARK = "beatMark";
+	protected static final String TAG_SPAN = "span";
+	protected static final String TAG_SPAN_START = "start";
+	protected static final String TAG_NAVIGATION = "navigation";
+	protected static final String TAG_CAPO = "capo";
 
 	protected Map<String, Integer> tripletsReadMap;
 	protected Map<Integer, String> tripletsWriteMap;

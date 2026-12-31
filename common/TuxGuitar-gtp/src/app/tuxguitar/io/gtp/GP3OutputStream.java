@@ -195,7 +195,7 @@ public class GP3OutputStream extends GTPOutputStream {
 		writeInt(channel.getChannel1() + 1);
 		writeInt(channel.getChannel2() + 1);
 		writeInt(24);
-		writeInt(Math.min(Math.max(track.getOffset(),0),12));
+		writeInt(Math.min(Math.max(track.getPlayedOffset(),0),12));
 		writeColor(track.getColor());
 	}
 

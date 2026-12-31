@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import app.tuxguitar.io.base.TGFileFormatException;
+import app.tuxguitar.song.models.TGTrack;
 import app.tuxguitar.io.base.TGSongReader;
 import app.tuxguitar.io.base.TGSongReaderHandle;
 import app.tuxguitar.song.models.TGSong;
@@ -148,5 +149,15 @@ public abstract class GTPInputStream extends GTPFileFormat implements TGSongRead
 
 	protected void close() throws IOException{
 		this.stream.close();
+	}
+
+	protected void readCapo(TGTrack track) throws IOException {
+		int value = readInt();
+		if (value >= 0 && value <= TGTrack.MAX_CAPO) {
+			track.setCapo(value);
+		} else {
+			// not a valid capo: at least, keep the same pitch
+			track.setOffset(value);
+		}
 	}
 }

@@ -1,9 +1,12 @@
 package app.tuxguitar.graphics.control;
 
+import java.util.EnumSet;
 import java.util.Iterator;
 
 import app.tuxguitar.song.factory.TGFactory;
+import app.tuxguitar.song.models.TGArticulation;
 import app.tuxguitar.song.models.TGBeat;
+import app.tuxguitar.song.models.TGBeatMark;
 import app.tuxguitar.song.models.TGChord;
 import app.tuxguitar.song.models.TGNote;
 import app.tuxguitar.song.models.TGNoteEffect;
@@ -53,8 +56,7 @@ public class TGBeatImpl extends TGBeat{
 	private boolean tapping;
 	private boolean slapping;
 	private boolean popping;
-	private boolean palmMute;
-	private boolean letRing;
+	private final EnumSet<TGArticulation> articulations = EnumSet.noneOf(TGArticulation.class);
 	private boolean vibrato;
 	private boolean trill;
 	private boolean fadeIn;
@@ -205,8 +207,7 @@ public class TGBeatImpl extends TGBeat{
 		this.tapping = false;
 		this.slapping = false;
 		this.popping = false;
-		this.palmMute = false;
-		this.letRing = false;
+		this.articulations.clear();
 		this.fadeIn = false;
 		this.vibrato = false;
 		this.trill = false;
@@ -232,12 +233,7 @@ public class TGBeatImpl extends TGBeat{
 		if(effect.isPopping()){
 			this.popping = true;
 		}
-		if(effect.isPalmMute()){
-			this.palmMute = true;
-		}
-		if(effect.isLetRing()){
-			this.letRing = true;
-		}
+		this.articulations.addAll(effect.getArticulations());
 		if(effect.isFadeIn()){
 			this.fadeIn = true;
 		}
@@ -271,11 +267,11 @@ public class TGBeatImpl extends TGBeat{
 		if(this.popping){
 			this.bs.setSize(TGBeatSpacing.POSITION_POPPING_EFFECT,layout.getEffectSpacing());
 		}
-		if(this.palmMute){
-			this.bs.setSize(TGBeatSpacing.POSITION_PALM_MUTE_EFFECT,layout.getEffectSpacing());
+		for (TGArticulation articulation : this.articulations) {
+			this.bs.setSize(TGBeatSpacing.getPosition(articulation), layout.getEffectSpacing());
 		}
-		if(this.letRing){
-			this.bs.setSize(TGBeatSpacing.POSITION_LET_RING_EFFECT,layout.getEffectSpacing());
+		for (TGBeatMark mark : this.getMarks()) {
+			this.bs.setSize(TGBeatSpacing.getPosition(mark), layout.getEffectSpacing());
 		}
 		if(this.fadeIn){
 			this.bs.setSize(TGBeatSpacing.POSITION_FADE_IN_EFFECT,layout.getEffectSpacing());
@@ -319,6 +315,7 @@ public class TGBeatImpl extends TGBeat{
 			if(getPickStroke().getDirection() != TGPickStroke.PICK_STROKE_NONE){
 				paintPickStroke(layout, painter, fromX, fromY);
 			}
+			paintMarks(layout, painter, fromX, fromY);
 		}
 		if(layout.isPlayModeEnabled() && isPlaying(layout) && highlightPlayedBeat){
 			TGMeasureImpl measureImpl = getMeasureImpl();
@@ -358,6 +355,20 @@ public class TGBeatImpl extends TGBeat{
 			painter.setAntialias(false);
 			painter.addRoundedRectangle(fromX+getPosX()-leftSpacing+getSpacing(layout), y1, width , y2-y1, 3f*scale);
 			painter.closePath();
+		}
+	}
+
+	private void paintMarks(TGLayout layout, UIPainter painter, float fromX, float fromY) {
+		TGTrackSpacing ts = getMeasureImpl().getTs();
+		float x = fromX + getPosX() + getSpacing(layout);
+		float y = fromY + ts.getPosition(TGTrackSpacing.POSITION_EFFECTS) + ts.getSize(TGTrackSpacing.POSITION_EFFECTS) - this.bs.getSize();
+		for (TGArticulation articulation : this.articulations) {
+			layout.setOfflineEffectStyle(painter);
+			TGSymbolPainter.paint(layout, painter, articulation, x, y + this.bs.getPosition(TGBeatSpacing.getPosition(articulation)));
+		}
+		for (TGBeatMark mark : this.getMarks()) {
+			layout.setOfflineEffectStyle(painter);
+			TGSymbolPainter.paint(layout, painter, mark, x, y + this.bs.getPosition(TGBeatSpacing.getPosition(mark)));
 		}
 	}
 

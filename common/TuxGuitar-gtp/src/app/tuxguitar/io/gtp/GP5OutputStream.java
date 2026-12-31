@@ -280,7 +280,7 @@ public class GP5OutputStream extends GTPOutputStream {
 		writeInt(channel.getChannel1() + 1);
 		writeInt(channel.getChannel2() + 1);
 		writeInt(24);
-		writeInt(track.getOffset());
+		writeInt(track.getPlayedOffset());
 		writeColor(track.getColor());
 		writeBytes(new byte[]{ 67, 1, 0, 0, 0});
 		writeInt(track.getMeasure(0).getClef()==TGMeasure.CLEF_BASS ? 12 : 0);

@@ -25,6 +25,7 @@ public class TGResources {
 	private UIFont graceFont;
 	private UIFont chordFont;
 	private UIFont chordFretFont;
+	private UIFont dynamicFont;
 	private UIColor foregroundColor;
 	private UIColor backgroundColor;
 	private UIColor backgroundColorPlaying;
@@ -81,6 +82,10 @@ public class TGResources {
 
 	public UIFont getChordFretFont(){
 		return this.chordFretFont;
+	}
+
+	public UIFont getDynamicFont() {
+		return this.dynamicFont;
 	}
 
 	public UIFont getGraceFont() {
@@ -154,6 +159,14 @@ public class TGResources {
 		this.graceFont = getFont(style.getGraceFont(), scale);
 		this.chordFont = getFont(style.getChordFont(), scale);
 		this.chordFretFont = getFont(style.getChordFretFont(), scale);
+		// same as text, but always in bold and italic
+		if (style.getTextFont() != null) {
+			UIFontModel dynamicFontModel = new UIFontModel(style.getTextFont().getName(), style.getTextFont().getHeight() + 1, true, true);
+			dynamicFontModel.setAlignment(style.getTextFont().getAlignment());
+			this.dynamicFont = getFont(dynamicFontModel, scale);
+		} else {
+			this.dynamicFont = this.textFont;
+		}
 	}
 
 	private void initColors(TGLayoutStyles style){

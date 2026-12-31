@@ -478,7 +478,7 @@ public class GP5InputStream extends GTPInputStream {
 		readInt();
 		readChannel(song, track, channels);
 		readInt();	// fret count
-		track.setOffset(readInt());
+		readCapo(track);
 		readColor(track.getColor());
 		skip(5);
 		int clef = readInt();

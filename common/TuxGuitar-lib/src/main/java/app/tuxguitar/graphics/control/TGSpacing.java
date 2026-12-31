@@ -42,6 +42,10 @@ public abstract class TGSpacing {
 		return spacing;
 	}
 
+	public boolean isEqual(TGSpacing other) {
+		return (this.flags == other.flags && java.util.Arrays.equals(this.spacing, other.spacing));
+	}
+
 	public float getPosition(int index){
 		float spacing = 0;
 		for(int i = 0;i < this.positions[this.flags -1][index]; i ++){

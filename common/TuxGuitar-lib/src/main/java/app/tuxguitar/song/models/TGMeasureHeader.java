@@ -6,6 +6,10 @@
  */
 package app.tuxguitar.song.models;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 import app.tuxguitar.song.factory.TGFactory;
 
 /**
@@ -39,6 +43,7 @@ public abstract class TGMeasureHeader {
 	private int tripletFeel;
 	private TGSong song;
 	private boolean lineBreak;
+	private final EnumSet<TGDirection> directions = EnumSet.noneOf(TGDirection.class);
 
 	public TGMeasureHeader(TGFactory factory){
 		this.number = 0;
@@ -194,7 +199,26 @@ public abstract class TGMeasureHeader {
 	}
 
 
+	public boolean hasDirection(TGDirection direction) {
+		return this.directions.contains(direction);
+	}
+
+	public Set<TGDirection> getDirections() {
+		return Collections.unmodifiableSet(this.directions);
+	}
+
+	public void setDirection(TGDirection direction, boolean value) {
+		if (value) {
+			this.directions.removeIf(other -> other.excludes(direction));
+			this.directions.add(direction);
+		} else {
+			this.directions.remove(direction);
+		}
+	}
+
 	public void copyFrom(TGFactory factory, TGMeasureHeader header){
+		this.directions.clear();
+		this.directions.addAll(header.directions);
 		this.setNumber(header.getNumber());
 		this.setStart(header.getStart());
 		this.setRepeatOpen(header.isRepeatOpen());

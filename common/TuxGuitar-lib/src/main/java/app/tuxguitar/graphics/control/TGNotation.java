@@ -17,6 +17,7 @@ public class TGNotation {
 		int keySignature = note.getMeasureImpl().getKeySignature();
 		int noteIndex = TGMusicKeyUtils.noteIndex(noteValue, keySignature, note.isAltEnharmonic());
 		int noteOctave = TGMusicKeyUtils.noteOctave(noteValue, keySignature, note.isAltEnharmonic());
-		return (clefPosition - noteIndex - 7*noteOctave);
+		// "8va": note is written one octave below played pitch
+		return (clefPosition - noteIndex - 7*(noteOctave - note.getVoice().getBeat().getOttava()));
 	}
 }
