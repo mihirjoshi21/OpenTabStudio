@@ -1,3 +1,5 @@
+<img src="misc/brand/logo.svg" width="112" alt="OpenTabStudio logo">
+
 # OpenTabStudio
 
 OpenTabStudio is an open source multitrack tablature editor and player written in Java.
