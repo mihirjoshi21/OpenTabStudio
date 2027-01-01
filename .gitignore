@@ -13,3 +13,6 @@ android/build-scripts/tuxguitar-android/local.properties
 android/build-scripts/tuxguitar-android/.idea/
 .DS_Store
 **/jni/*.jnilib
+# made by misc/soundfont/make.sh
+/desktop/TuxGuitar-resources/resources/soundfont/*.sf2
+/desktop/TuxGuitar-resources/resources/soundfont/FluidR3-*.txt

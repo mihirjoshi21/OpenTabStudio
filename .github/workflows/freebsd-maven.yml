@@ -21,6 +21,12 @@ jobs:
     name: A job to build on FreeBSD
     steps:
     - uses: actions/checkout@v5
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+    - name: Make the sound font
+      run: misc/soundfont/make.sh
     - name: Exec in FreeBSD
       uses: vmactions/freebsd-vm@v1
       with:

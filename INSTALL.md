@@ -25,6 +25,7 @@ You can also try to build TuxGuitar using the [GitHub Actions](https://docs.gith
 - FluidSynth (optional)
 - Jack (optional)
 - Eclipse SWT 4
+- The sound font: run `misc/soundfont/make.sh` once before the build. It is not in the source code because of its size
 
 ## Build on Debian/Ubuntu Linux
 
