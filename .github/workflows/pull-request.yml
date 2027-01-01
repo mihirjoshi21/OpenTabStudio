@@ -1,0 +1,39 @@
+# Builds the application and the web part, and runs the unit tests, for each pull request.
+# The branch "develop" needs the job "check" to pass: when its name changes, also change the rule of the branch.
+name: Pull request
+
+on:
+  pull_request:
+  push:
+    branches: [ develop ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SWT: swt-4.37-gtk-linux-x86_64
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        cache: maven
+    - name: Install SWT
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/swt.zip" "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.37-202509050730/$SWT.zip"
+        unzip -q "$RUNNER_TEMP/swt.zip" swt.jar -d "$RUNNER_TEMP"
+        mvn -B -q install:install-file -Dfile="$RUNNER_TEMP/swt.jar" -DgroupId=org.eclipse.swt -DartifactId=org.eclipse.swt.gtk.linux -Dpackaging=jar -Dversion=4.37
+    - name: Build and test the application
+      run: cd desktop/build-scripts/tuxguitar-linux-swt && mvn -B -e clean verify
+    - name: Build the web part
+      run: cd web && mvn -B -e clean package
