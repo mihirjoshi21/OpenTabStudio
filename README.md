@@ -182,6 +182,9 @@ To build the application from source code, refer to the [INSTALL.md](INSTALL.md)
 The macOS version (Apple silicon, SWT) is the one tested in full with these changes. The JavaFX version had a shorter test, and the Android app was tried by hand in an emulator. Windows and Linux versions were not tested.
 
 ```sh
+# sound font: downloads about 260 MB the first time. Without it, the application has very simple sounds
+misc/soundfont/make.sh
+
 # unit tests, and application
 cd desktop/build-scripts/tuxguitar-macosx-swt-cocoa
 mvn -e clean verify -P native-modules
@@ -213,6 +216,6 @@ OpenTabStudio includes the following third party products:
 * Gervill (Java Software Synthesizer)
 * MP3SPI, JLayer, VorbisSPI, JOrbis, Tritonus (MP3 and Ogg decoding, LGPL): https://github.com/pdudits/soundlibs
 * iText (Free Java-PDF library): https://itextpdf.com/
-* Magic Sound Font v2.0 - Contributed by Dennis Deutschmann (source code only)
-* FluidR3 GM sound font, by Frank Wen (macOS download, MIT license)
+* FluidR3 GM sound font, by Frank Wen (MIT license)
+* Guitars of the FreePats project (public domain, CC0): https://freepats.zenvoid.org/
 * Eclipse Temurin Java runtime (macOS download, GPL version 2 with Classpath Exception): https://adoptium.net/
