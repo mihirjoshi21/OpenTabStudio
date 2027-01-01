@@ -49,7 +49,7 @@ public class Playback {
 			track.setSolo(false);
 		}
 		List<double[]> list = new ArrayList<double[]>();
-		MidiSequenceParser parser = new MidiSequenceParser(song, manager, MidiSequenceParser.ADD_METRONOME | MidiSequenceParser.ADD_MIXER_MESSAGES);
+		MidiSequenceParser parser = new MidiSequenceParser(song, manager, MidiSequenceParser.ADD_METRONOME | MidiSequenceParser.ADD_MIXER_MESSAGES | MidiSequenceParser.ADD_GUITAR_NOISES);
 		try {
 			parser.setMetronomeChannelId(METRONOME);
 			parser.setSHeader(from);
