@@ -868,6 +868,9 @@ public class MidiPlayer{
 			getOutputTransmitter().sendControlChange(channelId,MidiControllers.PHASER,phaser);
 			getOutputTransmitter().sendControlChange(channelId,MidiControllers.TREMOLO,tremolo);
 			getOutputTransmitter().sendControlChange(channelId,MidiControllers.EXPRESSION,expression);
+			// playback may have been stopped during a wah
+			getOutputTransmitter().sendControlChange(channelId,MidiControllers.FILTER_RESONANCE,64);
+			getOutputTransmitter().sendControlChange(channelId,MidiControllers.FILTER_FREQUENCY,64);
 		} catch (MidiPlayerException e) {
 			e.printStackTrace();
 		} finally {

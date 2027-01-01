@@ -53,7 +53,7 @@ public class TGSynthRenderer {
 
 	public void render() throws Exception {
 		TGSongManager tgSongManager = new TGSongManager();
-		int flags = (MidiSequenceParser.DEFAULT_EXPORT_FLAGS | MidiSequenceParser.ADD_BANK_SELECT);
+		int flags = (MidiSequenceParser.DEFAULT_EXPORT_FLAGS | MidiSequenceParser.ADD_BANK_SELECT | MidiSequenceParser.ADD_GUITAR_NOISES);
 		if (this.settings.isMetronome()) {
 			flags |= MidiSequenceParser.ADD_METRONOME;
 		}

@@ -1,6 +1,7 @@
 OpenTabStudio, next version, changes:
 
 * Recorded guitars of the FreePats project for nylon, jazz, clean and distorted guitar
+* Golpe, dead slap, pick scrape, tapping, wah, rasgueado and tenuto are heard when a song is played
 * Sound font with a known licence in all versions, made by misc/soundfont/make.sh. Magic Sound Font is removed
 * The code of the application can be used in a browser: it is translated to JavaScript, see web/README.md
 * Guitar Pro 3, 4 and 5: damaged files do not block the application any more

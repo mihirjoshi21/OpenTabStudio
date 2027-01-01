@@ -13,6 +13,11 @@ public class MidiControllers {
 
 	public static final int SUSTAIN = 0x40;
 
+	/** resonance and frequency of the filter (General MIDI 2), 64 is neutral */
+	public static final int FILTER_RESONANCE = 0x47;
+
+	public static final int FILTER_FREQUENCY = 0x4A;
+
 	public static final int REVERB = 0x5B;
 
 	public static final int TREMOLO = 0x5C;

@@ -43,7 +43,8 @@ public class MidiSequenceParser {
 	public static final int ADD_BANK_SELECT = 0x04;
 	public static final int ADD_METRONOME = 0x08;
 	public static final int ADD_FIRST_TICK_MOVE = 0x10;
-	public static final int DEFAULT_PLAY_FLAGS = (ADD_METRONOME);
+	public static final int ADD_GUITAR_NOISES = 0x20;	// needs the sound font of the application: not for MIDI files
+	public static final int DEFAULT_PLAY_FLAGS = (ADD_METRONOME | ADD_GUITAR_NOISES);
 	public static final int DEFAULT_EXPORT_FLAGS = (ADD_FIRST_TICK_MOVE | ADD_DEFAULT_CONTROLS | ADD_MIXER_MESSAGES);
 
 	private static final long AUTOMATION_STEP = TGDuration.QUARTER_TIME / 8;	// for gradual changes
@@ -61,6 +62,16 @@ public class MidiSequenceParser {
 	private static final float WIDE_VIBRATO_DEPTH = 1.5f;
 	private static final int SLIDE_IN_OUT_FRETS = 3;
 	private static final long SLIDE_IN_OUT_DURATION = TGDuration.QUARTER_TIME / 4;
+	private static final int TENUTO_VELOCITY = TGVelocities.VELOCITY_INCREMENT / 2;
+	private static final int TAPPING_VELOCITY = 20;		// string is not picked
+	private static final int NOISE_VELOCITY = 20;
+	private static final int TAP_NOISE_VELOCITY = 35;
+	private static final int[] RASGUEADO_VELOCITIES = {-26, -18, -10};	// strokes of the first fingers, before the main one
+	private static final long RASGUEADO_STROKE = TGDuration.QUARTER_TIME / 8;
+	private static final int WAH_RESONANCE = 110;
+	private static final int WAH_LOW = 25;	// about 500 Hz
+	private static final int WAH_HIGH = 41;	// about 1900 Hz
+	private static final long WAH_MOVE = TGDuration.QUARTER_TIME / 4;
 
 	private TGSong song;
 	private TGSongManager songManager;
@@ -282,9 +293,78 @@ public class MidiSequenceParser {
 			if (!isInRange(measure.getHeader(), beat.getStart())) {
 				continue;
 			}
+			addWah(sh, channel, track, beat, previous, startMove);
+			addBeatNoises(sh, channel, beat, track.getNumber(), startMove);
 			addNotes( sh, channel, track, beat, measure.getTempo(), mIndex, bIndex, startMove, getStroke(beat, previous, stroke) );
 			previous = beat;
 		}
+	}
+
+	private boolean hasNoises(TGChannel channel) {
+		return ((this.flags & ADD_GUITAR_NOISES) != 0 && !channel.isPercussionChannel() && MidiGuitarNoise.isAvailable(channel.getBank(), channel.getProgram()));
+	}
+
+	/** sounds of the hand on the guitar: also for a rest */
+	private void addBeatNoises(MidiSequenceHelper sh, TGChannel channel, TGBeat beat, int track, long startMove) {
+		if (!hasNoises(channel)) {
+			return;
+		}
+		long start = beat.getStart() + startMove;
+		int velocity = Math.min(127, getBeatVelocity(beat, TGVelocities.DEFAULT) + NOISE_VELOCITY);
+		if (beat.hasMark(TGBeatMark.GOLPE_FINGER)) {
+			addNote(sh, track, MidiGuitarNoise.GOLPE_FINGER, start, TGDuration.QUARTER_TIME, velocity, channel.getChannelId(), -1, false);
+		}
+		if (beat.hasMark(TGBeatMark.GOLPE_THUMB)) {
+			addNote(sh, track, MidiGuitarNoise.GOLPE_THUMB, start, TGDuration.QUARTER_TIME, velocity, channel.getChannelId(), -1, false);
+		}
+		if (beat.hasMark(TGBeatMark.DEAD_SLAP)) {
+			addNote(sh, track, MidiGuitarNoise.DEAD_SLAP, start, TGDuration.QUARTER_TIME, velocity, channel.getChannelId(), -1, false);
+		}
+	}
+
+	/** pedal is moved at the start of a beat, and stays there until the next beat. Without symbol, there is no filter */
+	private void addWah(MidiSequenceHelper sh, TGChannel channel, TGTrack track, TGBeat beat, TGBeat previous, long startMove) {
+		if (this.flags == NO_CONTROL_CHANGE_PROGRAM_CHANGE || channel.isPercussionChannel()) {
+			return;
+		}
+		long start = beat.getStart() + startMove;
+		boolean open = beat.hasMark(TGBeatMark.WAH_OPEN);
+		if (open || beat.hasMark(TGBeatMark.WAH_CLOSED)) {
+			// one tick before, so that the note starts with it
+			addFilter(sh, track, start - 1, channel.getChannelId(), WAH_RESONANCE, open ? WAH_LOW : WAH_HIGH);
+			int steps = 12;
+			for (int i = 1; i <= steps; i++) {
+				int value = (open ? WAH_LOW + (WAH_HIGH - WAH_LOW) * i / steps : WAH_HIGH + (WAH_LOW - WAH_HIGH) * i / steps);
+				sh.getSequence().addControlChange(getTick(start + WAH_MOVE * i / steps), track.getNumber(), channel.getChannelId(), MidiControllers.FILTER_FREQUENCY, value);
+			}
+			TGMeasure measure = beat.getMeasure();
+			if (measure.getBeats().indexOf(beat) == measure.countBeats() - 1) {
+				addFilter(sh, track, measure.getStart() + measure.getLength() + startMove - 2, channel.getChannelId(), 64, 64);
+			}
+		} else if (previous != null && (previous.hasMark(TGBeatMark.WAH_OPEN) || previous.hasMark(TGBeatMark.WAH_CLOSED))) {
+			addFilter(sh, track, start - 2, channel.getChannelId(), 64, 64);
+		}
+	}
+
+	private void addFilter(MidiSequenceHelper sh, TGTrack track, long tick, int channel, int resonance, int frequency) {
+		sh.getSequence().addControlChange(getTick(tick), track.getNumber(), channel, MidiControllers.FILTER_RESONANCE, resonance);
+		sh.getSequence().addControlChange(getTick(tick), track.getNumber(), channel, MidiControllers.FILTER_FREQUENCY, frequency);
+	}
+
+	/** delay of each string when a finger goes across them, from the lowest sound */
+	private int getRasgueadoDelay(TGNote note, long length) {
+		int before = 0;
+		int count = 0;
+		TGBeat beat = note.getVoice().getBeat();
+		for (int v = 0; v < beat.countVoices(); v++) {
+			for (TGNote other : beat.getVoice(v).getNotes()) {
+				if (!other.isTiedNote()) {
+					count++;
+					before += (other.getString() > note.getString() ? 1 : 0);
+				}
+			}
+		}
+		return (int) (length * before / (2 * Math.max(1, count)));
 	}
 
 	private void addNotes( MidiSequenceHelper sh, TGChannel tgChannel, TGTrack track, TGBeat beat, TGTempo tempo, int mIndex,int bIndex, long startMove, int[] stroke) {
@@ -322,6 +402,19 @@ public class MidiSequenceParser {
 					if(note.getEffect().hasArticulation(TGArticulation.VOLUME_SWELL) && (this.flags != NO_CONTROL_CHANGE_PROGRAM_CHANGE)) {
 						addExpression(sh,track.getNumber(), start, duration / 2, channel, 0, 127);
 						addExpression(sh,track.getNumber(), start + duration / 2, duration - duration / 2, channel, 127, 0);
+					}
+					//---Pick scrape---
+					if (hasNoises(tgChannel) && (note.getEffect().hasArticulation(TGArticulation.PICK_SCRAPE_DOWN) || note.getEffect().hasArticulation(TGArticulation.PICK_SCRAPE_UP))) {
+						// no note is heard. With a chord, it is played once
+						if (isFirstPickScrape(note)) {
+							int scrape = (note.getEffect().hasArticulation(TGArticulation.PICK_SCRAPE_DOWN) ? MidiGuitarNoise.PICK_SCRAPE_DOWN : MidiGuitarNoise.PICK_SCRAPE_UP);
+							addNote(sh, track.getNumber(), scrape, start, duration, Math.min(127, velocity + NOISE_VELOCITY), channel, -1, false);
+						}
+						continue;
+					}
+					//---Tapping---
+					if (hasNoises(tgChannel) && isTapped(note)) {
+						addNote(sh, track.getNumber(), MidiGuitarNoise.TAP, start, Math.min(duration, TGDuration.QUARTER_TIME / 4), Math.min(127, velocity + TAP_NOISE_VELOCITY), channel, -1, false);
 					}
 					//---Grace---
 					if(note.getEffect().isGrace()) {
@@ -374,6 +467,18 @@ public class MidiSequenceParser {
 						long length = Math.min(ORNAMENT_DURATION, duration / ornament.length);
 						for (int i = 0; i < ornament.length - 1; i++) {
 							addNote(sh,track.getNumber(),key + ornament[i],start,length,velocity,channel,midiVoice,bendMode);
+							start += length;
+							duration -= length;
+						}
+					}
+					//---Rasgueado---
+					if (beat.hasMark(TGBeatMark.RASGUEADO) && !percussionChannel) {
+						long length = Math.min(RASGUEADO_STROKE, duration / (RASGUEADO_VELOCITIES.length + 2));
+						int delay = getRasgueadoDelay(note, length);
+						start += delay;
+						duration -= delay;
+						for (int change : RASGUEADO_VELOCITIES) {
+							addNote(sh,track.getNumber(),key,start,length,Math.max(TGVelocities.MIN_VELOCITY, velocity + change),channel,midiVoice,bendMode);
 							start += length;
 							duration -= length;
 						}
@@ -458,6 +563,19 @@ public class MidiSequenceParser {
 				}
 			}
 		}
+	}
+
+	private boolean isTapped(TGNote note) {
+		return (note.getEffect().isTapping() || note.getEffect().hasArticulation(TGArticulation.LEFT_HAND_TAPPING));
+	}
+
+	private boolean isFirstPickScrape(TGNote note) {
+		for (TGNote other : note.getVoice().getNotes()) {
+			if (!other.isTiedNote() && (other.getEffect().hasArticulation(TGArticulation.PICK_SCRAPE_DOWN) || other.getEffect().hasArticulation(TGArticulation.PICK_SCRAPE_UP))) {
+				return (other == note);
+			}
+		}
+		return false;
 	}
 
 	private void addNote(MidiSequenceHelper sh,int track, int key, long start, long duration, int velocity, int channel, int midiVoice, boolean bendMode) {
@@ -866,7 +984,8 @@ public class MidiSequenceParser {
 		}
 		//staccato
 		if(note.getEffect().isStaccato()){
-			return (long)(duration * 50.00 / 100.00);
+			// staccato and tenuto: notes are a bit longer
+			return (note.getEffect().hasArticulation(TGArticulation.TENUTO) ? duration * 3 / 4 : duration / 2);
 		}
 		return duration;
 	}
@@ -884,7 +1003,12 @@ public class MidiSequenceParser {
 			MidiNoteHelper previousNote = getPreviousNote(sh, note,tgTrack,mIndex,bIndex,false);
 			if(previousNote != null && (previousNote.getNote().getEffect().isHammer() || previousNote.getNote().getEffect().hasArticulation(TGArticulation.LEGATO_SLIDE))){
 				velocity = Math.max(TGVelocities.MIN_VELOCITY,(velocity - 25));
+			} else if (isTapped(note)) {
+				velocity = Math.max(TGVelocities.MIN_VELOCITY, velocity - TAPPING_VELOCITY);
 			}
+		}
+		if (note.getEffect().hasArticulation(TGArticulation.TENUTO)) {
+			velocity += TENUTO_VELOCITY;
 		}
 
 		//Check for GhostNote effect
