@@ -16,6 +16,10 @@ OpenTabStudio does everything TuxGuitar does, and adds what many users were aski
 - **It exports songs as videos** (`.mp4`), with score, tablature, fretboard, chords and sound.
 - **It is free and open source**.
 
+## Use it online
+
+**[opentabstudio.pages.dev](https://opentabstudio.pages.dev)**: nothing to install, free, no account and no ads. It opens, edits, plays and saves tablature in the browser, and songs stay on your device. It does not have all the functions of the application.
+
 ## Download
 
 **macOS (Apple silicon: M1 or later, macOS 11 or later)**: [download the latest version](https://github.com/mihirjoshi21/OpenTabStudio/releases/latest)
