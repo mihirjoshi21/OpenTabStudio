@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ public class TGSynthModel implements MidiSynthesizer{
 	public static final int PROGRAMS_LENGTH = 128;
 
 	private TGContext context;
+	private double tempo = 120;
 	private TGProgram[][] programs;
 	private List<TGSynthChannel> channels;
 
@@ -89,6 +91,25 @@ public class TGSynthModel implements MidiSynthesizer{
 			}
 		}
 		return null;
+	}
+
+	/** quarters in a minute at this moment, for effects */
+	public double getTempo() {
+		return this.tempo;
+	}
+
+	public void setTempo(double tempo) {
+		this.tempo = tempo;
+	}
+
+	/** @return true if effects are still heard after the last note */
+	public boolean isRinging() {
+		for(TGSynthChannel channel : this.channels) {
+			if( channel.isRinging() ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public TGContext getContext() {

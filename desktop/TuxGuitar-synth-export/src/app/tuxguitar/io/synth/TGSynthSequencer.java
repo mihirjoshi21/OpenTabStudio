@@ -35,6 +35,7 @@ public class TGSynthSequencer {
 
 	public void setTempoInUsq(long tempoInUsq) {
 		this.tempoInUsq = tempoInUsq;
+		this.synth.setTempo(60000000d / tempoInUsq);
 	}
 
 	public TGSynthModel getSynth() {

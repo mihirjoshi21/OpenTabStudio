@@ -162,6 +162,7 @@ import app.tuxguitar.app.action.impl.track.TGGoLastTrackAction;
 import app.tuxguitar.app.action.impl.track.TGGoNextTrackAction;
 import app.tuxguitar.app.action.impl.track.TGGoPreviousTrackAction;
 import app.tuxguitar.app.action.impl.track.TGGoToTrackAction;
+import app.tuxguitar.app.action.impl.track.TGOpenEffectsDialogAction;
 import app.tuxguitar.app.action.impl.track.TGOpenTrackPropertiesDialogAction;
 import app.tuxguitar.app.action.impl.track.TGOpenTrackTuningDialogAction;
 import app.tuxguitar.app.action.impl.track.TGToggleLyricEditorAction;
@@ -638,6 +639,7 @@ public class TGActionInstaller {
 		installAction(new TGOpenCommandPaletteAction(context));
 		installAction(new TGOpenMidiInputDialogAction(context));
 		installAction(new TGOpenAudioTrackDialogAction(context));
+		installAction(new TGOpenEffectsDialogAction(context));
 		installAction(new TGSetAudioTrackAction(context));
 		installAction(new TGOpenPluginListDialogAction(context));
 

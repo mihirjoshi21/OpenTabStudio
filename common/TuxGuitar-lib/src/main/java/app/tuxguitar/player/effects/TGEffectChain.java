@@ -273,8 +273,9 @@ public class TGEffectChain {
 		this.compressorReduction = 0;
 	}
 
-	/** replaces the sound. Values are between -1 and 1. @param right may be the same array as left for a sound with one channel */
-	public void process(float[] left, float[] right, int length) {
+	/** replaces the sound. Values are between -1 and 1. @return false if nothing was changed */
+	public boolean process(float[] left, float[] right, int length) {
+		boolean changed = false;
 		for (int start = 0; start < length; start += STEP) {
 			int count = Math.min(STEP, length - start);
 			for (int i = 0; i < count; i++) {
@@ -286,8 +287,10 @@ public class TGEffectChain {
 					left[start + i] = (float) this.left[i];
 					right[start + i] = (float) this.right[i];
 				}
+				changed = true;
 			}
 		}
+		return changed;
 	}
 
 	/** samples of the next step: at most {@link #STEP}. For callers which have their own arrays */
@@ -349,22 +352,14 @@ public class TGEffectChain {
 			this.tremolo(length);
 		}
 		if (!this.delayMix.isZero()) {
-			double volume = this.delayOn.getPrevious();
-			double change = (this.delayOn.get() - volume) / length;
-			for (int i = 0; i < length; i++) {
-				volume += change;
-				this.middle[i] = this.left[i] * volume;
-				this.middleRight[i] = this.right[i] * volume;
-			}
+			this.scale(this.delayOn, length);
 			this.delay.process(this.middle, this.middleRight, length, this.a, this.b);
 			this.add(this.delayMix, length);
 		}
 		if (!this.reverbMix.isZero()) {
-			double volume = this.reverbOn.getPrevious();
-			double change = (this.reverbOn.get() - volume) / length;
+			this.scale(this.reverbOn, length);
 			for (int i = 0; i < length; i++) {
-				volume += change;
-				this.middle[i] = (this.left[i] + this.right[i]) / 2 * volume;
+				this.middle[i] = (this.middle[i] + this.middleRight[i]) / 2;
 			}
 			this.reverb.process(this.middle, length, this.a, this.b);
 			this.add(this.reverbMix, length);
@@ -403,6 +398,17 @@ public class TGEffectChain {
 			this.delay.reset();
 		} else if (value == this.reverbMix) {
 			this.reverb.reset();
+		}
+	}
+
+	/** the sound which goes into a block */
+	private void scale(TGEffectValue part, int length) {
+		double volume = part.getPrevious();
+		double change = (part.get() - volume) / length;
+		for (int i = 0; i < length; i++) {
+			volume += change;
+			this.middle[i] = this.left[i] * volume;
+			this.middleRight[i] = this.right[i] * volume;
 		}
 	}
 

@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.io.synth;
 
 import java.io.ByteArrayOutputStream;
@@ -14,6 +15,7 @@ import app.tuxguitar.player.base.MidiParameters;
 import app.tuxguitar.player.base.MidiPlayer;
 import app.tuxguitar.player.base.MidiPlayerException;
 import app.tuxguitar.player.base.MidiSequenceParser;
+import app.tuxguitar.player.effects.TGEffectSettings;
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGChannelParameter;
@@ -93,7 +95,20 @@ public class TGSynthRenderer {
 			this.ticks.add(sequence.getTick());
 			sequence.forward();
 		}
+		this.renderTail(synthModel, audioProcessor, audioBuffer, sequence.getTick());
 		this.audio = audioBuffer.toByteArray();
+	}
+
+	/** repetitions of a delay and a room are heard after the last note. Without effects nothing is added */
+	private void renderTail(TGSynthModel synthModel, TGAudioBufferProcessor audioProcessor, ByteArrayOutputStream audioBuffer, long tick) {
+		int maximum = (int) (TGEffectSettings.MAXIMUM_TAIL * TGAudioBuffer.SAMPLE_RATE / (TGAudioBuffer.BUFFER_SIZE / 2));
+		for (int i = 0; i < maximum && synthModel.isRinging(); i++) {
+			audioProcessor.process();
+			// a delay which does not end by itself fades
+			audioProcessor.getBuffer().balance(new float[] { Math.min(1f, 4f * (maximum - i) / maximum), Math.min(1f, 4f * (maximum - i) / maximum) });
+			audioBuffer.write(audioProcessor.getBuffer().getBuffer(), 0, audioProcessor.getBuffer().getLength());
+			this.ticks.add(tick);
+		}
 	}
 
 	/** metronome has its own channel, volume of percussions has no effect on it */

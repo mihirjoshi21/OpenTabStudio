@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth.ui;
 
 import java.util.ArrayList;
@@ -504,6 +505,12 @@ public class TGSynthDialog implements TGChannelSettingsDialog, TGEventListener {
 			parameter.setKey(entry.getKey());
 			parameter.setValue(entry.getValue());
 			parameters.add(parameter);
+		}
+		// other parameters of the channel (output port, effects) are not changed
+		for(int i = 0 ; i < this.channel.countParameters() ; i ++) {
+			if( !this.channel.getParameter(i).getKey().startsWith(TGSynthChannel.CUSTOM_PROGRAM_PREFIX) ) {
+				parameters.add(this.channel.getParameter(i).clone(factory));
+			}
 		}
 		this.callUpdateChannelParametersAction(parameters);
 	}

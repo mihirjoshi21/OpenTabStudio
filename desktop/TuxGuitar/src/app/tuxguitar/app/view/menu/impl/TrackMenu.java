@@ -19,6 +19,7 @@ import app.tuxguitar.editor.action.track.TGChangeTrackSoloAction;
 import app.tuxguitar.editor.action.track.TGChangeTrackMuteAction;
 import app.tuxguitar.app.action.impl.track.TGToggleLyricEditorAction;
 import app.tuxguitar.app.system.icons.TGIconManager;
+import app.tuxguitar.app.action.impl.track.TGOpenEffectsDialogAction;
 import app.tuxguitar.app.action.impl.track.TGOpenTrackPropertiesDialogAction;
 import app.tuxguitar.graphics.control.TGTrackImpl;
 import app.tuxguitar.ui.menu.UIMenu;
@@ -43,6 +44,7 @@ public class TrackMenu extends TGMenuItem {
 	private UIMenuCheckableItem showScore;
 	private UIMenuCheckableItem showTablature;
 	private UIMenuActionItem audioTrack;
+	private UIMenuActionItem effects;
 	private UIMenuActionItem lyrics;
 	private UIMenuActionItem properties;
 
@@ -125,6 +127,10 @@ public class TrackMenu extends TGMenuItem {
 			this.audioTrack = this.menu.createActionItem();
 			this.audioTrack.addSelectionListener(this.createActionProcessor(TGOpenAudioTrackDialogAction.NAME));
 
+			//--EFFECTS--
+			this.effects = this.menu.createActionItem();
+			this.effects.addSelectionListener(this.createActionProcessor(TGOpenEffectsDialogAction.NAME));
+
 			//--LYRICS--
 			this.lyrics = this.menu.createActionItem();
 			this.lyrics.addSelectionListener(this.createActionProcessor(TGToggleLyricEditorAction.NAME));
@@ -155,6 +161,7 @@ public class TrackMenu extends TGMenuItem {
 			setMenuItemTextAndAccelerator(this.showScore, TGToggleTrackDisplayAction.NAME_SCORE, TGToggleTrackDisplayAction.NAME_SCORE);
 			setMenuItemTextAndAccelerator(this.showTablature, TGToggleTrackDisplayAction.NAME_TABLATURE, TGToggleTrackDisplayAction.NAME_TABLATURE);
 			setMenuItemTextAndAccelerator(this.audioTrack, "audio-track", TGOpenAudioTrackDialogAction.NAME);
+			setMenuItemTextAndAccelerator(this.effects, "effects.menu", TGOpenEffectsDialogAction.NAME);
 			setMenuItemTextAndAccelerator(this.lyrics, "track.lyrics", TGToggleLyricEditorAction.NAME);
 			setMenuItemTextAndAccelerator(this.properties, "track.properties", TGOpenTrackPropertiesDialogAction.NAME);
 		}
