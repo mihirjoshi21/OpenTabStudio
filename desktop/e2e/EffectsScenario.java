@@ -129,7 +129,7 @@ public class EffectsScenario {
 		String title = text("amp-effects") + " - " + channel(app, 1).getName();
 		Shell dialog = app.waitForDialog(title);
 		app.capture(dialog, "01-effects-off");
-		choose(app, dialog, 0, text("amp-effects.preset.rock"));
+		choose(app, dialog, 0, text("amp-effects.group.drive") + ": " + text("amp-effects.preset.rock"));
 		app.check("preset is in the song", app.eventually(() -> settings(app, 1).getPreset().equals("rock") && settings(app, 1).isOn("drive")));
 		app.check("song is modified", app.eventually(() -> TGDocumentListManager.getInstance(context()).findCurrentDocument().isUnsaved()));
 		app.capture(dialog, "02-rock");
@@ -225,7 +225,7 @@ public class EffectsScenario {
 			return null;
 		});
 		app.check("hint for a distorted guitar", app.eventually(() -> hasText(app, dialog, text("amp-effects.note.missing-file").substring(3, 20))));
-		choose(app, dialog, 0, text("amp-effects.preset.metal"));
+		choose(app, dialog, 0, text("amp-effects.group.drive") + ": " + text("amp-effects.preset.metal"));
 		app.check("hint for a distorted guitar", app.eventually(() -> hasText(app, dialog, text("amp-effects.note.distorted"))));
 		app.capture(dialog, "05-distorted-guitar");
 		app.clickButton(dialog, text("amp-effects.use-clean-guitar"));
@@ -269,7 +269,7 @@ public class EffectsScenario {
 			return null;
 		});
 		Shell again = app.waitForDialog(text("amp-effects") + " - " + channel(app, 1).getName());
-		choose(app, again, 0, text("amp-effects.preset.ambient"));
+		choose(app, again, 0, text("amp-effects.group.clean") + ": " + text("amp-effects.preset.ambient"));
 		app.pause(400);
 		app.check("button has a mark", app.ui(() -> AppDriver.controls(app.shell(), Button.class).stream().anyMatch(b -> b.getText().startsWith(text("amp-effects.short") + " "))));
 		app.capture("06-mixer");
