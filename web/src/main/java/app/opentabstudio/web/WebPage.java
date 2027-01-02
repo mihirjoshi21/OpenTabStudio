@@ -68,6 +68,18 @@ public class WebPage {
 	}
 
 	@JSFunctor
+	public interface DescribeEffects extends JSObject {
+		/** @param settings of a track, or any change of them: when a name is there twice, the last value is used. @return JSON object, with the valid settings */
+		String describe(String settings, double tempo);
+	}
+
+	@JSFunctor
+	public interface CheckCabinet extends JSObject {
+		/** @return message of the error, empty if this WAV file can be used */
+		String check(byte[] data);
+	}
+
+	@JSFunctor
 	public interface SetTime extends JSObject {
 		/** @param time negative when nothing is played. @return index of the measure */
 		int set(double time);
@@ -84,10 +96,10 @@ public class WebPage {
 		String print(int track, boolean score, boolean tablature, double zoom, double width, double height, Printer.Pages pages);
 	}
 
-	@JSBody(params = { "open", "run", "state", "info", "save", "paint", "show", "click", "visible", "prepare", "setTime", "setLoop", "print", "selection" }, script = "window.OpenTabStudio = { "
-		+ "open: open, run: run, state: state, info: info, save: save, paint: paint, show: show, click: click, visible: visible, prepare: prepare, setTime: setTime, setLoop: setLoop, print: print, selection: selection };")
+	@JSBody(params = { "open", "run", "state", "info", "save", "paint", "show", "click", "visible", "prepare", "setTime", "setLoop", "print", "selection", "effects", "checkCabinet" }, script = "window.OpenTabStudio = { "
+		+ "open: open, run: run, state: state, info: info, save: save, paint: paint, show: show, click: click, visible: visible, prepare: prepare, setTime: setTime, setLoop: setLoop, print: print, selection: selection, effects: effects, checkCabinet: checkCabinet };")
 	private static native void export(Open open, Run run, GetText state, GetText info, Save save, Paint paint, Show show, Click click, GetNumbers visible, Play prepare,
-		SetTime setTime, SetLoop setLoop, Print print, GetNumbers selection);
+		SetTime setTime, SetLoop setLoop, Print print, GetNumbers selection, DescribeEffects effects, CheckCabinet checkCabinet);
 
 	@JSBody(params = { "message" }, script = "throw new Error(message);")
 	private static native void fail(String message);
@@ -98,7 +110,7 @@ public class WebPage {
 			WebPage::show, (x, y, extend) -> view.moveTo((float) x, (float) y, extend), () -> {
 				float[] part = view.getVisiblePart();
 				return new double[] { part[0], part[1] };
-			}, WebPage::prepare, WebPage::setTime, (from, to) -> view.setLoop(from, to), WebPage::print, () -> new double[] { editor.getFirstMeasure() + 1, editor.getLastMeasure() + 1 });
+			}, WebPage::prepare, WebPage::setTime, (from, to) -> view.setLoop(from, to), WebPage::print, () -> new double[] { editor.getFirstMeasure() + 1, editor.getLastMeasure() + 1 }, Effects::describe, Effects::checkCabinet);
 	}
 
 	private static String open(byte[] data) {

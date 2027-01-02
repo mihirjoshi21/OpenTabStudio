@@ -73,6 +73,15 @@
 					<mainClass>app.opentabstudio.web.WebPage</mainClass>
 					<minifying>${minify}</minifying>
 					<optimizationLevel>ADVANCED</optimizationLevel>
+				</configuration></execution>
+				<!-- amplifier and pedals, for the thread which makes the sound -->
+				<execution><id>effects</id><phase>prepare-package</phase><goals><goal>compile</goal></goals><configuration>
+					<targetDirectory>${project.build.directory}/site</targetDirectory>
+					<targetFileName>effects-engine.js</targetFileName>
+					<mainClass>app.opentabstudio.web.EffectsWorklet</mainClass>
+					<jsModuleType>ES2015</jsModuleType>
+					<minifying>${minify}</minifying>
+					<optimizationLevel>FULL</optimizationLevel>
 				</configuration></execution></executions>
 			</plugin>
 		</plugins>
