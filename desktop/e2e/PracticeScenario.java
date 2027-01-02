@@ -372,7 +372,11 @@ public class PracticeScenario {
 		TGBeat line = TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat();
 		app.check("playback line: there is one", line != null);
 		app.capture("06-playback-line");
-		app.check("playback line: goes on", TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat() != line);
+		app.waitFor("playback line goes on", () -> {	// the picture can take less time than a beat
+			TGBeat next = TGTransport.getInstance(TuxGuitar.getInstance().getContext()).getCache().getLineBeat();
+			return next != null && next != line;
+		});
+		app.check("playback line: goes on", true);
 		stop(app);
 		app.click(text("transport"), text("transport.playback-line"));
 		play(app);

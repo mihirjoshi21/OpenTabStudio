@@ -13,6 +13,7 @@ OpenTabStudio does everything TuxGuitar does, and adds what many users were aski
 - **It solves 67 open issues of TuxGuitar**: bugs and feature requests, [listed below](#tuxguitar-issues-solved-here).
 - **It saves Guitar Pro 7/8 files** (`.gp`), and opens or saves MusicXML, MuseScore, ABC, MEI and more.
 - **It plays along with a recording**: add an MP3 to a song, synchronize it with the score, slow it down without changing its pitch.
+- **It has an amp and pedals for each track**: distortion, speaker cabinets, chorus, delay, reverb and more, with 18 presets from clean to metal.
 - **It exports songs as videos** (`.mp4`), with score, tablature, fretboard, chords and sound.
 - **It is free and open source**.
 
@@ -39,8 +40,6 @@ Java is included. There is no download for Intel Macs, Windows, Linux and Androi
 - Coda, segno, D.C., D.S. and Fine, followed by the player
 - Four voices per track, nested tuplets, slash notation, numbered notation (Jianpu)
 
-Some symbols are displayed but do not change the sound yet: tapping, golpe, dead slap, pick scrape, wah, rasgueado and tenuto.
-
 **Display**
 - Score or tablature hidden for each track, real pitch on the score when a capo is used, clef at any position
 - First string at the bottom, a color for each string, letters for drums, colors of notes and backgrounds
@@ -51,6 +50,12 @@ Some symbols are displayed but do not change the sound yet: tapping, golpe, dead
 - Master volume, metronome volume, audio or MIDI output for each instrument
 - Volume and pan automation, tempo changes inside a measure, gradual and decimal tempo
 - Audio track (MP3, Ogg, WAV, AIFF), synchronized with the score
+
+**Amp and pedal effects** (menu Track > Amp and Pedal Effects, or the FX button of a track)
+- Noise gate, compressor, distortion and fuzz, amp tone, speaker cabinet, phaser, chorus, tremolo, delay and reverb
+- 18 presets: clean, funk, blues, rock, metal, surf, ambient and others. Each value can be changed while the song is played
+- Your own speaker cabinet (impulse response, WAV), and your own amp capture (`.nam`, only in the application)
+- Saved in `.tg` files, heard in exported sounds, and the same in the application and online
 
 **Files**
 - Guitar Pro 7/8 export (`.gp`), and a more complete import
