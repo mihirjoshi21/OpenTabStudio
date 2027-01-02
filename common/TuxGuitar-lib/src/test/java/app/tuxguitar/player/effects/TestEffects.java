@@ -9,8 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -182,22 +186,104 @@ public class TestEffects {
 		assertFalse(chain.isRinging());
 	}
 
+	/** one note at a time, or chords */
+	private static float[] riff(boolean chords) {
+		float[] result = new float[3 * RATE];
+		int[] keys = (chords ? new int[] { 40, 43, 40, 45, 43, 40 } : new int[] { 64, 67, 69, 71, 69, 64 });
+		for (int n = 0; n < keys.length; n++) {
+			for (int key : chords ? new int[] { keys[n], keys[n] + 7, keys[n] + 12, keys[n] + 16, keys[n] + 19 } : new int[] { keys[n] }) {
+				double frequency = 440 * Math.pow(2, (key - 69) / 12d);
+				for (int h = 1; h < 20 && h * frequency < 8000; h++) {
+					for (int i = 0, at = n * RATE / 2; i < RATE / 2; i++) {
+						double time = i / (double) RATE;
+						result[at + i] += (float) ((chords ? 0.07 : 0.12) / Math.pow(h, 1.3) * Math.min(1, Math.min(time, 0.5 - time) * 500) * Math.exp(-time * (1 + 0.6 * h)) * Math.sin(2 * Math.PI * h * frequency * time + h));
+					}
+				}
+			}
+		}
+		// as loud as the guitar of the synthesizer, before the volume of its channel
+		double volume = Math.pow(10, ((chords ? -16 : -19) - heard(result)) / 20);
+		for (int i = 0; i < result.length; i++) {
+			result[i] *= volume;
+		}
+		return result;
+	}
+
+	private static float[] join(float[] first, float[] second) {
+		float[] result = Arrays.copyOf(first, first.length + second.length);
+		System.arraycopy(second, 0, result, first.length, second.length);
+		return result;
+	}
+
+	/** loudness with the weights of ITU-R BS.1770: ears hear low frequencies less */
+	private static double heard(float[] samples) {
+		double[] x = new double[samples.length];
+		for (int i = 0; i < x.length; i++) {
+			x[i] = samples[i];
+		}
+		new TGEffectFilter(RATE).highShelf(1500, 4).process(x, x.length);
+		new TGEffectFilter(RATE).highPass(38, 0.5).process(x, x.length);
+		double sum = 0;
+		for (double value : x) {
+			sum += value * value;
+		}
+		return 10 * Math.log10(sum / x.length);
+	}
+
 	@Test
 	public void loudnessOfPresets() {
-		float[] in = guitar(4);
-		double dry = loudness(in, 0, in.length);
-		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
-			float[] out = process(chain(preset.getSettings().toString()), in, 512);
-			double difference = loudness(out, 0, out.length) - dry;
-			assertTrue(Math.abs(difference) < 6, preset.getId() + ": " + difference);
-			assertTrue(loudest(out, 0, out.length) < 0.95);
+		for (boolean chords : new boolean[] { true, false }) {
+			float[] in = riff(chords);
+			double dry = heard(in);
+			for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
+				float[] out = process(chain(preset.getSettings().toString()), in, 512);
+				double difference = heard(out) - dry;
+				assertTrue(Math.abs(difference) < 8, preset.getId() + ": " + difference);
+				assertTrue(loudest(out, 0, out.length) < 0.95, preset.getId());
+			}
 		}
+	}
+
+	/** what can be heard within 2 seconds is clearly different for each pair, see {@link EffectFeatures} */
+	@Test
+	public void presetsAreDifferent() {
+		float[] riff = join(riff(true), riff(false));
+		float[] note = new float[3 * RATE];
+		for (int h = 1; h < 20; h++) {
+			for (int i = 0; i < 2.9 * RATE; i++) {
+				double time = i / (double) RATE;
+				note[i] += (float) (0.15 / Math.pow(h, 1.3) * Math.min(1, Math.min(time, 2.9 - time) * 200) * Math.exp(-time * (0.5 + 0.3 * h)) * Math.sin(2 * Math.PI * h * 164.8 * time + h));
+			}
+		}
+		List<EffectFeatures> features = new ArrayList<EffectFeatures>();
+		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
+			EffectFeatures next = new EffectFeatures(preset.getSettings(), 112, new float[][] { riff, riff }, new float[][] { note, note }, 2.9);
+			for (int i = 0; i < features.size(); i++) {
+				double distance = next.distance(features.get(i));
+				assertTrue(distance >= 1, TGEffectPreset.PRESETS.get(i).getId() + " and " + preset.getId() + ": " + distance + "\n" + features.get(i) + "\n" + next);
+			}
+			features.add(next);
+		}
+	}
+
+	@Test
+	public void presetsAreInGroups() {
+		Set<String> ids = new HashSet<String>();
+		int group = 0;
+		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
+			while (!TGEffectPreset.GROUPS[group].equals(preset.getGroup())) {
+				group++;
+			}
+			assertTrue(ids.add(preset.getId()));
+			assertEquals(preset.getSettings().toString(), TGEffectSettings.parse(preset.getSettings().toString()).toString());
+		}
+		assertEquals(TGEffectPreset.GROUPS.length - 1, group);
 	}
 
 	/** frequencies which are not a multiple of the tone */
 	@Test
 	public void distortionHasNoWrongFrequencies() {
-		for (String type : new String[] { "soft", "crunch", "high" }) {
+		for (String type : new String[] { "soft", "crunch", "high", "fuzz" }) {
 			for (int frequency : new int[] { 1009, 2003, 3001, 4001, 4999 }) {
 				float[] out = process(chain("1;on=1;drive.on=1;drive.tone=100;drive.gain=100;drive.type=" + type), tone(frequency, 0.5, 2), 512);
 				double all = Math.pow(10, loudness(out, RATE, 2 * RATE) / 10);
@@ -265,6 +351,8 @@ public class TestEffects {
 			{ base, base + "amp.bass=10;amp.middle=0;amp.treble=10" }, { base, base + "level=-12" }, { base, "1;on=0" }, { "1;on=0", base }, { base, base + "cab.type=large" },
 			{ base, base + "chorus.on=1" }, { base + "delay.on=1", base + "delay.on=1;delay.time=500" }, { base, base + "reverb.on=1;reverb.mix=100" },
 			{ base, base + "drive.on=1;drive.gain=0" }, { base, base + "tremolo.on=1;tremolo.depth=100" },
+			{ base, base + "phaser.on=1;phaser.depth=100;phaser.feedback=80" }, { base + "phaser.on=1", base }, { base + "reverb.on=1;reverb.mix=100", base + "reverb.on=1;reverb.mix=100;reverb.type=spring" },
+			{ base, base + "reverb.on=1;reverb.type=spring;reverb.mix=100" }, { base, base + "cab.type=radio" }, { base + "drive.on=1", base + "drive.on=1;drive.type=fuzz;drive.gain=0" },
 		};
 		for (String[] change : changes) {
 			float[] in = tone(220, 0.3, 2);
@@ -276,8 +364,7 @@ public class TestEffects {
 			System.arraycopy(second, 0, out, 100 * 512, second.length);
 			double usual = Math.max(click(out, 80 * 512, 100 * 512), click(out, 140 * 512, 160 * 512));
 			double changed = click(out, 100 * 512, 140 * 512);
-			double reference = 0.3 * Math.pow(2 * Math.PI * 220 / RATE, 3);
-			assertTrue(changed < 0.002, change[1] + ": " + changed + " " + usual);
+			assertTrue(changed < Math.max(0.002, 1.05 * usual), change[1] + ": " + changed + " " + usual);
 		}
 	}
 

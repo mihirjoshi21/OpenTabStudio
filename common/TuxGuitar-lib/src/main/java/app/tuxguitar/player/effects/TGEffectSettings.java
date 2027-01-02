@@ -96,7 +96,7 @@ public class TGEffectSettings {
 	}
 
 	/** in the order in which the sound goes through them */
-	public static final String[] BLOCKS = { "gate", "comp", "drive", "amp", "cab", "chorus", "tremolo", "delay", "reverb" };
+	public static final String[] BLOCKS = { "gate", "comp", "drive", "amp", "cab", "phaser", "chorus", "tremolo", "delay", "reverb" };
 
 	/** length of a repetition of the delay: in quarters */
 	static final double[] DELAY_QUARTERS = { 0, 1, 0.75, 2 / 3d, 0.5, 1 / 3d, 0.25 };
@@ -113,10 +113,10 @@ public class TGEffectSettings {
 	private static List<Control> createControls() {
 		List<Control> list = new ArrayList<Control>();
 		list.add(new Control("level", "dB", -20, 12, 0.5, 0));
-		list.add(new Control("gate.threshold", "dB", -80, -30, 1, -60));
+		list.add(new Control("gate.threshold", "dB", -80, -20, 1, -60));
 		list.add(new Control("comp.amount", "%", 0, 100, 1, 40));
 		list.add(new Control("comp.attack", "ms", 1, 50, 1, 10));
-		list.add(options("drive.type", "soft", "crunch", "high", FILE));
+		list.add(options("drive.type", "soft", "crunch", "high", "fuzz", FILE));
 		list.add(new Control("drive.gain", "%", 0, 100, 1, 40));
 		list.add(new Control("drive.tone", "%", 0, 100, 1, 50));
 		list.add(new Control("drive.level", "dB", -20, 12, 1, 0));
@@ -124,7 +124,10 @@ public class TGEffectSettings {
 		list.add(new Control("amp.middle", "", 0, 10, 0.5, 5));
 		list.add(new Control("amp.treble", "", 0, 10, 0.5, 5));
 		list.add(new Control("amp.presence", "", 0, 10, 0.5, 5));
-		list.add(options("cab.type", "small", "medium", "large", "bass", FILE));
+		list.add(options("cab.type", "small", "medium", "large", "bass", "radio", FILE));
+		list.add(new Control("phaser.rate", "Hz", 0.1, 6, 0.1, 0.6));
+		list.add(new Control("phaser.depth", "%", 0, 100, 1, 70));
+		list.add(new Control("phaser.feedback", "%", 0, 90, 1, 40));
 		list.add(new Control("chorus.rate", "Hz", 0.1, 6, 0.1, 0.8));
 		list.add(new Control("chorus.depth", "%", 0, 100, 1, 40));
 		list.add(new Control("chorus.mix", "%", 0, 100, 1, 50));
@@ -134,6 +137,7 @@ public class TGEffectSettings {
 		list.add(new Control("delay.time", "ms", 20, 2000, 5, 350));
 		list.add(new Control("delay.feedback", "%", 0, 90, 1, 30));
 		list.add(new Control("delay.mix", "%", 0, 100, 1, 25));
+		list.add(options("reverb.type", "room", "spring"));
 		list.add(new Control("reverb.size", "%", 0, 100, 1, 40));
 		list.add(new Control("reverb.mix", "%", 0, 100, 1, 20));
 		return list;
@@ -304,7 +308,7 @@ public class TGEffectSettings {
 		if (!this.isOn()) {
 			return 0;
 		}
-		double tail = 0.3;
+		double tail = (this.isOn("drive") ? 0.8 : 0.3);	// the soft end of a note becomes loud
 		if (this.isOn("delay")) {
 			// until repetitions are 60 dB softer
 			double feedback = Math.max(0.01, this.get("delay.feedback") / 100 * TGEffectChain.DELAY_LOSS);

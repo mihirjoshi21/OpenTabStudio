@@ -35,6 +35,7 @@ public class TGEffectChain {
 	private final TGEffectValue ampOn = value();
 	private final TGEffectValue[] tones = { value(), value(), value(), value() };
 	private final TGEffectValue cabinetOn = value();
+	private final TGEffectValue phaserDepth = value();
 	private final TGEffectValue chorusMix = value();
 	private final TGEffectValue chorusDepth = value();
 	private final TGEffectValue tremoloDepth = value();
@@ -43,8 +44,9 @@ public class TGEffectChain {
 	private final TGEffectValue reverbOn = value();
 	private final TGEffectValue reverbMix = value();
 	private final TGEffectValue captureGain = value();
+	private final TGEffectValue spring = value();	// 0: reverb of a room, 1: of a spring
 	private final TGEffectValue[] all = { this.on, this.sound, this.level, this.width, this.gateOn, this.compressorOn, this.driveOn, this.driveLevel, this.ampOn,
-		this.tones[0], this.tones[1], this.tones[2], this.tones[3], this.cabinetOn, this.chorusMix, this.chorusDepth, this.tremoloDepth, this.delayOn, this.delayMix, this.reverbOn, this.reverbMix, this.captureGain };
+		this.tones[0], this.tones[1], this.tones[2], this.tones[3], this.cabinetOn, this.chorusMix, this.chorusDepth, this.tremoloDepth, this.delayOn, this.delayMix, this.reverbOn, this.reverbMix, this.captureGain, this.spring, this.phaserDepth };
 
 	private final TGEffectDrive drive;
 	private TGEffectAmplifier amplifier;	// instead of the drive, if there is one
@@ -53,6 +55,8 @@ public class TGEffectChain {
 	private TGEffectCabinet cabinetRight;	// only for a recorded response with 2 channels
 	private final TGEffectDelay delay;
 	private final TGEffectReverb reverb;
+	private final TGEffectSpring springReverb;
+	private final TGEffectPhaser phaser;
 
 	private double gateThreshold;
 	private double gateEnvelope;
@@ -79,6 +83,8 @@ public class TGEffectChain {
 	private final double[] middleRight = new double[STEP];
 	private final double[] a = new double[STEP];
 	private final double[] b = new double[STEP];
+	private final double[] springLeft = new double[STEP];
+	private final double[] springRight = new double[STEP];
 
 	private TGEffectSettings settings = new TGEffectSettings();
 	private volatile Change change;	// wanted by another thread
@@ -113,7 +119,9 @@ public class TGEffectChain {
 		this.toneFilters = new TGEffectFilter[] { new TGEffectFilter(rate), new TGEffectFilter(rate), new TGEffectFilter(rate), new TGEffectFilter(rate) };
 		this.delay = new TGEffectDelay(rate);
 		this.reverb = new TGEffectReverb(rate);
-		this.chorusLines = new double[2][(int) Math.ceil(0.03 * rate)];
+		this.springReverb = new TGEffectSpring(rate);
+		this.phaser = new TGEffectPhaser(rate);
+		this.chorusLines = new double[2][(int) Math.ceil(0.04 * rate)];
 		this.sound.setTarget(1);
 		this.sound.jump();
 	}
@@ -190,8 +198,8 @@ public class TGEffectChain {
 		this.gateThreshold = volume(s.get("gate.threshold"));
 		this.compressorOn.setTarget(s.isOn("comp") ? 1 : 0);
 		double amount = s.get("comp.amount") / 100;
-		this.compressorThreshold = -16 - 20 * amount;
-		this.compressorRatio = 1 + 5 * amount;
+		this.compressorThreshold = -14 - 28 * amount;
+		this.compressorRatio = 1 + 9 * amount;
 		// notes of a usual loudness stay as loud as before
 		this.compressorVolume = (-14 - this.compressorThreshold) * (1 - 1 / this.compressorRatio);
 		this.compressorAttack = 1 - Math.exp(-1000 / (s.get("comp.attack") * this.rate));
@@ -200,11 +208,13 @@ public class TGEffectChain {
 		this.drive.set(s.get("drive.gain") / 100, s.get("drive.tone") / 100);
 		this.captureGain.setTarget(s.get("drive.gain") / 100);
 		this.ampOn.setTarget(s.isOn("amp") ? 1 : 0);
-		this.tones[0].setTarget((s.get("amp.bass") - 5) * 2.4);
-		this.tones[1].setTarget((s.get("amp.middle") - 5) * 2);
-		this.tones[2].setTarget((s.get("amp.treble") - 5) * 2.2);
-		this.tones[3].setTarget((s.get("amp.presence") - 5) * 1.8);
+		this.tones[0].setTarget((s.get("amp.bass") - 5) * 3.2);
+		this.tones[1].setTarget((s.get("amp.middle") - 5) * 3);
+		this.tones[2].setTarget((s.get("amp.treble") - 5) * 3.2);
+		this.tones[3].setTarget((s.get("amp.presence") - 5) * 2.4);
 		this.cabinetOn.setTarget(s.isOn("cab") ? 1 : 0);
+		this.phaserDepth.setTarget(s.isOn("phaser") ? s.get("phaser.depth") / 100 : 0);
+		this.phaser.set(s.get("phaser.rate"), s.get("phaser.feedback") / 100);
 		this.chorusMix.setTarget(s.isOn("chorus") ? s.get("chorus.mix") / 100 : 0);
 		this.chorusDepth.setTarget(s.get("chorus.depth") / 100);
 		this.chorusRate = s.get("chorus.rate");
@@ -216,6 +226,8 @@ public class TGEffectChain {
 		this.reverbOn.setTarget(s.isOn("reverb") ? 1 : 0);
 		this.reverbMix.setTarget(s.isOn("reverb") ? s.get("reverb.mix") / 100 * 1.4 : 0);
 		this.reverb.setSize(s.get("reverb.size") / 100);
+		this.springReverb.setSize(s.get("reverb.size") / 100);
+		this.spring.setTarget(s.getOption("reverb.type").equals("spring") ? 1 : 0);
 		if (replace && (this.idle || this.on.isZero() || this.current == null)) {
 			this.replace(change);
 		} else if (replace) {
@@ -259,6 +271,8 @@ public class TGEffectChain {
 		this.updateTones();
 		this.delay.jump();
 		this.reverb.jump();
+		this.springReverb.jump();
+		this.phaser.jump();
 	}
 
 	private void updateTones() {
@@ -286,6 +300,8 @@ public class TGEffectChain {
 		}
 		this.delay.reset();
 		this.reverb.reset();
+		this.springReverb.reset();
+		this.phaser.reset();
 		java.util.Arrays.fill(this.chorusLines[0], 0);
 		java.util.Arrays.fill(this.chorusLines[1], 0);
 		this.gateEnvelope = 0;
@@ -369,6 +385,9 @@ public class TGEffectChain {
 			this.compress(length);
 		}
 		this.amplify(length);
+		if (!this.phaserDepth.isZero()) {
+			this.phaser.process(this.left, this.right, length, this.phaserDepth.getPrevious(), this.phaserDepth.get());
+		}
 		this.chorus(length);
 		if (!this.tremoloDepth.isZero()) {
 			this.tremolo(length);
@@ -383,10 +402,24 @@ public class TGEffectChain {
 			for (int i = 0; i < length; i++) {
 				this.middle[i] = (this.middle[i] + this.middleRight[i]) / 2;
 			}
-			this.reverb.process(this.middle, length, this.a, this.b);
+			this.reverberate(length);
 			this.add(this.reverbMix, length);
 		}
 		return this.finish(length);
+	}
+
+	private void reverberate(int length) {
+		if (this.spring.isZero()) {
+			this.reverb.process(this.middle, length, this.a, this.b);
+		} else if (this.spring.get() == 1 && this.spring.getPrevious() == 1) {
+			this.springReverb.process(this.middle, length, this.a, this.b);
+		} else {	// from one kind to the other one
+			System.arraycopy(this.middle, 0, this.middleRight, 0, length);
+			this.reverb.process(this.middleRight, length, this.a, this.b);
+			this.springReverb.process(this.middle, length, this.springLeft, this.springRight);
+			mix(this.spring, this.a, this.springLeft, length);
+			mix(this.spring, this.b, this.springRight, length);
+		}
 	}
 
 	private void stepValues() {
@@ -396,6 +429,9 @@ public class TGEffectChain {
 				tonesMoved |= (value == this.tones[0] || value == this.tones[1] || value == this.tones[2] || value == this.tones[3]);
 				if (value.get() == 0) {
 					this.forget(value);
+				}
+				if (value == this.spring && value.get() == 1) {
+					this.reverb.reset();
 				}
 			}
 		}
@@ -420,6 +456,11 @@ public class TGEffectChain {
 			this.delay.reset();
 		} else if (value == this.reverbMix) {
 			this.reverb.reset();
+			this.springReverb.reset();
+		} else if (value == this.spring) {
+			this.springReverb.reset();
+		} else if (value == this.phaserDepth) {
+			this.phaser.reset();
 		}
 	}
 
@@ -559,16 +600,16 @@ public class TGEffectChain {
 		}
 		double mix = this.chorusMix.getPrevious();
 		double change = (this.chorusMix.get() - mix) / length;
-		double depth = this.chorusDepth.getPrevious() * 0.0035 * this.rate;
-		double depthChange = (this.chorusDepth.get() * 0.0035 * this.rate - depth) / length;
-		double center = 0.0075 * this.rate;
+		double depth = this.chorusDepth.getPrevious() * 0.005 * this.rate;
+		double depthChange = (this.chorusDepth.get() * 0.005 * this.rate - depth) / length;
+		double center = 0.011 * this.rate;
 		double step = 2 * Math.PI * this.chorusRate / this.rate;
 		for (int i = 0; i < length; i++) {
 			mix += change;
 			depth += depthChange;
 			this.chorusPhase += step;
 			this.left[i] = this.chorus(0, this.left[i], center + depth * Math.sin(this.chorusPhase), mix);
-			this.right[i] = this.chorus(1, this.right[i], center + depth * Math.cos(this.chorusPhase), mix);
+			this.right[i] = this.chorus(1, this.right[i], center + 0.003 * this.rate - depth * Math.sin(this.chorusPhase), mix);	// the other way: wide
 			this.chorusPosition = (this.chorusPosition + 1 == this.chorusLines[0].length ? 0 : this.chorusPosition + 1);
 		}
 		this.chorusPhase = (this.chorusPhase > 2 * Math.PI ? this.chorusPhase - 2 * Math.PI : this.chorusPhase);
@@ -587,7 +628,7 @@ public class TGEffectChain {
 		double p2 = line[index + 1 >= line.length ? index + 1 - line.length : index + 1];
 		double p3 = line[index + 2 >= line.length ? index + 2 - line.length : index + 2];
 		double wet = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-		return x * (1 - 0.3 * mix) + wet * 0.7 * mix;
+		return x * (1 - 0.35 * mix) + wet * 0.85 * mix;
 	}
 
 	private void tremolo(int length) {

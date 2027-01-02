@@ -57,7 +57,7 @@ import app.tuxguitar.util.singleton.TGSingletonUtil;
 public class TGEffectsDialog implements TGEventListener {
 
 	private static final String SYNTHESIZER = "tuxguitar-synth.port";
-	private static final String[][] COLUMNS = { { "gate", "comp", "drive" }, { "amp", "cab", "chorus" }, { "tremolo", "delay", "reverb" } };
+	private static final String[][] COLUMNS = { { "gate", "comp", "drive" }, { "amp", "cab", "phaser" }, { "chorus", "tremolo", "delay", "reverb" } };
 	private static final float SCALE_WIDTH = 130f;
 	private static final float VALUE_WIDTH = 58f;
 	private static final float NOTE_WIDTH = 700f;
@@ -142,10 +142,10 @@ public class TGEffectsDialog implements TGEventListener {
 		presetLabel.setText(TuxGuitar.getProperty("amp-effects.preset") + ":");
 		topLayout.set(presetLabel, 1, 2, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, true, false);
 		this.presets = factory.createDropDownSelect(top);
-		topLayout.set(this.presets, 1, 3, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, false, 1, 1, 180f, null, null);
+		topLayout.set(this.presets, 1, 3, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, false, 1, 1, 210f, null, null);
 		this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects.preset.none"), ""));
 		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
-			this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects.preset." + preset.getId()), preset.getId()));
+			this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects.group." + preset.getGroup()) + ": " + TuxGuitar.getProperty("amp-effects.preset." + preset.getId()), preset.getId()));
 		}
 		this.presets.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {

@@ -22,7 +22,7 @@ class Effects {
 		}
 		json.end().list("presets");
 		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
-			json.object(null).add("id", preset.getId()).add("name", preset.getName()).add("clean", preset.isClean()).add("text", preset.getSettings().toString()).end();
+			json.object(null).add("id", preset.getId()).add("name", preset.getName()).add("group", preset.getGroup()).add("text", preset.getSettings().toString()).end();
 		}
 		return json.end().end().toString();
 	}

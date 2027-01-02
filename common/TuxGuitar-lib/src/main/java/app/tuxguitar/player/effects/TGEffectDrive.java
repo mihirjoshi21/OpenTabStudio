@@ -9,21 +9,22 @@ class TGEffectDrive {
 	static final int SOFT = 0;
 	static final int CRUNCH = 1;
 	static final int HIGH = 2;
-	static final int FILE = 3;	// an amp capture: another class plays it
+	static final int FUZZ = 3;
+	static final int FILE = 4;	// an amp capture: another class plays it
 
 	private static final int TIMES = 8;
 
 	/** for each type: low frequencies which are removed first, gain in decibels without and with full drive, for each stage, and asymmetry */
-	private static final double[] LOW_CUT = { 90, 130, 190 };
-	private static final double[][] GAIN = { { 2, 32 }, { 4, 28 }, { 14, 34 } };
-	private static final double[][] SECOND_GAIN = { null, { 4, 16 }, { 16, 22 } };
-	private static final double[][] THIRD_GAIN = { null, null, { 8, 14 } };
-	private static final double[] BIAS = { 0.25, 0.3, 0.2 };
+	private static final double[] LOW_CUT = { 90, 130, 190, 45 };
+	private static final double[][] GAIN = { { 2, 32 }, { 4, 28 }, { 14, 36 }, { 24, 50 } };
+	private static final double[][] SECOND_GAIN = { null, { 4, 16 }, { 16, 22 }, { 18, 24 } };
+	private static final double[][] THIRD_GAIN = { null, null, { 8, 14 }, null };
+	private static final double[] BIAS = { 0.25, 0.3, 0.2, 0.7 };
 	/** limits of frequencies between stages */
 	private static final double LOW_BETWEEN = 90;
-	private static final double HIGH_BETWEEN = 7500;
+	private static final double[] HIGH_BETWEEN = { 7500, 7500, 7500, 13000 };
 	/** correction of the loudness in decibels, for 0, 25, 50, 75 and 100% of drive */
-	static final double[][] LOUDNESS = { { 1.5, -3.2, -6, -7.3, -7.9 }, { -0.1, -4.6, -6.7, -7.6, -8 }, { -7.3, -7.6, -7.9, -8.2, -8.3 } };
+	static final double[][] LOUDNESS = { { 1.1, -3.8, -6.6, -8.0, -8.7 }, { -0.6, -5.2, -7.5, -8.5, -8.9 }, { -8.3, -8.6, -8.9, -9.0, -9.1 }, { -5.1, -5.2, -5.2, -5.3, -5.3 } };
 
 	private final double rate;
 	private final TGEffectValue gain = new TGEffectValue(TGEffectChain.SPEED);
@@ -36,8 +37,9 @@ class TGEffectDrive {
 	private final TGEffectFilter lowCut;
 	private final TGEffectFilter toneFilter;
 	private final TGEffectFilter constantCut;
+	private final TGEffectFilter scoop;	// a fuzz has few middle frequencies
 	private final double lowBetween;
-	private final double highBetween;
+	private double highBetween;
 	private final double[] last = new double[3];	// last value before each stage
 	private final double[] low = new double[3];
 	private final double[] high = new double[3];
@@ -49,13 +51,14 @@ class TGEffectDrive {
 		this.toneFilter = new TGEffectFilter(rate);
 		this.constantCut = new TGEffectFilter(rate).highPass(25, 0.7);
 		this.lowBetween = 1 - Math.exp(-2 * Math.PI * LOW_BETWEEN / (rate * TIMES));
-		this.highBetween = 1 - Math.exp(-2 * Math.PI * HIGH_BETWEEN / (rate * TIMES));
+		this.scoop = new TGEffectFilter(rate).peak(850, 0.6, -11);
 		this.setType(SOFT);
 	}
 
 	/** makes a click: has to be called during a silence */
 	void setType(int type) {
 		this.type = type;
+		this.highBetween = 1 - Math.exp(-2 * Math.PI * HIGH_BETWEEN[type] / (this.rate * TIMES));
 		this.lowCut.highPass(LOW_CUT[type], 0.6);
 		this.reset();
 	}
@@ -87,6 +90,7 @@ class TGEffectDrive {
 		this.lowCut.reset();
 		this.toneFilter.reset();
 		this.constantCut.reset();
+		this.scoop.reset();
 	}
 
 	private double getBias(int stage) {
@@ -126,6 +130,9 @@ class TGEffectDrive {
 		this.down[0].down(this.twice, length, samples);
 		this.constantCut.process(samples, length);
 		this.toneFilter.process(samples, length);
+		if (this.type == FUZZ) {
+			this.scoop.process(samples, length);
+		}
 		double volume = getLoudness(this.type, gainBefore);
 		double change = (getLoudness(this.type, this.gain.get()) - volume) / length;
 		for (int i = 0; i < length; i++) {
