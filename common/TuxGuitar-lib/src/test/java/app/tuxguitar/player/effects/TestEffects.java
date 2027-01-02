@@ -189,7 +189,6 @@ public class TestEffects {
 		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
 			float[] out = process(chain(preset.getSettings().toString()), in, 512);
 			double difference = loudness(out, 0, out.length) - dry;
-			System.out.println(preset.getId() + ": " + Math.round(difference * 10) / 10d + " dB, loudest " + loudest(out, 0, out.length));
 			assertTrue(Math.abs(difference) < 6, preset.getId() + ": " + difference);
 			assertTrue(loudest(out, 0, out.length) < 0.95);
 		}
@@ -207,7 +206,6 @@ public class TestEffects {
 					right += energy(out, RATE, f);
 				}
 				double wrong = 10 * Math.log10(Math.max(1e-15, all - right) / all);
-				System.out.println(type + " " + frequency + " Hz: wrong frequencies " + Math.round(wrong) + " dB");
 				assertTrue(wrong < -55, type + " " + frequency + ": " + wrong);
 			}
 		}
@@ -279,7 +277,6 @@ public class TestEffects {
 			double usual = Math.max(click(out, 80 * 512, 100 * 512), click(out, 140 * 512, 160 * 512));
 			double changed = click(out, 100 * 512, 140 * 512);
 			double reference = 0.3 * Math.pow(2 * Math.PI * 220 / RATE, 3);
-			System.out.println(change[1].replace(base, "") + ": " + changed / reference + ", before and after " + usual / reference);
 			assertTrue(changed < 0.002, change[1] + ": " + changed + " " + usual);
 		}
 	}

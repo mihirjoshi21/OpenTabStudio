@@ -221,6 +221,17 @@ public class TGEffectsDialog implements TGEventListener {
 			});
 			layout.set(this.cabinetButton, row, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, true, false, 1, 3);
 		}
+		if (block.equals("drive")) {
+			UIButton button = factory.createButton(panel);
+			button.setText(TuxGuitar.getProperty("amp-effects.drive.open"));
+			button.setToolTipText(TuxGuitar.getProperty("amp-effects.drive.open.tip"));
+			button.addSelectionListener(new UISelectionListener() {
+				public void onSelect(UISelectionEvent event) {
+					TGEffectsDialog.this.openCapture();
+				}
+			});
+			layout.set(button, row, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, true, false, 1, 3);
+		}
 		return panel;
 	}
 
@@ -277,8 +288,9 @@ public class TGEffectsDialog implements TGEventListener {
 		this.elements.add(() -> {
 			scale.setValue((int) Math.round((this.settings.get(id) - control.getMinimum()) / control.getStep()));
 			this.showValue(control, value);
-			// the time is not used when the delay follows the tempo
-			scale.setEnabled(!id.equals("delay.time") || this.settings.getOption("delay.sync").equals("off"));
+			// the time is not used when the delay follows the tempo, a capture has its own tone
+			scale.setEnabled(id.equals("delay.time") ? this.settings.getOption("delay.sync").equals("off")
+				: !id.equals("drive.tone") || !this.settings.getOption("drive.type").equals(TGEffectSettings.FILE));
 		});
 	}
 
@@ -334,8 +346,13 @@ public class TGEffectsDialog implements TGEventListener {
 			distorted = false;
 		} else if (this.settings.getNeededFile() != null && TGEffectFiles.getInstance(this.context).findCabinet(this.settings.getNeededFile()) == null) {
 			text = TuxGuitar.getProperty("amp-effects.note.missing-file", new String[] { this.settings.getNeededFile() });
+		} else if (this.settings.getNeededCapture() != null && TGEffectFiles.getInstance(this.context).findCapture(this.settings.getNeededCapture()) == null) {
+			text = TuxGuitar.getProperty("amp-effects.note.missing-capture", new String[] { this.settings.getNeededCapture() });
 		} else if (distorted) {
 			text = TuxGuitar.getProperty("amp-effects.note.distorted");
+		} else if (this.settings.getNeededCapture() != null) {
+			text = TuxGuitar.getProperty("amp-effects.note.capture", new String[] { this.settings.getNeededCapture() });
+			text += (this.settings.getNeededFile() == null ? "" : " " + TuxGuitar.getProperty("amp-effects.note.file", new String[] { this.settings.getNeededFile() }));
 		} else if (this.settings.getNeededFile() != null) {
 			text = TuxGuitar.getProperty("amp-effects.note.file", new String[] { this.settings.getNeededFile() });
 		}
@@ -347,8 +364,10 @@ public class TGEffectsDialog implements TGEventListener {
 		TGEffectPreset preset = TGEffectPreset.find(id);
 		if (preset != null) {
 			String file = this.settings.getCabinetFile();
+			String capture = this.settings.getCaptureFile();
 			this.settings = preset.getSettings();
 			this.settings.setCabinetFile(file);
+			this.settings.setCaptureFile(capture);
 		} else {
 			this.settings.setPreset("");
 		}
@@ -361,8 +380,35 @@ public class TGEffectsDialog implements TGEventListener {
 			this.showSettings();	// until a file is chosen
 			return;
 		}
+		if (id.equals("drive.type") && option.equals(TGEffectSettings.FILE) && this.settings.getCaptureFile().isEmpty()) {
+			this.openCapture();
+			this.showSettings();
+			return;
+		}
 		this.settings.setOption(id, option);
 		this.save();
+	}
+
+	private void openCapture() {
+		UIFileChooser chooser = TGApplication.getInstance(this.context).getFactory().createOpenFileChooser(this.dialog);
+		chooser.setSupportedFormats(new ArrayList<UIFileChooserFormat>(Arrays.asList(new UIFileChooserFormat(TuxGuitar.getProperty("amp-effects.drive.files"), Arrays.asList("nam")))));
+		chooser.choose(file -> this.setCapture(file));
+	}
+
+	/** @param file null if nothing was chosen */
+	public void setCapture(File file) {
+		if (file != null && this.isOpen()) {
+			try {
+				this.settings.setCaptureFile(TGEffectFiles.getInstance(this.context).addCapture(file));
+				this.settings.setOption("drive.type", TGEffectSettings.FILE);
+				this.settings.set("drive.gain", 50);	// the level for which captures are made
+				this.settings.setOn("drive", true);
+				this.settings.setOn("", true);
+				this.save();
+			} catch (IOException e) {
+				TGMessageDialogUtil.errorMessage(this.context, this.dialog, TuxGuitar.getProperty("amp-effects.drive.unsupported", new String[] { file.getName() }));
+			}
+		}
 	}
 
 	private void openCabinet() {

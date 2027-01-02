@@ -9,6 +9,7 @@ class TGEffectDrive {
 	static final int SOFT = 0;
 	static final int CRUNCH = 1;
 	static final int HIGH = 2;
+	static final int FILE = 3;	// an amp capture: another class plays it
 
 	private static final int TIMES = 8;
 

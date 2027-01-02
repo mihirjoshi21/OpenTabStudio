@@ -14,7 +14,7 @@ class Effects {
 		TGEffectSettings settings = TGEffectSettings.parse(text);
 		Json json = new Json().object(null);
 		json.add("text", settings.toString()).add("on", settings.isOn()).add("preset", settings.getPreset()).add("file", settings.getCabinetFile())
-			.add("needed", settings.getNeededFile() != null).add("tail", settings.getTail(tempo));
+			.add("needed", settings.getNeededFile() != null).add("captureFile", settings.getCaptureFile()).add("capture", settings.getNeededCapture() != null).add("tail", settings.getTail(tempo));
 		json.list("blocks");
 		addBlock(json, settings, "");
 		for (String block : TGEffectSettings.BLOCKS) {
@@ -35,7 +35,10 @@ class Effects {
 				if (control.getOptions().length > 0) {
 					json.add("option", settings.getOption(control.getId())).list("options");
 					for (String option : control.getOptions()) {
-						json.add(null, option);
+						// captures are too slow for a browser: they are only shown if the song has one
+						if (!control.getId().equals("drive.type") || !option.equals(TGEffectSettings.FILE) || settings.getOption(control.getId()).equals(option)) {
+							json.add(null, option);
+						}
 					}
 					json.end();
 				} else {

@@ -42,10 +42,12 @@ public class TGEffectChain {
 	private final TGEffectValue delayMix = value();
 	private final TGEffectValue reverbOn = value();
 	private final TGEffectValue reverbMix = value();
+	private final TGEffectValue captureGain = value();
 	private final TGEffectValue[] all = { this.on, this.sound, this.level, this.width, this.gateOn, this.compressorOn, this.driveOn, this.driveLevel, this.ampOn,
-		this.tones[0], this.tones[1], this.tones[2], this.tones[3], this.cabinetOn, this.chorusMix, this.chorusDepth, this.tremoloDepth, this.delayOn, this.delayMix, this.reverbOn, this.reverbMix };
+		this.tones[0], this.tones[1], this.tones[2], this.tones[3], this.cabinetOn, this.chorusMix, this.chorusDepth, this.tremoloDepth, this.delayOn, this.delayMix, this.reverbOn, this.reverbMix, this.captureGain };
 
 	private final TGEffectDrive drive;
+	private TGEffectAmplifier amplifier;	// instead of the drive, if there is one
 	private final TGEffectFilter[] toneFilters;
 	private TGEffectCabinet cabinet;
 	private TGEffectCabinet cabinetRight;	// only for a recorded response with 2 channels
@@ -91,6 +93,7 @@ public class TGEffectChain {
 		private int driveType;
 		private int cabinetType;
 		private TGImpulseResponse response;
+		private TGEffectAmplifier amplifier;
 		private TGEffectCabinet cabinet;
 		private TGEffectCabinet cabinetRight;
 	}
@@ -121,9 +124,16 @@ public class TGEffectChain {
 
 	/** heard at once, also while the song is played. @param response of the speaker cabinet, null if it is not needed or not there: then the usual one is used */
 	public void set(TGEffectSettings settings, TGImpulseResponse response) {
+		this.set(settings, response, null);
+	}
+
+	/** @param amplifier an amp capture, null if it is not needed or not there: then the usual distortion is used */
+	public void set(TGEffectSettings settings, TGImpulseResponse response, TGEffectAmplifier amplifier) {
 		Change change = new Change();
 		change.settings = settings;
 		change.driveType = (int) settings.get("drive.type");
+		change.amplifier = (change.driveType == TGEffectDrive.FILE ? amplifier : null);
+		change.driveType = (change.driveType == TGEffectDrive.FILE ? TGEffectDrive.CRUNCH : change.driveType);
 		change.cabinetType = (int) settings.get("cab.type");
 		change.response = (change.cabinetType == TGEffectCabinet.FILE ? response : null);
 		Change last = this.change;
@@ -171,7 +181,7 @@ public class TGEffectChain {
 	private void apply(Change change) {
 		TGEffectSettings s = change.settings;
 		this.settings = s;
-		boolean replace = (this.current == null || this.current.driveType != change.driveType || this.current.cabinet != change.cabinet);
+		boolean replace = (this.current == null || this.current.driveType != change.driveType || this.current.amplifier != change.amplifier || this.current.cabinet != change.cabinet);
 		this.on.setTarget(s.isOn() ? 1 : 0);
 		this.level.setTarget(volume(s.get("level")));
 		boolean amplifier = (s.isOn("drive") || s.isOn("amp") || s.isOn("cab"));
@@ -188,6 +198,7 @@ public class TGEffectChain {
 		this.driveOn.setTarget(s.isOn("drive") ? 1 : 0);
 		this.driveLevel.setTarget(volume(s.get("drive.level")));
 		this.drive.set(s.get("drive.gain") / 100, s.get("drive.tone") / 100);
+		this.captureGain.setTarget(s.get("drive.gain") / 100);
 		this.ampOn.setTarget(s.isOn("amp") ? 1 : 0);
 		this.tones[0].setTarget((s.get("amp.bass") - 5) * 2.4);
 		this.tones[1].setTarget((s.get("amp.middle") - 5) * 2);
@@ -226,6 +237,10 @@ public class TGEffectChain {
 		if (this.current == null || this.current.driveType != change.driveType) {
 			this.drive.setType(change.driveType);
 		}
+		if (this.amplifier != change.amplifier) {
+			this.amplifier = change.amplifier;
+			this.resetDrive();
+		}
 		this.cabinet = change.cabinet;
 		this.cabinetRight = change.cabinetRight;
 		this.current = change;
@@ -253,8 +268,15 @@ public class TGEffectChain {
 		this.toneFilters[3].peak(4200, 0.8, this.tones[3].get());
 	}
 
-	private void reset() {
+	private void resetDrive() {
 		this.drive.reset();
+		if (this.amplifier != null) {
+			this.amplifier.reset();
+		}
+	}
+
+	private void reset() {
+		this.resetDrive();
 		this.cabinet.reset();
 		if (this.cabinetRight != null) {
 			this.cabinetRight.reset();
@@ -388,7 +410,7 @@ public class TGEffectChain {
 	/** a block which is off does not keep an old sound */
 	private void forget(TGEffectValue value) {
 		if (value == this.driveOn) {
-			this.drive.reset();
+			this.resetDrive();
 		} else if (value == this.cabinetOn) {
 			this.cabinet.reset();
 			if (this.cabinetRight != null) {
@@ -474,7 +496,11 @@ public class TGEffectChain {
 			for (int i = 0; i < length; i++) {
 				this.a[i] = x[i] / REFERENCE;
 			}
-			this.drive.process(this.a, length);
+			if (this.amplifier != null) {
+				this.amplifier.process(this.a, length, this.captureGain.get());
+			} else {
+				this.drive.process(this.a, length);
+			}
 			double volume = this.driveLevel.getPrevious() * REFERENCE;
 			double change = (this.driveLevel.get() * REFERENCE - volume) / length;
 			for (int i = 0; i < length; i++) {
