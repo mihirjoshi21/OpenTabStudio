@@ -254,12 +254,12 @@ public class TGTableMixer {
 		/** a mark shows that the channel has effects */
 		void updateEffects() {
 			TGEffectSettings settings = TGEffectSettings.get(this.channel);
-			String text = TuxGuitar.getProperty("effects.short") + (settings.isOn() ? " \u2022" : "");
+			String text = TuxGuitar.getProperty("amp-effects.short") + (settings.isOn() ? " \u2022" : "");
 			if (!text.equals(this.effectsButton.getText())) {
 				this.effectsButton.setText(text);
 			}
 			boolean preset = (settings.isOn() && TGEffectPreset.find(settings.getPreset()) != null);
-			this.effectsButton.setToolTipText(TuxGuitar.getProperty("effects") + (preset ? ": " + TuxGuitar.getProperty("effects.preset." + settings.getPreset()) : ""));
+			this.effectsButton.setToolTipText(TuxGuitar.getProperty("amp-effects") + (preset ? ": " + TuxGuitar.getProperty("amp-effects.preset." + settings.getPreset()) : ""));
 		}
 
 		UIControl getScale() {
