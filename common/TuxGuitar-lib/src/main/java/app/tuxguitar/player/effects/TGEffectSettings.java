@@ -20,6 +20,7 @@ import app.tuxguitar.song.models.TGChannelParameter;
  * "block.on" switches a block on. A name which is not known is ignored, a value which is not there (or not valid) is the default one.
  * In names of files "%", ";", "=" and line ends are written as % and 2 hexadecimal digits. Files themselves are not in the song:
  * only their name without folder, each computer or browser keeps its own copy or path.
+ * "drive.type=file" with "drive.file" is an amp capture (.nam). Where it is missing, or can not be played, "crunch" is used.
  * A channel without this parameter, or without "on=1", sounds as if there were no effects at all.
  */
 public class TGEffectSettings {
@@ -107,6 +108,7 @@ public class TGEffectSettings {
 	private final Map<String, Double> numbers = new HashMap<String, Double>();
 	private String preset = "";
 	private String cabinetFile = "";
+	private String captureFile = "";
 
 	private static List<Control> createControls() {
 		List<Control> list = new ArrayList<Control>();
@@ -114,7 +116,7 @@ public class TGEffectSettings {
 		list.add(new Control("gate.threshold", "dB", -80, -30, 1, -60));
 		list.add(new Control("comp.amount", "%", 0, 100, 1, 40));
 		list.add(new Control("comp.attack", "ms", 1, 50, 1, 10));
-		list.add(options("drive.type", "soft", "crunch", "high"));
+		list.add(options("drive.type", "soft", "crunch", "high", FILE));
 		list.add(new Control("drive.gain", "%", 0, 100, 1, 40));
 		list.add(new Control("drive.tone", "%", 0, 100, 1, 50));
 		list.add(new Control("drive.level", "dB", -20, 12, 1, 0));
@@ -169,6 +171,8 @@ public class TGEffectSettings {
 			this.preset = decode(value);
 		} else if (id.equals("cab.file")) {
 			this.cabinetFile = decode(value);
+		} else if (id.equals("drive.file")) {
+			this.captureFile = decode(value);
 		} else if (id.equals("on") || (id.endsWith(".on") && isBlock(id.substring(0, id.length() - 3)))) {
 			this.numbers.put(id, value.equals("1") ? 1d : 0d);
 		} else if (control != null && control.getOptions().length > 0) {
@@ -276,9 +280,23 @@ public class TGEffectSettings {
 		this.cabinetFile = cabinetFile;
 	}
 
-	/** @return file which is needed for the sound, null if there is not any */
+	/** @return file of the speaker cabinet which is needed for the sound, null if there is not any */
 	public String getNeededFile() {
 		return (this.isOn() && this.isOn("cab") && FILE.equals(this.getOption("cab.type")) && !this.cabinetFile.isEmpty() ? this.cabinetFile : null);
+	}
+
+	/** name of the amp capture, without its folder */
+	public String getCaptureFile() {
+		return this.captureFile;
+	}
+
+	public void setCaptureFile(String captureFile) {
+		this.captureFile = captureFile;
+	}
+
+	/** @return amp capture which is needed for the sound, null if there is not any */
+	public String getNeededCapture() {
+		return (this.isOn() && this.isOn("drive") && FILE.equals(this.getOption("drive.type")) && !this.captureFile.isEmpty() ? this.captureFile : null);
 	}
 
 	/** seconds which are heard after the last note, at most */
@@ -327,6 +345,9 @@ public class TGEffectSettings {
 		}
 		if (!this.cabinetFile.isEmpty()) {
 			text.append(";cab.file=").append(encode(this.cabinetFile));
+		}
+		if (!this.captureFile.isEmpty()) {
+			text.append(";drive.file=").append(encode(this.captureFile));
 		}
 		return text.toString();
 	}

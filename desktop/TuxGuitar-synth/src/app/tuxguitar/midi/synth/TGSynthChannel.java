@@ -1,10 +1,14 @@
 // Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth;
 
+import java.io.IOException;
+
 import app.tuxguitar.player.base.MidiChannel;
 import app.tuxguitar.player.base.MidiControllers;
 import app.tuxguitar.player.base.MidiParameters;
 import app.tuxguitar.player.base.MidiPlayerException;
+import app.tuxguitar.player.effects.TGAmpCapture;
+import app.tuxguitar.player.effects.TGAmpCaptureAmplifier;
 import app.tuxguitar.player.effects.TGEffectChain;
 import app.tuxguitar.player.effects.TGEffectFiles;
 import app.tuxguitar.player.effects.TGEffectSettings;
@@ -29,6 +33,8 @@ public class TGSynthChannel implements MidiChannel {
 	private volatile TGEffectChain effects;	// only created when a song needs it
 	private String effectSettings;
 	private TGImpulseResponse effectCabinet;
+	private TGAmpCapture effectCapture;
+	private TGAmpCaptureAmplifier effectAmplifier;
 
 	public TGSynthChannel(TGSynthModel synthesizer, int id){
 		this.synthesizer = synthesizer;
@@ -176,14 +182,27 @@ public class TGSynthChannel implements MidiChannel {
 		}
 	}
 
+	private void updateCapture(TGAmpCapture capture) {
+		if( capture != this.effectCapture ) {
+			try {
+				this.effectAmplifier = (capture != null ? new TGAmpCaptureAmplifier(capture, TGAudioBuffer.SAMPLE_RATE) : null);
+			} catch (IOException e) {
+				this.effectAmplifier = null;	// the usual distortion is used
+			}
+			this.effectCapture = capture;
+		}
+	}
+
 	/** amplifier and pedals. They work with any program, also when it is changed in the song */
 	private void updateEffects(String text) {
 		if( text != null || this.effects != null ) {
 			TGEffectSettings settings = TGEffectSettings.parse(text);
 			TGImpulseResponse cabinet = TGEffectFiles.getInstance(this.synthesizer.getContext()).findCabinet(settings.getNeededFile());
-			if( !String.valueOf(text).equals(this.effectSettings) || cabinet != this.effectCabinet ) {
+			TGAmpCapture capture = TGEffectFiles.getInstance(this.synthesizer.getContext()).findCapture(settings.getNeededCapture());
+			if( !String.valueOf(text).equals(this.effectSettings) || cabinet != this.effectCabinet || capture != this.effectCapture ) {
+				this.updateCapture(capture);
 				TGEffectChain effects = (this.effects != null ? this.effects : new TGEffectChain(TGAudioBuffer.SAMPLE_RATE));
-				effects.set(settings, cabinet);
+				effects.set(settings, cabinet, this.effectAmplifier);
 				this.effects = effects;
 				this.effectSettings = String.valueOf(text);
 				this.effectCabinet = cabinet;

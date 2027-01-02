@@ -231,6 +231,27 @@ public class EffectsScenario {
 		app.clickButton(dialog, text("amp-effects.use-clean-guitar"));
 		app.check("clean guitar", app.eventually(() -> channel(app, 1).getProgram() == 27));
 
+		// amp capture: a very small one with any numbers, it is not from a real amplifier
+		StringBuilder weights = new StringBuilder();
+		for (int i = 0; i < 386; i++) {
+			weights.append(i == 0 ? "" : ",").append(0.6 * Math.sin(1.7 * i + (i * i) % 7));
+		}
+		File capture = new File(output, "My amp.nam");
+		Files.write(capture.toPath(), ("{\"architecture\":\"LSTM\",\"config\":{\"input_size\":1,\"hidden_size\":5,\"num_layers\":2},\"weights\":[" + weights + "]}").getBytes("UTF-8"));
+		byte[] withoutCapture = export(app);
+		app.ui(() -> {
+			TGEffectsDialog.getInstance(context()).setCapture(capture);
+			return null;
+		});
+		app.check("capture is in the song, without its folder", app.eventually(() -> "My amp.nam".equals(settings(app, 1).getNeededCapture()))
+			&& !TGEffectSettings.getText(channel(app, 1)).contains(output.getName()));
+		app.check("name of the capture is shown", app.eventually(() -> hasText(app, dialog, "My amp.nam")));
+		app.capture(dialog, "07-amp-capture");
+		app.check("tone is not used for a capture: " + app.ui(() -> AppDriver.controls(dialog, org.eclipse.swt.widgets.Scale.class).stream().filter(scale -> !scale.isEnabled()).count()),
+			app.ui(() -> AppDriver.controls(dialog, org.eclipse.swt.widgets.Scale.class).stream().filter(scale -> !scale.isEnabled()).count()) == 1);
+		byte[] withCapture = export(app);
+		app.check("capture is heard", !java.util.Arrays.equals(withCapture, withoutCapture) && loudness(withCapture, 0, dry.length) > -50);
+
 		// off: same sound as before
 		toggle(app, dialog, text("amp-effects.on"));
 		app.check("off", app.eventually(() -> !settings(app, 1).isOn()));
