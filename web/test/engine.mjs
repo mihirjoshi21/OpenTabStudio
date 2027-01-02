@@ -21,7 +21,7 @@ const makers = [
 	() => ['triplet-feel', 1 + random(3), 'false'], () => ['repeat-open'], () => ['repeat-close', random(3)], () => ['repeat-ending', random(4)], () => ['marker', pick(['Verse', ''])], () => ['line-break'],
 	() => ['direction', pick(['segno', 'coda', 'da-capo', 'fine'])], () => ['add-track', pick([25, 33, 40, 0]), pick(['true', 'false']), 'New'], () => ['remove-track', 2], () => ['clone-track', 1], () => ['move-track', 1, 'down'],
 	() => ['set-track', 1, 'Lead', 30, pick(['', '62,57,53,48,43,38', '64,59,55,50,45,40,35', '67,62,57,52']), random(3), pick(['true', 'false'])], () => ['lyrics', 1, 'one two-three', 1],
-	() => ['mute', 1, random(2)], () => ['volume', 1, random(128)], () => ['song', 'Title', 'Artist é', 'Album', 'a', '2026', '', '', '', 'two\\lines'], () => ['voice', random(2)], () => ['select-measure'], () => ['select-none'],
+	() => ['mute', 1, random(2)], () => ['volume', 1, random(128)], () => ['effects', 1, pick(['', '1;on=1;drive.on=1;drive.type=high;cab.on=1;cab.type=file;cab.file=a%3bb.wav', '1;preset=rock;on=1;delay.on=1;delay.sync=8d'])], () => ['song', 'Title', 'Artist é', 'Album', 'a', '2026', '', '', '', 'two\\lines'], () => ['voice', random(2)], () => ['select-measure'], () => ['select-none'],
 	() => ['undo'], () => ['undo'], () => ['redo'], () => ['digit', random(10)], () => ['digit', random(10)], () => ['track', 1 + random(3)], () => ['go-to', 1 + random(6)], () => ['song-end', 'false'], () => ['measure-end', 'true'],
 ];
 const commands = Array.from({ length: +(process.env.COUNT || 150) }, () => pick(makers)().map(String));

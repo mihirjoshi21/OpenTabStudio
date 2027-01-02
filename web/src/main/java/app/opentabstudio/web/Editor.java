@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.tuxguitar.graphics.control.TGFactoryImpl;
+import app.tuxguitar.player.effects.TGEffectSettings;
 import app.tuxguitar.song.factory.TGFactory;
 import app.tuxguitar.song.helpers.TGStoredBeatList;
 import app.tuxguitar.song.managers.TGMeasureManager;
@@ -994,6 +995,13 @@ public class Editor {
 		this.revision ++;
 	}
 
+	/** also not in the undo list. @param settings empty to remove the effects. Tracks with the same channel have the same effects */
+	private void setEffects(int track, String settings) {
+		TGChannel channel = this.manager.getChannel(this.song, this.song.getTrack(track - 1).getChannelId());
+		TGEffectSettings.set(this.factory, channel, settings.isEmpty() ? null : TGEffectSettings.parse(settings));
+		this.revision ++;
+	}
+
 	/** @param tuning sounds of strings from the highest one */
 	private void setTrack(int number, String name, int program, int[] tuning, int capo, boolean keepFrets) {
 		this.anchorMeasure = -1;
@@ -1215,6 +1223,7 @@ public class Editor {
 				});
 				break;
 			case "mute": case "solo": case "volume": case "pan": this.setMixer(command, number(args[0]), number(args[1])); break;
+			case "effects": this.setEffects(number(args[0]), args[1]); break;
 			case "song": this.change(true, () -> this.manager.setProperties(this.song, args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8])); break;
 			default: throw new IllegalArgumentException("Unknown command " + command);
 		}
@@ -1295,7 +1304,8 @@ public class Editor {
 				.add("percussion", track.isPercussion()).add("program", channel == null ? 0 : channel.getProgram()).add("volume", channel == null ? 127 : channel.getVolume())
 				.add("pan", channel == null ? 64 : channel.getBalance()).add("reverb", channel == null ? 0 : channel.getReverb()).add("capo", track.getCapo())
 				.add("maxFret", track.getMaxFret()).add("color", "rgb(" + color.getR() + "," + color.getG() + "," + color.getB() + ")")
-				.add("lyrics", track.getLyrics().getLyrics()).add("lyricsFrom", track.getLyrics().getFrom());
+				.add("lyrics", track.getLyrics().getLyrics()).add("lyricsFrom", track.getLyrics().getFrom())
+				.add("effects", channel == null || TGEffectSettings.getText(channel) == null ? "" : TGEffectSettings.getText(channel));
 			json.list("tuning");
 			for (TGString string : track.getStrings()) {
 				json.add(null, string.getValue());

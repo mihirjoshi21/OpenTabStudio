@@ -24,9 +24,10 @@ public class Playback {
 	public static final int BEND = 2;
 	public static final int CONTROL = 3;
 	public static final int PROGRAM = 4;
+	/** first value is the duration of a quarter in microseconds */
+	public static final int TEMPO = 5;
 
 	private static final int METRONOME = 1000;
-	private static final int TEMPO = 5;
 
 	private final TGSong song;
 	private final double[] events;
@@ -76,7 +77,6 @@ public class Playback {
 		double start = this.getStartTick();
 		List<double[]> tempos = new ArrayList<double[]>();
 		tempos.add(new double[] { start, 0, 60d / 120 / TGDuration.QUARTER_TIME });
-		int count = 0;
 		for (double[] event : list) {
 			if (event[1] == TEMPO) {
 				double[] last = tempos.get(tempos.size() - 1);
@@ -86,8 +86,6 @@ public class Playback {
 					tempos.remove(tempos.size() - 1);
 				}
 				tempos.add(tempo);
-			} else {
-				count ++;
 			}
 		}
 		this.tempoTicks = new double[tempos.size()];
@@ -98,14 +96,12 @@ public class Playback {
 			this.tempoTimes[i] = tempos.get(i)[1];
 			this.tempoSeconds[i] = tempos.get(i)[2];
 		}
-		this.events = new double[count * SIZE];
+		this.events = new double[list.size() * SIZE];
 		int position = 0;
 		for (double[] event : list) {
-			if (event[1] != TEMPO) {
-				event[0] = this.getTime(event[0]);
-				System.arraycopy(event, 0, this.events, position, SIZE);
-				position += SIZE;
-			}
+			event[0] = this.getTime(event[0]);
+			System.arraycopy(event, 0, this.events, position, SIZE);
+			position += SIZE;
 		}
 	}
 

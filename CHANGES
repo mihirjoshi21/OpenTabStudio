@@ -1,5 +1,6 @@
 OpenTabStudio, next version, changes:
 
+* Amp and pedal effects for each track (menu Track, or FX in the mixer): noise gate, compressor, distortion, tone, speaker cabinet or own impulse response, chorus, tremolo, delay and reverb, with presets. They are saved in the song, heard in exported sounds, and the same in the web version
 * Recorded guitars of the FreePats project for nylon, jazz, clean and distorted guitar
 * Golpe, dead slap, pick scrape, tapping, wah, rasgueado and tenuto are heard when a song is played
 * Sound font with a known licence in all versions, made by misc/soundfont/make.sh. Magic Sound Font is removed
