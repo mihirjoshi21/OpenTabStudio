@@ -8,7 +8,17 @@
 
 name: MacOS Java CI with Maven
 
-on: [push]
+# GitHub has few Mac computers: a job fails when none is free within 15 minutes ("not acquired by Runner").
+# So it does not run for each branch: pull requests are tested on Linux by pull-request.yml.
+# After such a failure: "Re-run failed jobs", nothing is wrong in the code.
+on:
+  push:
+    branches: [ develop ]
+  workflow_dispatch:
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
 #on:
 #  push:
 #    branches: [ "master" ]
