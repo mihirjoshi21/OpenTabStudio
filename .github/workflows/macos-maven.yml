@@ -1,36 +1,18 @@
-# This workflow will build a Java project with Maven, and cache/restore any dependencies to improve the workflow execution time
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-java-with-maven
-
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
+# The application for macOS is made on Linux: GitHub has few Mac computers, and a job fails when none is free within
+# 15 minutes. Only the download (misc/macos/package.sh: Java included, signature, disk image) needs a Mac.
 name: MacOS Java CI with Maven
 
-# GitHub has few Mac computers: a job fails when none is free within 15 minutes ("not acquired by Runner").
-# So it does not run for each branch: pull requests are tested on Linux by pull-request.yml.
-# After such a failure: "Re-run failed jobs", nothing is wrong in the code.
-on:
-  push:
-    branches: [ develop ]
-  workflow_dispatch:
-
-concurrency:
-  group: macos-${{ github.ref }}
-  cancel-in-progress: true
-#on:
-#  push:
-#    branches: [ "master" ]
-#  pull_request:
-#    branches: [ "master" ]
+on: [push]
 
 jobs:
   build-macOS:
+    runs-on: ubuntu-latest
     strategy:
       matrix:
-          os: [macos-15]
-    runs-on: ${{ matrix.os }}
+        arch: [aarch64, x86_64]
+    env:
+      SWT: swt-4.37-cocoa-macosx-${{ matrix.arch }}
+      APP: tuxguitar-9.99-SNAPSHOT-macosx-${{ matrix.arch }}-swt-cocoa
     steps:
     - uses: actions/checkout@v5
     - name: Set up JDK 21
@@ -39,26 +21,22 @@ jobs:
         java-version: '21'
         distribution: 'temurin'
         cache: maven
-    - name : Set value of TUX_ARCH
-      run:  echo "TUX_ARCH=`uname -m | sed 's/arm64/aarch64/'`" >> "$GITHUB_ENV"
-    - name : Set value of SWT_VERSION
-      run:  echo "SWT_VERSION=4.37" >> "$GITHUB_ENV"
-    - name : Download SWT
-      run: curl -o swt-${{ env.SWT_VERSION }}-cocoa-macosx-${{ env.TUX_ARCH }}.zip https://archive.eclipse.org/eclipse/downloads/drops4/R-4.37-202509050730/swt-${{ env.SWT_VERSION }}-cocoa-macosx-${{ env.TUX_ARCH }}.zip
-    - name : install SWT
-      run: mkdir swt-${{ env.SWT_VERSION }}-cocoa-macosx-${{ env.TUX_ARCH }} && cd swt-${{ env.SWT_VERSION }}-cocoa-macosx-${{ env.TUX_ARCH }} && unzip ../swt-${{ env.SWT_VERSION }}-cocoa-macosx-${{ env.TUX_ARCH }}.zip && mvn install:install-file -Dfile=swt.jar -DgroupId=org.eclipse.swt -DartifactId=org.eclipse.swt.cocoa.macosx -Dpackaging=jar -Dversion=${{ env.SWT_VERSION }}
+    - name: Install SWT
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/swt.zip" "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.37-202509050730/$SWT.zip"
+        unzip -q "$RUNNER_TEMP/swt.zip" swt.jar -d "$RUNNER_TEMP"
+        mvn -B -q install:install-file -Dfile="$RUNNER_TEMP/swt.jar" -DgroupId=org.eclipse.swt -DartifactId=org.eclipse.swt.cocoa.macosx -Dpackaging=jar -Dversion=4.37
     - name: Make the sound font
       run: misc/soundfont/make.sh
     - name: Build with Maven
-      run: cd desktop/build-scripts/tuxguitar-macosx-swt-cocoa && mvn -e clean verify
-    - name: Rename app depending of arch
-      run: mv desktop/build-scripts/tuxguitar-macosx-swt-cocoa/target/tuxguitar-9.99-SNAPSHOT-macosx-swt-cocoa.app desktop/build-scripts/tuxguitar-macosx-swt-cocoa/target/tuxguitar-9.99-SNAPSHOT-macosx-${{ env.TUX_ARCH }}-swt-cocoa.app
+      run: cd desktop/build-scripts/tuxguitar-macosx-swt-cocoa && mvn -B -e clean verify -P -platform-linux -P platform-macos-cocoa
+    - name: Pack the application
+      # an archive keeps the permission to start the program
+      run: |
+        cd desktop/build-scripts/tuxguitar-macosx-swt-cocoa/target
+        mv tuxguitar-9.99-SNAPSHOT-macosx-swt-cocoa.app "$APP.app"
+        tar czf "$APP.tar.gz" "$APP.app"
     - uses: actions/upload-artifact@v4
       with:
-        name: Package-MacOS-${{ matrix.os }}
-        path: desktop/build-scripts/tuxguitar-macosx-swt-cocoa/target/tuxguitar-9.99-SNAPSHOT-macosx-${{ env.TUX_ARCH }}-swt-cocoa.app
-
-
-    # Optional: Uploads the full dependency graph to GitHub to improve the quality of Dependabot alerts this repository can receive
-    ##- name: Update dependency graph
-    ##  uses: advanced-security/maven-dependency-submission-action@571e99aab1055c2e71a1e2309b9691de18d6b7d6
+        name: Package-MacOS-${{ matrix.arch }}
+        path: desktop/build-scripts/tuxguitar-macosx-swt-cocoa/target/${{ env.APP }}.tar.gz
