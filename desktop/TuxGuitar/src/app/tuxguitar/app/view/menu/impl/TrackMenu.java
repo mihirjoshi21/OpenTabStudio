@@ -161,7 +161,7 @@ public class TrackMenu extends TGMenuItem {
 			setMenuItemTextAndAccelerator(this.showScore, TGToggleTrackDisplayAction.NAME_SCORE, TGToggleTrackDisplayAction.NAME_SCORE);
 			setMenuItemTextAndAccelerator(this.showTablature, TGToggleTrackDisplayAction.NAME_TABLATURE, TGToggleTrackDisplayAction.NAME_TABLATURE);
 			setMenuItemTextAndAccelerator(this.audioTrack, "audio-track", TGOpenAudioTrackDialogAction.NAME);
-			setMenuItemTextAndAccelerator(this.effects, "effects.menu", TGOpenEffectsDialogAction.NAME);
+			setMenuItemTextAndAccelerator(this.effects, "amp-effects.menu", TGOpenEffectsDialogAction.NAME);
 			setMenuItemTextAndAccelerator(this.lyrics, "track.lyrics", TGToggleLyricEditorAction.NAME);
 			setMenuItemTextAndAccelerator(this.properties, "track.properties", TGOpenTrackPropertiesDialogAction.NAME);
 		}

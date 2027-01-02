@@ -139,13 +139,13 @@ public class TGEffectsDialog implements TGEventListener {
 		UICheckBox on = this.createCheckBox(factory, top, "");
 		topLayout.set(on, 1, 1, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, false, false);
 		UILabel presetLabel = factory.createLabel(top);
-		presetLabel.setText(TuxGuitar.getProperty("effects.preset") + ":");
+		presetLabel.setText(TuxGuitar.getProperty("amp-effects.preset") + ":");
 		topLayout.set(presetLabel, 1, 2, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, true, false);
 		this.presets = factory.createDropDownSelect(top);
 		topLayout.set(this.presets, 1, 3, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, false, false, 1, 1, 180f, null, null);
-		this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("effects.preset.none"), ""));
+		this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects.preset.none"), ""));
 		for (TGEffectPreset preset : TGEffectPreset.PRESETS) {
-			this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("effects.preset." + preset.getId()), preset.getId()));
+			this.presets.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects.preset." + preset.getId()), preset.getId()));
 		}
 		this.presets.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
@@ -176,7 +176,7 @@ public class TGEffectsDialog implements TGEventListener {
 		this.note = factory.createLabel(bottom);
 		bottomLayout.set(this.note, 1, 1, UITableLayout.ALIGN_FILL, UITableLayout.ALIGN_CENTER, true, false, 1, 1, NOTE_WIDTH, null, null);
 		this.cleanButton = factory.createButton(bottom);
-		this.cleanButton.setText(TuxGuitar.getProperty("effects.use-clean-guitar"));
+		this.cleanButton.setText(TuxGuitar.getProperty("amp-effects.use-clean-guitar"));
 		this.cleanButton.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
 				TGEffectsDialog.this.useCleanGuitar();
@@ -212,8 +212,8 @@ public class TGEffectsDialog implements TGEventListener {
 		}
 		if (block.equals("cab")) {
 			this.cabinetButton = factory.createButton(panel);
-			this.cabinetButton.setText(TuxGuitar.getProperty("effects.cab.open"));
-			this.cabinetButton.setToolTipText(TuxGuitar.getProperty("effects.cab.open.tip"));
+			this.cabinetButton.setText(TuxGuitar.getProperty("amp-effects.cab.open"));
+			this.cabinetButton.setToolTipText(TuxGuitar.getProperty("amp-effects.cab.open.tip"));
 			this.cabinetButton.addSelectionListener(new UISelectionListener() {
 				public void onSelect(UISelectionEvent event) {
 					TGEffectsDialog.this.openCabinet();
@@ -227,7 +227,7 @@ public class TGEffectsDialog implements TGEventListener {
 	/** @param block empty for the whole chain */
 	private UICheckBox createCheckBox(UIFactory factory, UIContainer parent, final String block) {
 		final UICheckBox checkBox = factory.createCheckBox(parent);
-		checkBox.setText(TuxGuitar.getProperty(block.isEmpty() ? "effects.on" : "effects." + block));
+		checkBox.setText(TuxGuitar.getProperty(block.isEmpty() ? "amp-effects.on" : "amp-effects." + block));
 		checkBox.addSelectionListener(new UISelectionListener() {
 			public void onSelect(UISelectionEvent event) {
 				TGEffectsDialog.this.settings.setOn(block, checkBox.isSelected());
@@ -244,12 +244,12 @@ public class TGEffectsDialog implements TGEventListener {
 	private void createControl(UIFactory factory, UIContainer parent, UITableLayout layout, int row, int column, final TGEffectSettings.Control control) {
 		final String id = control.getId();
 		UILabel label = factory.createLabel(parent);
-		label.setText(TuxGuitar.getProperty("effects." + id) + ":");
+		label.setText(TuxGuitar.getProperty("amp-effects." + id) + ":");
 		layout.set(label, row, column, UITableLayout.ALIGN_LEFT, UITableLayout.ALIGN_CENTER, false, false);
 		if (control.getOptions().length > 0) {
 			final UIDropDownSelect<String> select = factory.createDropDownSelect(parent);
 			for (String option : control.getOptions()) {
-				select.addItem(new UISelectItem<String>(TuxGuitar.getProperty("effects." + id + "." + option), option));
+				select.addItem(new UISelectItem<String>(TuxGuitar.getProperty("amp-effects." + id + "." + option), option));
 			}
 			select.addSelectionListener(new UISelectionListener() {
 				public void onSelect(UISelectionEvent event) {
@@ -312,7 +312,7 @@ public class TGEffectsDialog implements TGEventListener {
 
 	private void showSettings() {
 		TGChannel channel = this.getChannel();
-		this.dialog.setText(TuxGuitar.getProperty("effects") + " - " + channel.getName());
+		this.dialog.setText(TuxGuitar.getProperty("amp-effects") + " - " + channel.getName());
 		for (Element element : this.elements) {
 			element.load();
 		}
@@ -326,18 +326,18 @@ public class TGEffectsDialog implements TGEventListener {
 		if (port.isEmpty()) {
 			port = (player.getOutputPort() == null ? "" : player.getOutputPort().getKey());
 		}
-		String text = TuxGuitar.getProperty("effects.note");
+		String text = TuxGuitar.getProperty("amp-effects.note");
 		boolean distorted = (!channel.isPercussionChannel() && channel.getProgram() >= FIRST_DISTORTED_GUITAR && channel.getProgram() <= LAST_DISTORTED_GUITAR
 			&& this.settings.isOn() && this.settings.isOn("drive"));
 		if (!port.equals(SYNTHESIZER)) {
-			text = TuxGuitar.getProperty("effects.note.other-output");
+			text = TuxGuitar.getProperty("amp-effects.note.other-output");
 			distorted = false;
 		} else if (this.settings.getNeededFile() != null && TGEffectFiles.getInstance(this.context).findCabinet(this.settings.getNeededFile()) == null) {
-			text = TuxGuitar.getProperty("effects.note.missing-file", new String[] { this.settings.getNeededFile() });
+			text = TuxGuitar.getProperty("amp-effects.note.missing-file", new String[] { this.settings.getNeededFile() });
 		} else if (distorted) {
-			text = TuxGuitar.getProperty("effects.note.distorted");
+			text = TuxGuitar.getProperty("amp-effects.note.distorted");
 		} else if (this.settings.getNeededFile() != null) {
-			text = TuxGuitar.getProperty("effects.note.file", new String[] { this.settings.getNeededFile() });
+			text = TuxGuitar.getProperty("amp-effects.note.file", new String[] { this.settings.getNeededFile() });
 		}
 		this.note.setText(text);
 		this.cleanButton.setVisible(distorted);
@@ -367,7 +367,7 @@ public class TGEffectsDialog implements TGEventListener {
 
 	private void openCabinet() {
 		UIFileChooser chooser = TGApplication.getInstance(this.context).getFactory().createOpenFileChooser(this.dialog);
-		chooser.setSupportedFormats(new ArrayList<UIFileChooserFormat>(Arrays.asList(new UIFileChooserFormat(TuxGuitar.getProperty("effects.cab.files"), Arrays.asList("wav")))));
+		chooser.setSupportedFormats(new ArrayList<UIFileChooserFormat>(Arrays.asList(new UIFileChooserFormat(TuxGuitar.getProperty("amp-effects.cab.files"), Arrays.asList("wav")))));
 		chooser.choose(file -> this.setCabinet(file));
 	}
 
@@ -381,7 +381,7 @@ public class TGEffectsDialog implements TGEventListener {
 				this.settings.setOn("", true);
 				this.save();
 			} catch (IOException e) {
-				TGMessageDialogUtil.errorMessage(this.context, this.dialog, TuxGuitar.getProperty("effects.cab.unsupported", new String[] { file.getName() }));
+				TGMessageDialogUtil.errorMessage(this.context, this.dialog, TuxGuitar.getProperty("amp-effects.cab.unsupported", new String[] { file.getName() }));
 			}
 		}
 	}
