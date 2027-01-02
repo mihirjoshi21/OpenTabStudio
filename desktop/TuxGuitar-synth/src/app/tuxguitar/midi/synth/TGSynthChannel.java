@@ -1,9 +1,14 @@
+// Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth;
 
 import app.tuxguitar.player.base.MidiChannel;
 import app.tuxguitar.player.base.MidiControllers;
 import app.tuxguitar.player.base.MidiParameters;
 import app.tuxguitar.player.base.MidiPlayerException;
+import app.tuxguitar.player.effects.TGEffectChain;
+import app.tuxguitar.player.effects.TGEffectFiles;
+import app.tuxguitar.player.effects.TGEffectSettings;
+import app.tuxguitar.player.effects.TGImpulseResponse;
 import app.tuxguitar.song.models.TGChannel;
 
 public class TGSynthChannel implements MidiChannel {
@@ -21,6 +26,9 @@ public class TGSynthChannel implements MidiChannel {
 	private TGSynthChannelPendingQueue pendingEvents;
 	private TGProgram program;
 	private boolean customProgram;
+	private volatile TGEffectChain effects;	// only created when a song needs it
+	private String effectSettings;
+	private TGImpulseResponse effectCabinet;
 
 	public TGSynthChannel(TGSynthModel synthesizer, int id){
 		this.synthesizer = synthesizer;
@@ -75,7 +83,11 @@ public class TGSynthChannel implements MidiChannel {
 
 	public void fillBuffer(TGAudioBuffer buffer){
 		if( this.processor != null){
-			this.processor.fillBuffer(buffer, this.volume, this.balance);
+			TGEffectChain effects = this.effects;
+			if( effects != null ) {
+				effects.setTempo(this.synthesizer.getTempo());
+			}
+			this.processor.fillBuffer(buffer, effects, this.volume, this.balance);
 		}
 	}
 
@@ -146,6 +158,8 @@ public class TGSynthChannel implements MidiChannel {
 			if( Boolean.valueOf(value)) {
 				this.parameters.clear();
 			} else {
+				this.updateEffects(this.parameters.getValue(TGEffectSettings.PARAMETER));
+
 				TGProgram program = TGProgramPropertiesUtil.getProgram(this.parameters, CUSTOM_PROGRAM_PREFIX);
 
 				this.customProgram = (program != null);
@@ -160,6 +174,26 @@ public class TGSynthChannel implements MidiChannel {
 		} else {
 			this.parameters.setValue(key, value);
 		}
+	}
+
+	/** amplifier and pedals. They work with any program, also when it is changed in the song */
+	private void updateEffects(String text) {
+		if( text != null || this.effects != null ) {
+			TGEffectSettings settings = TGEffectSettings.parse(text);
+			TGImpulseResponse cabinet = TGEffectFiles.getInstance(this.synthesizer.getContext()).findCabinet(settings.getNeededFile());
+			if( !String.valueOf(text).equals(this.effectSettings) || cabinet != this.effectCabinet ) {
+				TGEffectChain effects = (this.effects != null ? this.effects : new TGEffectChain(TGAudioBuffer.SAMPLE_RATE));
+				effects.set(settings, cabinet);
+				this.effects = effects;
+				this.effectSettings = String.valueOf(text);
+				this.effectCabinet = cabinet;
+			}
+		}
+	}
+
+	public boolean isRinging() {
+		TGEffectChain effects = this.effects;
+		return (this.processor != null && effects != null && effects.isRinging());
 	}
 
 	public boolean isBusy() {

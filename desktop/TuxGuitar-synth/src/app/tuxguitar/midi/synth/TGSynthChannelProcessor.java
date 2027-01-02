@@ -1,3 +1,4 @@
+// Modified for OpenTabStudio on 2027-01-01. The original file is part of TuxGuitar.
 package app.tuxguitar.midi.synth;
 
 import java.util.ArrayList;
@@ -6,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.tuxguitar.player.effects.TGEffectChain;
 import app.tuxguitar.util.TGContext;
 
 public class TGSynthChannelProcessor {
@@ -15,10 +17,12 @@ public class TGSynthChannelProcessor {
 	private List<TGAudioProcessor> outputs;
 	private Map<TGProgramElement, TGAudioProcessor> processorMap;
 	private Object lock;
+	private float[][] samples;
 
 	public TGSynthChannelProcessor() {
 		this.lock = new Object();
 		this.buffer = new TGAudioBuffer();
+		this.samples = new float[TGAudioBuffer.CHANNELS][TGAudioBuffer.BUFFER_SIZE / 2];
 		this.outputs = new ArrayList<TGAudioProcessor>();
 		this.processorMap = new HashMap<TGProgramElement, TGAudioProcessor>();
 	}
@@ -192,13 +196,20 @@ public class TGSynthChannelProcessor {
 		}
 	}
 
-	public void fillBuffer(TGAudioBuffer buffer, int volume, int balance) {
+	/** @param effects amplifier and pedals of the channel, may be null. The volume is changed after them: it does not change the distortion */
+	public void fillBuffer(TGAudioBuffer buffer, TGEffectChain effects, int volume, int balance) {
 		synchronized (this.lock) {
 			if( this.processor != null && this.processor.isOpen() ){
 				this.buffer.clear();
 				this.fillBuffer(this.buffer, this.processor);
 				for( int i = 0 ; i < this.countOutputs() ;i ++){
 					this.fillBuffer(this.buffer, this.getOutput(i));
+				}
+				if( effects != null && !effects.isOff() ) {
+					this.buffer.read(this.samples);
+					if( effects.process(this.samples[0], this.samples[1], TGAudioBuffer.BUFFER_SIZE / 2) ) {
+						this.buffer.write(this.samples);
+					}
 				}
 				this.balance(this.buffer, volume, balance);
 

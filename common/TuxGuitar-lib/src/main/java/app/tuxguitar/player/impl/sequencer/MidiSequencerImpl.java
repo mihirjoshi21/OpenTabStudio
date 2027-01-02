@@ -131,6 +131,11 @@ public class MidiSequencerImpl implements MidiSequencer {
 		}
 	}
 
+	/** @return quarters in a minute at this moment */
+	public double getTempo() {
+		return this.midiTickPlayer.getTempo();
+	}
+
 	public void setTickPosition(long tickPosition) {
 		synchronized (this.lock) {
 			this.reset = true;

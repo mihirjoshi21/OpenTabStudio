@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.tuxguitar.app.TuxGuitar;
+import app.tuxguitar.app.action.impl.track.TGOpenEffectsDialogAction;
 import app.tuxguitar.app.system.config.TGConfigKeys;
 import app.tuxguitar.app.system.config.TGConfigManager;
 import app.tuxguitar.app.util.TGContinousControlSelectionListener;
@@ -13,6 +14,8 @@ import app.tuxguitar.document.TGDocumentContextAttributes;
 import app.tuxguitar.editor.action.TGActionProcessor;
 import app.tuxguitar.editor.action.channel.TGUpdateChannelAction;
 import app.tuxguitar.player.base.MidiPlayer;
+import app.tuxguitar.player.effects.TGEffectPreset;
+import app.tuxguitar.player.effects.TGEffectSettings;
 import app.tuxguitar.song.managers.TGSongManager;
 import app.tuxguitar.song.models.TGChannel;
 import app.tuxguitar.song.models.TGSong;
@@ -20,6 +23,7 @@ import app.tuxguitar.ui.UIFactory;
 import app.tuxguitar.ui.event.UISelectionEvent;
 import app.tuxguitar.ui.event.UISelectionListener;
 import app.tuxguitar.ui.layout.UITableLayout;
+import app.tuxguitar.ui.widget.UIButton;
 import app.tuxguitar.ui.widget.UIContainer;
 import app.tuxguitar.ui.widget.UIControl;
 import app.tuxguitar.ui.widget.UILabel;
@@ -81,6 +85,7 @@ public class TGTableMixer {
 				this.layout.set(volumeControl.getLabel(), nRow,1, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1,1, null, null, null);
 				this.layout.set(volumeControl.getScale(), UITableLayout.MAXIMUM_PACKED_WIDTH, 80f);
 				this.layout.set(volumeControl.getScale(), nRow,2, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1,1, null, null, null);
+				this.layout.set(volumeControl.getEffectsButton(), nRow, 3, UITableLayout.ALIGN_CENTER, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, 0f);
 				nRow++;
 				this.volumeControls.add(volumeControl);
 			}
@@ -91,6 +96,7 @@ public class TGTableMixer {
 			// unchanged list of controls, just update volumes
 			for (VolumeControl control : this.volumeControls) {
 				control.updateVolume();
+				control.updateEffects();
 			}
 		}
 		if (this.masterControl != null) {
@@ -123,6 +129,7 @@ public class TGTableMixer {
 	public void updateInstrumentsNames() {
 		for (VolumeControl control : this.volumeControls) {
 			control.instrumentLabel.setText(control.getChannel().getName());
+			control.updateEffects();
 		}
 		if (this.masterControl != null) {
 			this.masterControl.loadProperties();
@@ -154,9 +161,9 @@ public class TGTableMixer {
 					listener.onSelect(event);
 				}
 			});
-			layout.set(this.label, row, 3, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
+			layout.set(this.label, row, 4, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
 			layout.set(this.scale, UITableLayout.MAXIMUM_PACKED_WIDTH, 80f);
-			layout.set(this.scale, row, 4, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
+			layout.set(this.scale, row, 5, UITableLayout.ALIGN_RIGHT, UITableLayout.ALIGN_CENTER, false, false, 1, 1, null, null, null);
 		}
 
 		abstract int get();
@@ -192,6 +199,7 @@ public class TGTableMixer {
 	private class VolumeControl implements TGContinuousControl {
 		private UIScale volumeScale;
 		private UILabel instrumentLabel;
+		private UIButton effectsButton;
 		private TGChannel channel;
 		private TGContext context;
 		private TGContinousControlSelectionListener volumeListener;
@@ -217,6 +225,17 @@ public class TGTableMixer {
 				}
 			});
 			volumeListener = new TGContinousControlSelectionListener(this, 250);
+
+			this.effectsButton = uiFactory.createButton(parent);
+			this.effectsButton.addSelectionListener(new UISelectionListener() {
+				@Override
+				public void onSelect(UISelectionEvent event) {
+					TGActionProcessor tgActionProcessor = new TGActionProcessor(VolumeControl.this.context, TGOpenEffectsDialogAction.NAME);
+					tgActionProcessor.setAttribute(TGDocumentContextAttributes.ATTRIBUTE_CHANNEL, VolumeControl.this.channel);
+					tgActionProcessor.process();
+				}
+			});
+			this.updateEffects();
 		}
 
 		private void updateToolTipText() {
@@ -226,6 +245,21 @@ public class TGTableMixer {
 
 		TGChannel getChannel() {
 			return this.channel;
+		}
+
+		UIControl getEffectsButton() {
+			return this.effectsButton;
+		}
+
+		/** a mark shows that the channel has effects */
+		void updateEffects() {
+			TGEffectSettings settings = TGEffectSettings.get(this.channel);
+			String text = TuxGuitar.getProperty("effects.short") + (settings.isOn() ? " \u2022" : "");
+			if (!text.equals(this.effectsButton.getText())) {
+				this.effectsButton.setText(text);
+			}
+			boolean preset = (settings.isOn() && TGEffectPreset.find(settings.getPreset()) != null);
+			this.effectsButton.setToolTipText(TuxGuitar.getProperty("effects") + (preset ? ": " + TuxGuitar.getProperty("effects.preset." + settings.getPreset()) : ""));
 		}
 
 		UIControl getScale() {
